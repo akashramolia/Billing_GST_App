@@ -11,8 +11,8 @@ Work is tracked **by task and order, not by dates** (Akash, 15 Dec). Order of ph
 | Area | Total | Done | Progress |
 |---|---|---|---|
 | Docs (DOC) | 3 | 2 | 67 % |
-| Infra (INF) | 8 | 0 | 0 % |
-| P0 feature tasks (CORE…REL) | 79 | 0 | 0 % |
+| Infra (INF) | 8 | 4 | 50 % (INF-05 90 %; INF-02/07/08 release phase) |
+| P0 feature tasks (CORE…REL) | 79 | 6 | ~75 % (code done for all screens; API integration, E2E, release left) |
 | P1 / P2 feature tasks | 15 | 0 | 0 % |
 
 Update this table whenever task statuses change.
@@ -28,7 +28,7 @@ Update this table whenever task statuses change.
 | DEP-05 | Receipt/payment/journal/notes endpoints | RCP, PAY, JRN, CDN | ⬜ |
 | DEP-06 | Reports endpoint with column metadata | RPT, ACR, DSH | ⬜ |
 | DEP-07 | Account deletion endpoint (`POST /auth/delete-account`, documented in web PR #1) | AUTH-07 | 🟨 documented, not built |
-| DEP-08 | Shared GST test vectors file | TST-01 | ⬜ |
+| DEP-08 | Shared GST test vectors file | TST-01 | 🟨 app copy in `test/fixtures/gst_vectors.json`, sent to web thread |
 
 ## Owner inputs needed (Akash)
 
@@ -46,7 +46,7 @@ Update this table whenever task statuses change.
 
 | ID | Task | Pri | Status | Progress | Notes |
 |---|---|---|---|---|---|
-| APP-DOC-01 | Write rules, standards, architecture, security, testing, module docs, tasks, AI index, CLAUDE.md | P0 | ✅ | 100 % | This PR |
+| APP-DOC-01 | Write rules, standards, architecture, security, testing, module docs, tasks, AI index, CLAUDE.md | P0 | ✅ | 100 % | PR #1 |
 | APP-DOC-02 | Align `docs/API_CONTRACT.md` with web repo `docs/modules/22-rest-api.md` | P0 | ✅ | 100 % | Aligned 15 Dec with web PR #1; re-check if that PR changes |
 | APP-DOC-03 | Store listing texts, Data Safety form, Apple privacy labels | P0 | ⬜ | 0 % | Needs OWN-04 |
 
@@ -54,12 +54,12 @@ Update this table whenever task statuses change.
 
 | ID | Task | Pri | Status | Progress | Notes |
 |---|---|---|---|---|---|
-| APP-INF-01 | Create Flutter project, folders per STANDARDS §3, lints, `.gitignore` for secrets | P0 | ⬜ | 0 % | |
+| APP-INF-01 | Create Flutter project, folders per STANDARDS §3, lints, `.gitignore` for secrets | P0 | ✅ | 100 % | |
 | APP-INF-02 | Flavors (dev/staging/prod) via `--dart-define`, app names, bundle IDs | P0 | ⬜ | 0 % | ID `billing.aristo.org` |
-| APP-INF-03 | Core: ApiClient, interceptors, ErrorMapper, Result/AppFailure, Logger | P0 | ⬜ | 0 % | |
-| APP-INF-04 | GitHub Actions CI: format, analyze, tests | P0 | ⬜ | 0 % | |
-| APP-INF-05 | Theme (M3 light/dark), app shell, router + guards, l10n setup | P0 | ⬜ | 0 % | |
-| APP-INF-06 | Shared widgets: MoneyField, QtyField, searchable picker, date/range picker, paginated list, empty/error states | P0 | ⬜ | 0 % | |
+| APP-INF-03 | Core: ApiClient, interceptors, ErrorMapper, Result/AppFailure, Logger | P0 | ✅ | 100 % | |
+| APP-INF-04 | GitHub Actions CI: format, analyze, tests | P0 | ✅ | 100 % | |
+| APP-INF-05 | Theme (M3 light/dark), app shell, router + guards, l10n setup | P0 | 🟨 | 90 % | l10n (ARB files) deferred; en_IN formatting in place |
+| APP-INF-06 | Shared widgets: MoneyField, QtyField, searchable picker, date/range picker, paginated list, empty/error states | P0 | ✅ | 100 % | |
 | APP-INF-07 | Android signing (Play App Signing), iOS signing & capabilities | P0 | ⬜ | 0 % | Needs OWN-05 |
 | APP-INF-08 | App icon & splash | P0 | ⬜ | 0 % | Needs OWN-03 |
 
@@ -67,23 +67,23 @@ Update this table whenever task statuses change.
 
 | ID | Task | Pri | Status | Progress | Notes |
 |---|---|---|---|---|---|
-| APP-CORE-01 | Money/Decimal helpers + INR (lakh/crore) formatting | P0 | ⬜ | 0 % | |
-| APP-CORE-02 | Validators: GSTIN checksum, PAN, mobile, pincode, IFSC, HSN, email | P0 | ⬜ | 0 % | |
-| APP-CORE-03 | GstPreviewCalculator per rules doc | P0 | ⬜ | 0 % | Needs DEP-08 for vectors |
-| APP-CORE-04 | FileService: download, open, print, share, temp cleanup | P0 | ⬜ | 0 % | |
-| APP-CORE-05 | MasterDataCache for states, units, GST rates, templates | P0 | ⬜ | 0 % | |
+| APP-CORE-01 | Money/Decimal helpers + INR (lakh/crore) formatting | P0 | ✅ | 100 % | |
+| APP-CORE-02 | Validators: GSTIN checksum, PAN, mobile, pincode, IFSC, HSN, email | P0 | ✅ | 100 % | |
+| APP-CORE-03 | GstPreviewCalculator per rules doc | P0 | ✅ | 100 % | Needs DEP-08 for vectors |
+| APP-CORE-04 | FileService: download, open, print, share, temp cleanup | P0 | ✅ | 100 % | |
+| APP-CORE-05 | MasterDataCache for states, units, GST rates, templates | P0 | ✅ | 100 % | |
 
 ## AUTH — Auth & account (`docs/modules/01_auth_account.md`)
 
 | ID | Task | Pri | Status | Progress | Notes |
 |---|---|---|---|---|---|
-| APP-AUTH-01 | Secure token storage + SessionController + splash bootstrap | P0 | ⬜ | 0 % | |
-| APP-AUTH-02 | Login screen | P0 | ⬜ | 0 % | |
-| APP-AUTH-03 | Register screen | P0 | ⬜ | 0 % | |
-| APP-AUTH-04 | Forgot password | P0 | ⬜ | 0 % | |
-| APP-AUTH-05 | Logout (revoke + wipe) and 401 handling | P0 | ⬜ | 0 % | |
-| APP-AUTH-06 | Profile + change password | P0 | ⬜ | 0 % | |
-| APP-AUTH-07 | Delete account (Apple requirement) | P0 | ⬜ | 0 % | Needs DEP-07 |
+| APP-AUTH-01 | Secure token storage + SessionController + splash bootstrap | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
+| APP-AUTH-02 | Login screen | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
+| APP-AUTH-03 | Register screen | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
+| APP-AUTH-04 | Forgot password | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
+| APP-AUTH-05 | Logout (revoke + wipe) and 401 handling | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
+| APP-AUTH-06 | Profile + change password | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
+| APP-AUTH-07 | Delete account (Apple requirement) | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7); Needs DEP-07 |
 | APP-AUTH-08 | Plan screen (limits from API) | P1 | ⬜ | 0 % | |
 | APP-AUTH-09 | App lock with biometrics | P2 | ⬜ | 0 % | |
 
@@ -91,112 +91,112 @@ Update this table whenever task statuses change.
 
 | ID | Task | Pri | Status | Progress | Notes |
 |---|---|---|---|---|---|
-| APP-COM-01 | AppContextController (active company + FY, persistence, invalidation) | P0 | ⬜ | 0 % | |
-| APP-COM-02 | Company list + view | P0 | ⬜ | 0 % | |
-| APP-COM-03 | Company form with state → state code, GSTIN/PAN checks | P0 | ⬜ | 0 % | |
-| APP-COM-04 | Logo upload | P0 | ⬜ | 0 % | |
-| APP-COM-05 | Select-company screen + first-company wizard | P0 | ⬜ | 0 % | |
-| APP-COM-06 | Company/FY switcher in app bar | P0 | ⬜ | 0 % | |
+| APP-COM-01 | AppContextController (active company + FY, persistence, invalidation) | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
+| APP-COM-02 | Company list + view | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
+| APP-COM-03 | Company form with state → state code, GSTIN/PAN checks | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
+| APP-COM-04 | Logo upload | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
+| APP-COM-05 | Select-company screen + first-company wizard | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
+| APP-COM-06 | Company/FY switcher in app bar | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
 
 ## DSH — Dashboard (`03_dashboard.md`)
 
 | ID | Task | Pri | Status | Progress | Notes |
 |---|---|---|---|---|---|
-| APP-DSH-01 | KPI cards + quick actions | P0 | ⬜ | 0 % | |
-| APP-DSH-02 | Monthly sales & GST charts | P0 | ⬜ | 0 % | |
-| APP-DSH-03 | Low stock list | P0 | ⬜ | 0 % | |
+| APP-DSH-01 | KPI cards + quick actions | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
+| APP-DSH-02 | Monthly sales & GST charts | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
+| APP-DSH-03 | Low stock list | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
 
 ## Masters
 
 | ID | Task | Pri | Status | Progress | Notes |
 |---|---|---|---|---|---|
-| APP-GRP-01 | Group tree list | P0 | ⬜ | 0 % | `04_accounting_groups.md` |
-| APP-GRP-02 | Group create/edit/delete (system guard) | P0 | ⬜ | 0 % | |
+| APP-GRP-01 | Group tree list | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7); `04_accounting_groups.md` |
+| APP-GRP-02 | Group create/edit/delete (system guard) | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
 | APP-GRP-03 | Group detail with ledgers + group-wise report link | P1 | ⬜ | 0 % | |
-| APP-LED-01 | Ledger list | P0 | ⬜ | 0 % | `05_ledgers.md` |
-| APP-LED-02 | Ledger form (group-dependent fields) | P0 | ⬜ | 0 % | |
-| APP-LED-03 | Ledger transaction history | P0 | ⬜ | 0 % | |
-| APP-LED-04 | Delete guard (`can_delete`) | P0 | ⬜ | 0 % | |
-| APP-CLI-01 | Client list with outstanding | P0 | ⬜ | 0 % | `06_clients.md` |
-| APP-CLI-02 | Client form + GSTIN validation | P0 | ⬜ | 0 % | |
-| APP-CLI-03 | Client detail: sales history, outstanding | P0 | ⬜ | 0 % | |
-| APP-CLI-04 | Quick-add client from invoice | P0 | ⬜ | 0 % | |
-| APP-SUP-01 | Supplier list | P0 | ⬜ | 0 % | `07_suppliers.md` |
-| APP-SUP-02 | Supplier form | P0 | ⬜ | 0 % | |
-| APP-SUP-03 | Supplier detail: purchase history, outstanding | P0 | ⬜ | 0 % | |
+| APP-LED-01 | Ledger list | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7); `05_ledgers.md` |
+| APP-LED-02 | Ledger form (group-dependent fields) | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
+| APP-LED-03 | Ledger transaction history | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
+| APP-LED-04 | Delete guard (`can_delete`) | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
+| APP-CLI-01 | Client list with outstanding | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7); `06_clients.md` |
+| APP-CLI-02 | Client form + GSTIN validation | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
+| APP-CLI-03 | Client detail: sales history, outstanding | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
+| APP-CLI-04 | Quick-add client from invoice | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
+| APP-SUP-01 | Supplier list | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7); `07_suppliers.md` |
+| APP-SUP-02 | Supplier form | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
+| APP-SUP-03 | Supplier detail: purchase history, outstanding | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
 | APP-SUP-04 | Quick-add supplier from purchase | P1 | ⬜ | 0 % | |
-| APP-PRD-01 | Product list + category filter + stock | P0 | ⬜ | 0 % | `08_products_stock.md` |
-| APP-PRD-02 | Product form with GST preview | P0 | ⬜ | 0 % | |
-| APP-PRD-03 | Categories CRUD | P0 | ⬜ | 0 % | |
-| APP-PRD-04 | Product detail + stock movements | P1 | ⬜ | 0 % | |
+| APP-PRD-01 | Product list + category filter + stock | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7); `08_products_stock.md` |
+| APP-PRD-02 | Product form with GST preview | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
+| APP-PRD-03 | Categories CRUD | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
+| APP-PRD-04 | Product detail + stock movements | P1 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
 | APP-PRD-05 | Quick-add product from invoice | P1 | ⬜ | 0 % | |
 
 ## Vouchers
 
 | ID | Task | Pri | Status | Progress | Notes |
 |---|---|---|---|---|---|
-| APP-SAL-01 | Sales invoice list + filters | P0 | ⬜ | 0 % | `09_sales_invoice.md` |
-| APP-SAL-02 | Sales invoice form (header, line editor, live GST preview) | P0 | ⬜ | 0 % | Biggest task |
-| APP-SAL-03 | Save/edit with `client_uuid`, server values replace preview | P0 | ⬜ | 0 % | |
-| APP-SAL-04 | Invoice detail (postings, audit) | P0 | ⬜ | 0 % | |
-| APP-SAL-05 | PDF view / print / share | P0 | ⬜ | 0 % | Uses CORE-04 |
-| APP-SAL-06 | Cancel | P0 | ⬜ | 0 % | |
-| APP-SAL-07 | Duplicate | P0 | ⬜ | 0 % | |
-| APP-SAL-08 | Invoice design (Classic/Modern/Compact) + copy type selection per print | P0 | ⬜ | 0 % | |
-| APP-SAL-09 | Block (or warn if company allows negative stock) when qty > available | P0 | ⬜ | 0 % | Setting default off = block |
-| APP-PUR-01 | Purchase list | P0 | ⬜ | 0 % | `10_purchase.md` |
-| APP-PUR-02 | Purchase form + preview | P0 | ⬜ | 0 % | Reuses SAL line editor |
-| APP-PUR-03 | Save/edit/detail | P0 | ⬜ | 0 % | |
-| APP-PUR-04 | Cancel | P0 | ⬜ | 0 % | |
+| APP-SAL-01 | Sales invoice list + filters | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7); `09_sales_invoice.md` |
+| APP-SAL-02 | Sales invoice form (header, line editor, live GST preview) | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7); Biggest task |
+| APP-SAL-03 | Save/edit with `client_uuid`, server values replace preview | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
+| APP-SAL-04 | Invoice detail (postings, audit) | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
+| APP-SAL-05 | PDF view / print / share | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7); Uses CORE-04 |
+| APP-SAL-06 | Cancel | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
+| APP-SAL-07 | Duplicate | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
+| APP-SAL-08 | Invoice design (Classic/Modern/Compact) + copy type selection per print | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
+| APP-SAL-09 | Block (or warn if company allows negative stock) when qty > available | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7); Setting default off = block |
+| APP-PUR-01 | Purchase list | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7); `10_purchase.md` |
+| APP-PUR-02 | Purchase form + preview | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7); Reuses SAL line editor |
+| APP-PUR-03 | Save/edit/detail | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
+| APP-PUR-04 | Cancel | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
 | APP-PUR-05 | Duplicate supplier bill warning | P1 | ⬜ | 0 % | |
-| APP-RCP-01 | Receipt list + form | P0 | ⬜ | 0 % | `11_receipt_payment.md` |
-| APP-RCP-02 | Bill-wise adjustment + advance | P0 | ⬜ | 0 % | |
+| APP-RCP-01 | Receipt list + form | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7); `11_receipt_payment.md` |
+| APP-RCP-02 | Bill-wise adjustment + advance | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
 | APP-RCP-03 | Multiple-entry receipt | P1 | ⬜ | 0 % | |
-| APP-RCP-04 | Receipt PDF/share, cancel | P0 | ⬜ | 0 % | |
-| APP-PAY-01 | Payment list + form | P0 | ⬜ | 0 % | |
-| APP-PAY-02 | Bill-wise adjustment + advance | P0 | ⬜ | 0 % | |
+| APP-RCP-04 | Receipt PDF/share, cancel | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
+| APP-PAY-01 | Payment list + form | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
+| APP-PAY-02 | Bill-wise adjustment + advance | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
 | APP-PAY-03 | Multiple-entry payment | P1 | ⬜ | 0 % | |
-| APP-PAY-04 | Payment PDF/share, cancel | P0 | ⬜ | 0 % | |
-| APP-JRN-01 | Journal form with balance check | P0 | ⬜ | 0 % | `12_journal.md` |
-| APP-JRN-02 | Journal list/detail/cancel | P0 | ⬜ | 0 % | |
+| APP-PAY-04 | Payment PDF/share, cancel | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
+| APP-JRN-01 | Journal form with balance check | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7); `12_journal.md` |
+| APP-JRN-02 | Journal list/detail/cancel | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
 | APP-JRN-03 | Entry templates (depreciation, prepaid…) | P2 | ⬜ | 0 % | |
-| APP-CDN-01 | Credit note (GST, against invoice) | P0 | ⬜ | 0 % | `13_credit_debit_notes.md` |
-| APP-CDN-02 | Debit note (GST, against purchase) | P0 | ⬜ | 0 % | |
-| APP-CDN-03 | Financial (non-GST) credit/debit notes | P1 | ⬜ | 0 % | |
-| APP-CDN-04 | Notes PDF/share, cancel | P0 | ⬜ | 0 % | |
+| APP-CDN-01 | Credit note (GST, against invoice) | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7); `13_credit_debit_notes.md` |
+| APP-CDN-02 | Debit note (GST, against purchase) | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
+| APP-CDN-03 | Financial (non-GST) credit/debit notes | P1 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
+| APP-CDN-04 | Notes PDF/share, cancel | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
 
 ## Reports
 
 | ID | Task | Pri | Status | Progress | Notes |
 |---|---|---|---|---|---|
-| APP-RPT-01 | Generic ReportScreen (filters, table/cards, totals, drill-down, export) | P0 | ⬜ | 0 % | `14_billing_reports.md` |
-| APP-RPT-02 | Reports menu (billing + accounting) | P0 | ⬜ | 0 % | |
-| APP-RPT-03 | ★ billing reports wired (sales register variants, monthly summary, GST rate-wise, current stock, purchase register, customer/supplier outstanding) | P0 | ⬜ | 0 % | |
-| APP-RPT-04 | Quantity reports, stock register, P&L summary | P1 | ⬜ | 0 % | |
-| APP-ACR-01 | ★ accounting reports wired (day book, cash, bank, ledger book, TB, P&L, BS, receivable/payable, GST input/output) | P0 | ⬜ | 0 % | `15_accounting_reports.md` |
-| APP-ACR-02 | TB / P&L / BS special two-column layouts | P0 | ⬜ | 0 % | |
-| APP-ACR-03 | Registers (voucher, journal, payment, receipt, CN, DN), group summary, bill-wise, cash flow | P1 | ⬜ | 0 % | |
+| APP-RPT-01 | Generic ReportScreen (filters, table/cards, totals, drill-down, export) | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7); `14_billing_reports.md` |
+| APP-RPT-02 | Reports menu (billing + accounting) | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
+| APP-RPT-03 | ★ billing reports wired (sales register variants, monthly summary, GST rate-wise, current stock, purchase register, customer/supplier outstanding) | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
+| APP-RPT-04 | Quantity reports, stock register, P&L summary | P1 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
+| APP-ACR-01 | ★ accounting reports wired (day book, cash, bank, ledger book, TB, P&L, BS, receivable/payable, GST input/output) | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7); `15_accounting_reports.md` |
+| APP-ACR-02 | TB / P&L / BS special two-column layouts | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
+| APP-ACR-03 | Registers (voucher, journal, payment, receipt, CN, DN), group summary, bill-wise, cash flow | P1 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
 
 ## Settings, export, import
 
 | ID | Task | Pri | Status | Progress | Notes |
 |---|---|---|---|---|---|
-| APP-SET-01 | Settings menu + FY management | P0 | ⬜ | 0 % | `16_settings.md` |
-| APP-SET-02 | Numbering series | P0 | ⬜ | 0 % | |
-| APP-SET-03 | Invoice format & customization | P0 | ⬜ | 0 % | |
-| APP-SET-04 | GST config, round-off, allow negative stock (default off) | P0 | ⬜ | 0 % | |
-| APP-SET-05 | About, legal links, theme | P0 | ⬜ | 0 % | Needs OWN-04 |
-| APP-SET-06 | Backup info screen | P1 | ⬜ | 0 % | |
-| APP-IMP-01 | Excel import (clients, suppliers, products, ledgers) | P0 | ⬜ | 0 % | `18_import.md`; Akash: needed before launch for verifying |
+| APP-SET-01 | Settings menu + FY management | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7); `16_settings.md` |
+| APP-SET-02 | Numbering series | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
+| APP-SET-03 | Invoice format & customization | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
+| APP-SET-04 | GST config, round-off, allow negative stock (default off) | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
+| APP-SET-05 | About, legal links, theme | P0 | 🟨 | 80 % | About + support email done; legal URLs need OWN-04 |
+| APP-SET-06 | Backup info screen | P1 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
+| APP-IMP-01 | Excel import (clients, suppliers, products, ledgers) | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7); `18_import.md`; Akash: needed before launch for verifying |
 | APP-IMP-02 | Tally XML import | P2 | ⬜ | 0 % | |
 
 ## TST & RELEASE
 
 | ID | Task | Pri | Status | Progress | Notes |
 |---|---|---|---|---|---|
-| APP-TST-01 | Unit tests: calculator (shared vectors), validators, money | P0 | ⬜ | 0 % | `TESTING.md` |
+| APP-TST-01 | Unit tests: calculator (shared vectors), validators, money | P0 | ✅ | 100 % | `TESTING.md` |
 | APP-TST-02 | Contract tests for each repository | P0 | ⬜ | 0 % | |
-| APP-TST-03 | Widget tests for key forms | P0 | ⬜ | 0 % | |
+| APP-TST-03 | Widget tests for key forms | P0 | 🟨 | 30 % | Login form test; more forms in phase 7 |
 | APP-TST-04 | E2E critical journeys on staging | P0 | ⬜ | 0 % | |
 | APP-REL-01 | Android release build + internal testing track | P0 | ⬜ | 0 % | |
 | APP-REL-02 | iOS build + TestFlight | P0 | ⬜ | 0 % | |
@@ -207,6 +207,10 @@ Offline SQLite sync · thermal/Bluetooth printer · barcode · e-Invoice / e-Way
 multi-user roles · paid plans · contra voucher · stock journal.
 
 ## Notes log
+- 2026-12-15: All P0 screens coded (PR #2): auth, company/FY, masters, 7 voucher types, 34 reports, dashboard,
+  settings, Excel import. 🟨 90 % = code done, waiting for the live API to verify (phase 7). Deviations:
+  models use hand-written `fromJson` (no freezed codegen); l10n files deferred; JSON field names for
+  masters/vouchers/reports are assumed snake_case and parsed tolerantly; to confirm with web repo.
 - 2026-12-15: Akash confirmed: Tally-way cancel/edit, negative stock as company setting (default off), no free-plan limits now, Excel import before launch.
 - 2026-12-15: Docs created. API conventions agreed with the web/API docs thread (see
   `docs/API_CONTRACT.md`). No code written.
