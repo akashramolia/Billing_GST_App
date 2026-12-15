@@ -5,6 +5,11 @@ import '../features/masters/presentation/groups_screens.dart';
 import '../features/masters/presentation/ledger_form_screen.dart';
 import '../features/masters/presentation/ledger_screens.dart';
 import '../features/masters/presentation/product_screens.dart';
+import '../features/vouchers/data/voucher.dart';
+import '../features/vouchers/presentation/item_voucher_form.dart';
+import '../features/vouchers/presentation/ledger_voucher_form.dart';
+import '../features/vouchers/presentation/voucher_detail_screen.dart';
+import '../features/vouchers/presentation/voucher_list_screen.dart';
 
 int _id(GoRouterState s, [String key = 'id']) => int.parse(s.pathParameters[key]!);
 int? _q(GoRouterState s, String key) => int.tryParse(s.uri.queryParameters[key] ?? '');
@@ -62,7 +67,30 @@ final List<RouteBase> businessRoutes = [
     builder: (_, s) => ProductFormScreen(id: _id(s)),
   ),
   GoRoute(path: '/categories', builder: (_, _) => const CategoryListScreen()),
+  // Vouchers
+  GoRoute(
+    path: '/vouchers/:type',
+    builder: (_, s) => VoucherListScreen(type: _type(s)),
+  ),
+  GoRoute(
+    path: '/vouchers/:type/new',
+    builder: (_, s) => _voucherForm(_type(s), prefill: s.extra as Voucher?, partyId: _q(s, 'party_id')),
+  ),
+  GoRoute(
+    path: '/vouchers/:type/:id',
+    builder: (_, s) => VoucherDetailScreen(type: _type(s), id: _id(s)),
+  ),
+  GoRoute(
+    path: '/vouchers/:type/:id/edit',
+    builder: (_, s) => _voucherForm(_type(s), id: _id(s)),
+  ),
 ];
+
+VoucherType _type(GoRouterState s) => VoucherType.fromKey(s.pathParameters['type']!) ?? VoucherType.sales;
+
+Widget _voucherForm(VoucherType t, {int? id, Voucher? prefill, int? partyId}) => t.hasItems
+    ? ItemVoucherForm(type: t, id: id, prefill: prefill, partyId: partyId)
+    : LedgerVoucherForm(type: t, id: id, prefill: prefill, partyId: partyId);
 
 Widget dashboardScreen() => const _Todo('Dashboard');
 Widget reportsMenuScreen() => const _Todo('Reports');
