@@ -54,8 +54,14 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       final scope = ref.read(companyScopeProvider);
       final created = await ref
           .read(apiClientProvider)
-          .upload(scope.path('/imports'), 'file', file, fields: {'type': _type, 'existing': _existing});
-      await _poll(created.intOf('id'));
+          .upload(
+            scope.path('/imports'),
+            'file',
+            file,
+            fields: {'type': _type, 'mode': _mode, 'on_existing': _existing},
+          );
+      if (mounted) setState(() => _import = _flatten(created));
+      if (_pending(created.strOrNull('status'))) await _poll(created.intOf('id'));
     } catch (e) {
       if (mounted) showError(context, e);
     } finally {
@@ -66,21 +72,25 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   Future<void> _poll(int id) async {
     final api = ref.read(apiClientProvider);
     for (var i = 0; i < 40; i++) {
-      final data = await api.getData('/imports/$id');
+      final data = await api.getData(ref.read(companyScopeProvider).path('/imports/$id'));
       if (!mounted) return;
-      setState(() => _import = data);
-      final status = data.str('status');
-      if (status != 'queued' && status != 'processing' && status != 'pending') return;
+      setState(() => _import = _flatten(data));
+      if (!_pending(data.strOrNull('status'))) return;
       await Future<void>.delayed(const Duration(seconds: 2));
     }
   }
+
+  static bool _pending(String? s) => s == 'queued' || s == 'processing' || s == 'pending';
+
+  /// Lifts `summary` {total, valid, invalid, existing, preview} to the top level.
+  static Map<String, dynamic> _flatten(Map<String, dynamic> d) => {...d, ...?d.mapOrNull('summary')};
 
   Future<void> _commit() async {
     final id = _import?.intOf('id');
     if (id == null) return;
     final result = await runWithProgress(
       context,
-      () => ref.read(apiClientProvider).postData('/imports/$id/commit', data: {'mode': _mode}),
+      () => ref.read(apiClientProvider).postData(ref.read(companyScopeProvider).path('/imports/$id/commit')),
       success: 'Import completed',
     );
     if (result != null && mounted) {
@@ -115,6 +125,24 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
             itemLabel: (v) => v == 'skip' ? 'Skip it' : 'Update it',
             onChanged: (v) => setState(() => _existing = v ?? _existing),
           ),
+          RadioGroup<String>(
+            groupValue: _mode,
+            onChanged: (v) => setState(() => _mode = v ?? _mode),
+            child: const Column(
+              children: [
+                RadioListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: 'valid_only',
+                  title: Text('Import valid rows only'),
+                ),
+                RadioListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: 'all_or_nothing',
+                  title: Text('All or nothing (stop if any row has an error)'),
+                ),
+              ],
+            ),
+          ),
           const SizedBox(height: 8),
           Row(
             children: [
@@ -141,6 +169,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
             InfoRow('Status', status),
             InfoRow('Rows', '${imp.intOf('total')}'),
             InfoRow('Valid', '${imp.intOf('valid')}'),
+            if (imp.intOrNull('existing') != null) InfoRow('Already exist', '${imp.intOf('existing')}'),
             InfoRow('With errors', '${errors.isEmpty ? imp.intOf('invalid') : errors.length}'),
             if (imp.intOrNull('imported') != null) InfoRow('Imported', '${imp.intOf('imported')}'),
             for (final e in errors.take(100))
@@ -150,25 +179,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
                 title: Text('Row ${e.str('row')}${e.strOrNull('column') == null ? '' : ' · ${e.str('column')}'}'),
                 subtitle: Text(e.str('message')),
               ),
-            if (status == 'parsed' || status == 'ready' || status == 'validated') ...[
-              RadioGroup<String>(
-                groupValue: _mode,
-                onChanged: (v) => setState(() => _mode = v ?? _mode),
-                child: const Column(
-                  children: [
-                    RadioListTile(
-                      contentPadding: EdgeInsets.zero,
-                      value: 'valid_only',
-                      title: Text('Import valid rows only'),
-                    ),
-                    RadioListTile(
-                      contentPadding: EdgeInsets.zero,
-                      value: 'all_or_nothing',
-                      title: Text('All or nothing (stop if any row has an error)'),
-                    ),
-                  ],
-                ),
-              ),
+            if (status == null || status == 'parsed' || status == 'ready' || status == 'validated') ...[
               FilledButton(onPressed: _commit, child: const Text('3. Import')),
             ],
           ],

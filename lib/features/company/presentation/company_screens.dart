@@ -3,16 +3,19 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/auth/session.dart';
+import '../../../core/auth/token_store.dart';
 import '../../../core/context/app_context.dart';
 import '../../../core/widgets/fields.dart';
 import '../../../core/widgets/states.dart';
 import '../data/company.dart';
 import '../data/company_repository.dart';
 
-Widget companyAvatar(Company c, {double radius = 20}) => CircleAvatar(
-  radius: radius,
-  backgroundImage: c.logoUrl != null ? NetworkImage(c.logoUrl!) : null,
-  child: c.logoUrl == null ? Text(c.name.isEmpty ? '?' : c.name[0].toUpperCase()) : null,
+Widget companyAvatar(Company c, {double radius = 20}) => Consumer(
+  builder: (context, ref, _) => CircleAvatar(
+    radius: radius,
+    backgroundImage: c.logoUrl != null ? authNetworkImage(c.logoUrl!, ref.read(tokenStoreProvider).current) : null,
+    child: c.logoUrl == null ? Text(c.name.isEmpty ? '?' : c.name[0].toUpperCase()) : null,
+  ),
 );
 
 /// Shown after login when no company is active (APP-COM-05).

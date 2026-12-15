@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/auth/token_store.dart';
 import '../../../core/context/app_context.dart';
 import '../../../core/files/pick_file.dart';
 import '../../../core/lookups/lookups.dart';
@@ -178,7 +179,9 @@ class _CompanyFormScreenState extends ConsumerState<CompanyFormScreen> {
                             radius: 40,
                             backgroundImage: _logo != null
                                 ? FileImage(_logo!)
-                                : (_logoUrl != null ? NetworkImage(_logoUrl!) : null) as ImageProvider?,
+                                : (_logoUrl != null
+                                      ? authNetworkImage(_logoUrl!, ref.read(tokenStoreProvider).current)
+                                      : null),
                             child: _logo == null && _logoUrl == null ? const Icon(Icons.add_a_photo) : null,
                           ),
                         ),
