@@ -11,7 +11,7 @@ Minimum Stock Alert · Rates inclusive of GST? (only if web repo supports; defau
 ## Screens
 - Product list: search name/HSN, filter by category, chips for low stock; shows current stock.
 - Product form with live preview "Sales rate ₹100 + 18% GST = ₹118".
-- Product detail: info, current stock, stock movement history (`GET /products/{id}/stock`).
+- Product detail: info, current stock, stock movement history (`GET /products/{id}/stock-ledger`).
 - Category management (simple list CRUD).
 
 ## Rules

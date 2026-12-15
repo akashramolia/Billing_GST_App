@@ -42,13 +42,15 @@ Status codes used by the app: 200, 201, 204, 401 (logout), 403 (plan limit / for
 ### Auth & account
 | Method | Path | Notes |
 |---|---|---|
-| POST | `/auth/register` | name, email, password, password_confirmation |
+| POST | `/auth/register` | name, business_name, email, mobile, password, password_confirmation, device_name → `{token, user}` |
 | POST | `/auth/login` | email, password, device_name → `{token, user}` |
 | POST | `/auth/logout` | revoke current token |
 | POST | `/auth/forgot-password` | email |
 | GET | `/auth/me` | user + `plan` limits + companies summary |
-| PUT | `/auth/profile`, `/auth/password` | profile & change password |
-| DELETE | `/auth/account` | account deletion (required by Apple) |
+| PUT | `/auth/me`, `/auth/password` | profile & change password |
+| POST | `/auth/reset-password`, `/auth/email/resend` | reset & verification |
+| GET/DELETE | `/auth/devices[/{id}]` | logged-in devices (tokens) |
+| POST | `/auth/delete-account` | password → account scheduled for deletion (30 days), tokens revoked |
 
 ### Lookups (global, cacheable)
 `GET /states`, `/units`, `/gst-rates`, `/invoice-templates` (global, no company)
@@ -60,14 +62,17 @@ Status codes used by the app: 200, 201, 204, 401 (logout), 403 (plan limit / for
 | Financial years | `GET/POST /companies/{c}/financial-years` |
 | Dashboard | `GET /companies/{c}/dashboard?fy=` |
 | Groups | `/groups` CRUD (+ `can_delete`) |
-| Ledgers | `/ledgers` CRUD, `GET /ledgers/{id}/transactions` |
-| Clients | `/clients` CRUD (a view over ledgers with party_type=customer; client id = ledger id), `GET /clients/{id}/sales`, `/clients/{id}/outstanding` |
-| Suppliers | `/suppliers` CRUD (view over ledgers, party_type=supplier), `GET /suppliers/{id}/purchases`, `/suppliers/{id}/outstanding` |
+| Ledgers | `/ledgers` CRUD, `GET /ledgers/{id}/statement` |
+| Clients | `/clients` CRUD (a view over ledgers with party_type=customer; client id = ledger id), `GET /clients/{id}/history`, `/clients/{id}/outstanding` |
+| Suppliers | `/suppliers` CRUD (view over ledgers, party_type=supplier), `GET /suppliers/{id}/history`, `/suppliers/{id}/outstanding` |
 | Categories | `/categories` CRUD |
-| Products | `/products` CRUD, `GET /products/{id}/stock` |
-| Sales invoices | `/sales-invoices` CRUD (PUT = edit), `POST /sales-invoices/calculate`, `POST /{id}/cancel`, `POST /{id}/duplicate`, `GET /{id}/pdf?format=` , `GET /sales-invoices/next-number` |
+| Products | `/products` CRUD, `GET /products/{id}/stock-ledger` |
+| Sales invoices | `/sales-invoices` list/create/show, PUT = edit, **no DELETE**; `POST /calculate`, `POST /{id}/cancel` `{reason}`, `POST /{id}/duplicate`, `GET /{id}/pdf?format=classic\|modern\|compact&copy=original\|duplicate\|triplicate`, `POST /{id}/share-link` |
+| Voucher series | `GET/POST/PUT /voucher-series[/{id}]` (numbering; create bodies send `series_id`) |
+| FY lock | `POST /financial-years/{fy}/lock`, `/unlock` |
+| Stock | `GET /stock?as_of=` |
 | Purchases | `/purchases` CRUD, `POST /purchases/calculate`, `POST /{id}/cancel` |
-| Payments / Receipts | `/payments`, `/receipts` CRUD + cancel + `GET /{id}/pdf`; `GET /parties/{ledger}/open-bills` for bill-wise adjustment |
+| Payments / Receipts | `/payments`, `/receipts` CRUD + cancel + `GET /{id}/pdf`; `GET /ledgers/{id}/outstanding-bills` for bill-wise adjustment |
 | Journals | `/journals` CRUD + cancel |
 | Credit / Debit notes | `/credit-notes`, `/debit-notes` CRUD + cancel + pdf |
 | Reports | `GET /reports` (list with filter metadata), `GET /reports/{key}?from=&to=&month=&ledger_id=&group_id=&party_id=&product_id=&category_id=&export=pdf|xlsx` |
@@ -90,16 +95,17 @@ Status codes used by the app: 200, 201, 204, 401 (logout), 403 (plan limit / for
   movements stop counting; the number is never reused; audit is kept. No separate reversal
   voucher is created (Tally style — pending Akash's confirmation).
 
-## 4. Report keys (proposal)
+## 4. Report keys (from web repo modules 16 & 17)
 
-Billing: `sales-register`, `monthly-sales-summary`, `gst-rate-summary`, `quantity-sold`,
-`current-stock`, `stock-register`, `purchase-register`, `customer-outstanding`,
-`supplier-outstanding`, `profit-loss-summary`.
-Accounting: `day-book`, `cash-book`, `bank-book`, `ledger-book`, `group-summary`,
-`trial-balance`, `profit-loss`, `balance-sheet`, `receivable-outstanding`, `payable-outstanding`,
-`bill-wise-outstanding`, `voucher-register`, `journal-register`, `payment-register`,
-`receipt-register`, `credit-note-register`, `debit-note-register`, `gst-input`, `gst-output`,
-`cash-flow`.
+Billing: `sales-register`, `sales-register-customer`, `sales-register-product`,
+`sales-summary-monthly`, `gst-rate-wise`, `hsn-summary`, `quantity-product`, `quantity-monthly`,
+`quantity-category`, `quantity-total`, `stock-current`, `stock-register`, `purchase-register`,
+`outstanding-customer`, `outstanding-supplier`, `pl-summary`.
+Accounting: `day-book`, `cash-book`, `bank-book`, `ledger`, `group-summary`, `trial-balance`,
+`profit-loss`, `balance-sheet`, `bill-wise`, `voucher-register`, `journal-register`,
+`payment-register`, `receipt-register`, `credit-note-register`, `debit-note-register`,
+`gst-input`, `gst-output`, `cash-flow`.
+Filters: `from, to, fy, group_by, party_id, product_id, category_id, ledger_id, group_id, monthly, export=pdf|xlsx`.
 
 Report JSON proposal: `{ data: { columns: [{key,label,type}], rows: [...], totals: {...} }, meta }`
 so one generic report screen renders all reports.
@@ -108,7 +114,11 @@ so one generic report screen renders all reports.
 
 | # | Item | Status |
 |---|---|---|
-| 1 | Confirm all conventions above with web repo API docs | Open |
-| 2 | Account deletion endpoint (App Store requirement) | Open |
+| 1 | Confirm all conventions above with web repo API docs | Done 15 Dec (web PR #1, `docs/modules/22-rest-api.md`) |
+| 2 | Account deletion endpoint | Done: `POST /auth/delete-account` + public page `/billing/delete-account` |
 | 3 | Generic report metadata format (§4) | Open |
 | 4 | Staging base URL + test account | Open |
+| 5 | Privacy policy URL for store listings | Web repo serves a public privacy page under `/billing` |
+
+Request bodies (sales invoice, receipt/payment with `lines[].allocations`, journal with
+`lines[].dr_cr`) are defined in the web repo file; copy them into DTOs from there.

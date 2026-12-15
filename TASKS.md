@@ -15,7 +15,7 @@
 
 | Area | Total | Done | Progress |
 |---|---|---|---|
-| Docs (DOC) | 3 | 1 | 33 % |
+| Docs (DOC) | 3 | 2 | 67 % |
 | Infra (INF) | 8 | 0 | 0 % |
 | P0 feature tasks (CORE…REL) | 76 | 0 | 0 % |
 | P1 / P2 feature tasks | 18 | 0 | 0 % |
@@ -32,7 +32,7 @@ Update this table whenever task statuses change.
 | DEP-04 | Sales/purchase + calculate + PDF endpoints | SAL, PUR, PDF | ⬜ |
 | DEP-05 | Receipt/payment/journal/notes endpoints | RCP, PAY, JRN, CDN | ⬜ |
 | DEP-06 | Reports endpoint with column metadata | RPT, ACR, DSH | ⬜ |
-| DEP-07 | Account deletion endpoint (Apple requirement) | AUTH-07 | ⬜ |
+| DEP-07 | Account deletion endpoint (`POST /auth/delete-account`, documented in web PR #1) | AUTH-07 | 🟨 documented, not built |
 | DEP-08 | Shared GST test vectors file | TST-01 | ⬜ |
 
 ## Owner inputs needed (Akash)
@@ -52,7 +52,7 @@ Update this table whenever task statuses change.
 | ID | Task | Pri | Status | Progress | Notes |
 |---|---|---|---|---|---|
 | APP-DOC-01 | Write rules, standards, architecture, security, testing, module docs, tasks, AI index, CLAUDE.md | P0 | ✅ | 100 % | This PR |
-| APP-DOC-02 | Align `docs/API_CONTRACT.md` with web repo `docs/modules/22-rest-api.md` once merged | P0 | ⬜ | 0 % | |
+| APP-DOC-02 | Align `docs/API_CONTRACT.md` with web repo `docs/modules/22-rest-api.md` | P0 | ✅ | 100 % | Aligned 15 Dec with web PR #1; re-check if that PR changes |
 | APP-DOC-03 | Store listing texts, Data Safety form, Apple privacy labels | P0 | ⬜ | 0 % | Needs OWN-04 |
 
 ## INF — Project setup & infrastructure

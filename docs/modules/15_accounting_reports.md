@@ -10,14 +10,14 @@ filters where meaningful, PDF + Excel export.
 | 1 | Day Book | `day-book` | ★ |
 | 2 | Cash Book | `cash-book` | ★ |
 | 3 | Bank Book | `bank-book` | ★ |
-| 4 | Ledger Book | `ledger-book` | ★ |
+| 4 | Ledger Book | `ledger` | ★ |
 | 5 | Group Summary | `group-summary` | Post |
 | 6 | Trial Balance | `trial-balance` | ★ |
 | 7 | Profit & Loss Account | `profit-loss` | ★ |
 | 8 | Balance Sheet | `balance-sheet` | ★ |
-| 9 | Receivable Outstanding | `receivable-outstanding` | ★ (same data as customer outstanding) |
-| 10 | Payable Outstanding | `payable-outstanding` | ★ |
-| 11 | Bill-wise Outstanding | `bill-wise-outstanding` | Post |
+| 9 | Receivable Outstanding | `outstanding-customer` | ★ (same data as customer outstanding) |
+| 10 | Payable Outstanding | `outstanding-supplier` | ★ |
+| 11 | Bill-wise Outstanding | `bill-wise` | Post |
 | 12 | Voucher Register | `voucher-register` | Post |
 | 13 | Journal Register | `journal-register` | Post |
 | 14 | Payment Register | `payment-register` | Post |

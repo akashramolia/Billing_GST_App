@@ -12,7 +12,7 @@ Voucher No. (auto) · Date * · Paid To (ledger: supplier/expense/other) * · Ca
 Amount * · Payment Mode · Reference No. · Cheque No. · Bill-wise adjustment · Narration.
 
 ## Bill-wise adjustment
-- On selecting a party, load open bills (`GET /parties/{ledger}/open-bills`).
+- On selecting a party, load open bills (`GET /ledgers/{id}/outstanding-bills`).
 - User allocates amounts against bills (auto-allocate oldest first button); remainder becomes
   **Advance** (on account).
 - Σ allocations ≤ amount; validation shown live.

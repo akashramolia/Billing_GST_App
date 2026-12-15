@@ -4,7 +4,7 @@
 
 Same structure as Client Master (`06_clients.md`) with these differences:
 - Linked ledger under **Sundry Creditors**.
-- Detail tabs: Info · Purchase history (`/suppliers/{id}/purchases`) · Outstanding (payable,
+- Detail tabs: Info · Purchase history (`/suppliers/{id}/history`) · Outstanding (payable,
   bill-wise) · Ledger.
 - Quick-add supplier from the purchase form.
 

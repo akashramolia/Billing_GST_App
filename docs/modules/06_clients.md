@@ -9,7 +9,7 @@ PAN · Mobile · Email · Pincode · Opening Balance + Dr/Cr · Credit Limit · 
 ## Screens
 - Client list: search by name/GSTIN/mobile, shows outstanding balance.
 - Client form (add/edit). "Fetch from GSTIN" is not in v1 (no GST portal API).
-- Client detail tabs: Info · Sales history (`/clients/{id}/sales`) · Outstanding
+- Client detail tabs: Info · Sales history (`/clients/{id}/history`) · Outstanding
   (`/clients/{id}/outstanding`, bill-wise) · Ledger.
 - Quick-add client from within the sales invoice form (bottom sheet).
 

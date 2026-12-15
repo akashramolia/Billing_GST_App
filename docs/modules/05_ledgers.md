@@ -12,8 +12,8 @@ Accounts, minimal fields for expenses/income).
 ## Screens
 - Ledger list grouped/filterable by group; search; balance shown per ledger.
 - Ledger form.
-- Ledger detail: info + **transaction history** (`GET /ledgers/{id}/transactions`) with date
-  filter, running balance, tap → open voucher. Export → `ledger-book` report.
+- Ledger detail: info + **transaction history** (`GET /ledgers/{id}/statement`) with date
+  filter, running balance, tap → open voucher. Export → `ledger` report.
 
 ## Rules
 - Customer ledgers are created automatically from Client Master (Sundry Debtors) and supplier

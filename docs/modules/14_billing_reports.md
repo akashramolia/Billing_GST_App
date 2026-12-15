@@ -9,17 +9,17 @@ supports date range, month, FY filters and **PDF + Excel export** (server-genera
 | Report | Key | Filters | Phase |
 |---|---|---|---|
 | Sales Register — daily / monthly / yearly / date-wise | `sales-register` (`group_by=day|month|year`) | date, month, FY | ★ |
-| Customer-wise Sales Register | `sales-register?group_by=customer` | + client | ★ |
-| Product-wise Sales Register | `sales-register?group_by=product` | + product, category | ★ |
-| Monthly Sales Summary (no. of invoices, qty, taxable, CGST, SGST, IGST, total GST, amount) | `monthly-sales-summary` | FY | ★ |
-| GST Tax Report rate-wise (0/5/12/18/28: taxable, CGST, SGST, IGST, total GST, invoice value) | `gst-rate-summary` | date, month | ★ |
-| Quantity: product-wise, monthly, category-wise, total sold | `quantity-sold` (`group_by=`) | date, category | Post |
-| Current Stock | `current-stock` | category, low-stock only | ★ |
+| Customer-wise Sales Register | `sales-register-customer` | + client | ★ |
+| Product-wise Sales Register | `sales-register-product` | + product, category | ★ |
+| Monthly Sales Summary (no. of invoices, qty, taxable, CGST, SGST, IGST, total GST, amount) | `sales-summary-monthly` | FY | ★ |
+| GST Tax Report rate-wise (0/5/12/18/28: taxable, CGST, SGST, IGST, total GST, invoice value) | `gst-rate-wise` | date, month | ★ |
+| Quantity: product-wise, monthly, category-wise, total sold | `quantity-product`, `quantity-monthly`, `quantity-category`, `quantity-total` | date, category | Post |
+| Current Stock | `stock-current` | category, low-stock only | ★ |
 | Stock Register (movements) | `stock-register` | product, date | Post |
 | Purchase Register | `purchase-register` | date, supplier | ★ |
-| Customer Outstanding | `customer-outstanding` | as-on date, client | ★ |
-| Supplier Outstanding | `supplier-outstanding` | as-on date, supplier | ★ |
-| Profit & Loss Summary | `profit-loss-summary` | FY, date | Post |
+| Customer Outstanding | `outstanding-customer` | as-on date, client | ★ |
+| Supplier Outstanding | `outstanding-supplier` | as-on date, supplier | ★ |
+| Profit & Loss Summary | `pl-summary` | FY, date | Post |
 
 ## Generic report screen
 - Filter bar adapts to the filter list returned by `GET /reports` metadata.
