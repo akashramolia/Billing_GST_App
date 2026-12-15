@@ -7,7 +7,7 @@
 | Financial Year | List FYs (Apr–Mar), select active, create next FY (server carries forward balances). Lock status shown. |
 | Invoice / voucher numbering | Per voucher type: prefix, suffix, starting number, padding, reset per FY (default yes). Preview e.g. `INV/2026-27/0001`. |
 | GST configuration | Company GST registration type (Regular / Unregistered for v1), default GST rate, rates list read-only from server, round-off on/off, **allow negative stock** (default off). |
-| Invoice customization | Choose invoice format/template (from `/invoice-templates`) with preview thumbnails; terms & conditions; bank details on invoice; signature/stamp image (if web supports); show/hide columns (discount, HSN). |
+| Invoice customization | Choose invoice design — Classic / Modern / Compact (from `/invoice-templates`) with preview thumbnails; terms & conditions; bank details on invoice; signature/stamp image (if web supports); show/hide columns (discount, HSN). |
 | Company logo | Shortcut to company form logo upload. |
 | Backup & restore | v1: server takes daily backups automatically (info screen). User data export = Excel exports of masters/registers. Restore is a support request (not self-service in v1). |
 | Excel / PDF export | Global default format for exports. |

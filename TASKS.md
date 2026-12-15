@@ -17,8 +17,8 @@
 |---|---|---|---|
 | Docs (DOC) | 3 | 2 | 67 % |
 | Infra (INF) | 8 | 0 | 0 % |
-| P0 feature tasks (CORE…REL) | 78 | 0 | 0 % |
-| P1 / P2 feature tasks | 16 | 0 | 0 % |
+| P0 feature tasks (CORE…REL) | 79 | 0 | 0 % |
+| P1 / P2 feature tasks | 15 | 0 | 0 % |
 
 Update this table whenever task statuses change.
 
@@ -147,7 +147,7 @@ Update this table whenever task statuses change.
 | APP-SAL-05 | PDF view / print / share | P0 | ⬜ | 0 % | Uses CORE-04 |
 | APP-SAL-06 | Cancel | P0 | ⬜ | 0 % | |
 | APP-SAL-07 | Duplicate | P0 | ⬜ | 0 % | |
-| APP-SAL-08 | Invoice format selection per print | P1 | ⬜ | 0 % | |
+| APP-SAL-08 | Invoice design (Classic/Modern/Compact) + copy type selection per print | P0 | ⬜ | 0 % | |
 | APP-SAL-09 | Block (or warn if company allows negative stock) when qty > available | P0 | ⬜ | 0 % | Setting default off = block |
 | APP-PUR-01 | Purchase list | P0 | ⬜ | 0 % | `10_purchase.md` |
 | APP-PUR-02 | Purchase form + preview | P0 | ⬜ | 0 % | Reuses SAL line editor |

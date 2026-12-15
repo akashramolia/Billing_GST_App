@@ -82,3 +82,4 @@ customer panel). Its docs define the API and server-side accounting engine.
 | 2026-12-15 | Negative stock: company setting, default off (block sale beyond stock) | Akash |
 | 2026-12-15 | No free-plan limits for now (keep reading limits from API for future) | Akash |
 | 2026-12-15 | Excel import required before launch | Akash |
+| 2026-12-15 | Three invoice designs at launch: Classic, Modern, Compact | Akash |

@@ -15,7 +15,8 @@
 - Large exports: show progress; receive timeout 60 s; allow cancel.
 
 ## Invoice formats
-Selectable per company (settings) and overridable per print (`?format=`). Formats come from
+Three designs at launch (Akash, 15 Dec): **Classic, Modern, Compact** (`?format=classic|modern|compact`,
+plus `copy=original|duplicate|triplicate`). Selectable per company (settings) and overridable per print (`?format=`). Formats come from
 the server list; the app never renders invoice layouts itself.
 
 ## Later
