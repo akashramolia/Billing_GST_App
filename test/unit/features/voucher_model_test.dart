@@ -14,12 +14,7 @@ void main() {
       creditDays: 30,
       template: 'classic',
       items: [
-        VoucherItem(
-          productId: 12,
-          qty: Decimal.parse('10'),
-          rate: Decimal.parse('100'),
-          gstRate: Decimal.parse('18'),
-        ),
+        VoucherItem(productId: 12, qty: Decimal.parse('10'), rate: Decimal.parse('100'), gstRate: Decimal.parse('18')),
       ],
     );
     final body = v.toRequest(clientUuid: 'u-1');
@@ -46,10 +41,14 @@ void main() {
       paymentMode: 'upi',
       referenceNo: 'UTR1',
       lines: [
-        LedgerLine(ledgerId: 45, amount: Decimal.parse('1500'), allocations: [
-          BillAllocation(type: 'against', billReferenceId: 9, amount: Decimal.parse('1180')),
-          BillAllocation(type: 'advance', amount: Decimal.parse('320')),
-        ]),
+        LedgerLine(
+          ledgerId: 45,
+          amount: Decimal.parse('1500'),
+          allocations: [
+            BillAllocation(type: 'against', billReferenceId: 9, amount: Decimal.parse('1180')),
+            BillAllocation(type: 'advance', amount: Decimal.parse('320')),
+          ],
+        ),
       ],
     );
     final body = v.toRequest(clientUuid: 'u-2');
@@ -62,10 +61,14 @@ void main() {
   });
 
   test('journal request uses dr_cr lines', () {
-    final v = Voucher(type: VoucherType.journal, date: DateTime(2026, 12, 21), lines: [
-      LedgerLine(isDebit: true, ledgerId: 1, amount: Decimal.parse('500')),
-      LedgerLine(isDebit: false, ledgerId: 2, amount: Decimal.parse('500')),
-    ]);
+    final v = Voucher(
+      type: VoucherType.journal,
+      date: DateTime(2026, 12, 21),
+      lines: [
+        LedgerLine(isDebit: true, ledgerId: 1, amount: Decimal.parse('500')),
+        LedgerLine(isDebit: false, ledgerId: 2, amount: Decimal.parse('500')),
+      ],
+    );
     final lines = v.toRequest(clientUuid: 'u')['lines'] as List;
     expect(lines.first, {'dr_cr': 'dr', 'ledger_id': 1, 'amount': '500.00'});
     expect(lines.last, {'dr_cr': 'cr', 'ledger_id': 2, 'amount': '500.00'});
@@ -80,7 +83,14 @@ void main() {
       'status': 'cancelled',
       'party': {'id': 45, 'name': 'ABC Traders', 'gstin': '24AAAAA0000A1Z5'},
       'items': [
-        {'product_id': 12, 'product_name': 'Pen', 'qty': '10.000', 'rate': '100.00', 'gst_rate': '18.00', 'total': '1180.00'},
+        {
+          'product_id': 12,
+          'product_name': 'Pen',
+          'qty': '10.000',
+          'rate': '100.00',
+          'gst_rate': '18.00',
+          'total': '1180.00',
+        },
       ],
       'taxable_total': '1000.00',
       'cgst_total': '90.00',
