@@ -4,15 +4,15 @@ Flutter (Android + iOS) client for a SaaS GST billing + double-entry accounting 
 Backend is a separate Laravel API repo (`akashramolia/billing_gst_web_api`).
 
 ## Before doing anything
-1. **Do not write code, scaffold, or make a plan unless Akash has explicitly asked for it.**
+1. Work only on tasks in `TASKS.md`, in `PLAN.md` order. Ask Akash before adding scope.
 2. Read, in order: `RULES.md` → `AI_KNOWLEDGE.md` → the relevant `docs/modules/*.md` →
    `TASKS.md` (find the task ID you are working on).
 3. For data work read `docs/API_CONTRACT.md` and confirm the endpoint exists in the web repo docs.
 4. For any money/tax/voucher work read `docs/GST_AND_ACCOUNTING_RULES.md`.
 
 ## Current state
-- Docs only. No Flutter project yet (task `APP-INF-01`).
-- Launch target 22 Dec 2026 — P0 tasks in `TASKS.md`.
+- Development started 15 Dec 2026 (approved by Akash). Phase order in `PLAN.md`.
+- Track by task and order, not dates. P0 tasks in `TASKS.md` come first.
 
 ## Stack
 Flutter stable · Dart 3 · Riverpod · go_router · Dio · freezed/json_serializable · decimal ·

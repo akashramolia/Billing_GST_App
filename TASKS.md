@@ -1,15 +1,10 @@
 # TASKS — Flutter App (Aristo: Billing & GST)
 
-**Launch target:** 22 Dec 2026 (store submission). Today: 15 Dec 2026.
+Work is tracked **by task and order, not by dates** (Akash, 15 Dec). Order of phases: `PLAN.md`.
 **Status legend:** ⬜ To do · 🟨 In progress · 🟦 Blocked · ✅ Done · ⏸ Deferred
-**Priority:** **P0** = needed for 22 Dec launch · **P1** = right after launch · **P2** = later
+**Priority:** **P0** = needed for first launch · **P1** = right after launch · **P2** = later
 
-> ⚠️ Development has **not** started. Akash must explicitly say "start" before any task moves
-> to In progress. The P0/P1 split below is a **proposal for Akash to confirm** — 7 days is very
-> tight for the full client spec, so P0 is the smallest set that makes a usable, store-ready app.
->
-> Store review time (Apple 1–3 days, Google new-account review can take up to 7 days) means
-> builds must be submitted around **19–20 Dec** to have a chance of going live by 22 Dec.
+> Development approved by Akash on 15 Dec 2026.
 
 ## Progress summary
 
@@ -203,9 +198,9 @@ Update this table whenever task statuses change.
 | APP-TST-02 | Contract tests for each repository | P0 | ⬜ | 0 % | |
 | APP-TST-03 | Widget tests for key forms | P0 | ⬜ | 0 % | |
 | APP-TST-04 | E2E critical journeys on staging | P0 | ⬜ | 0 % | |
-| APP-REL-01 | Android release build + internal testing track | P0 | ⬜ | 0 % | Target 19 Dec |
-| APP-REL-02 | iOS build + TestFlight | P0 | ⬜ | 0 % | Target 19 Dec |
-| APP-REL-03 | Store submission (both) | P0 | ⬜ | 0 % | Target 20 Dec |
+| APP-REL-01 | Android release build + internal testing track | P0 | ⬜ | 0 % | |
+| APP-REL-02 | iOS build + TestFlight | P0 | ⬜ | 0 % | |
+| APP-REL-03 | Store submission (both) | P0 | ⬜ | 0 % | |
 
 ## Post-launch / later (P2) — see `docs/modules/19_future_roadmap.md`
 Offline SQLite sync · thermal/Bluetooth printer · barcode · e-Invoice / e-Way Bill · GSTR-1 ·

@@ -5,8 +5,8 @@ anything else in this repo, this file wins (after a direct instruction from the 
 
 ## 1. Process rules
 
-1. **No work without instruction.** Do not start a task, create a plan, or scaffold code unless
-   the project owner (Akash) has explicitly asked for it. Questions first, work second.
+1. **Work only on approved tasks.** Development was approved on 15 Dec 2026. Work only on
+   tasks in `TASKS.md`, in `PLAN.md` order. New scope needs Akash's approval.
 2. **Work from `TASKS.md`.** Every change maps to a task ID (e.g. `APP-SAL-03`). Update the
    task's status, progress and notes in the same commit/PR.
 3. **Docs before code.** If a change alters behaviour, update the relevant

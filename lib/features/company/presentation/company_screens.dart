@@ -1,0 +1,272 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/auth/session.dart';
+import '../../../core/context/app_context.dart';
+import '../../../core/widgets/fields.dart';
+import '../../../core/widgets/states.dart';
+import '../data/company.dart';
+import '../data/company_repository.dart';
+
+Widget companyAvatar(Company c, {double radius = 20}) => CircleAvatar(
+  radius: radius,
+  backgroundImage: c.logoUrl != null ? NetworkImage(c.logoUrl!) : null,
+  child: c.logoUrl == null ? Text(c.name.isEmpty ? '?' : c.name[0].toUpperCase()) : null,
+);
+
+/// Shown after login when no company is active (APP-COM-05).
+class SelectCompanyScreen extends ConsumerWidget {
+  const SelectCompanyScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final companies = ref.watch(companiesProvider);
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Select company'),
+        actions: [
+          IconButton(
+            tooltip: 'Log out',
+            icon: const Icon(Icons.logout),
+            onPressed: () => ref.read(sessionProvider.notifier).logout(),
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => context.push('/companies/new'),
+        icon: const Icon(Icons.add),
+        label: const Text('New company'),
+      ),
+      body: AsyncView<List<Company>>(
+        value: companies,
+        onRetry: () => ref.invalidate(companiesProvider),
+        builder: (list) => list.isEmpty
+            ? EmptyView(
+                message: 'Welcome! Create your first company to start billing.',
+                icon: Icons.business,
+                action: FilledButton(
+                  onPressed: () => context.push('/companies/new'),
+                  child: const Text('Create company'),
+                ),
+              )
+            : ListView(
+                children: [
+                  for (final c in list)
+                    ListTile(
+                      leading: companyAvatar(c),
+                      title: Text(c.name),
+                      subtitle: Text(c.gstin ?? c.stateName ?? ''),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => ref.read(appContextProvider.notifier).selectCompany(c),
+                    ),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+/// Company master list (APP-COM-02).
+class CompanyListScreen extends ConsumerWidget {
+  const CompanyListScreen({super.key});
+
+  Future<void> _delete(BuildContext context, WidgetRef ref, Company c) async {
+    final typed = await promptText(
+      context,
+      title: 'Delete ${c.name}?',
+      message: 'This permanently deletes the company and all its data. Type the company name to confirm.',
+      label: 'Company name',
+      confirmLabel: 'Delete',
+    );
+    if (typed == null || !context.mounted) return;
+    if (typed.trim() != c.name.trim()) {
+      showSnack(context, 'Name does not match', error: true);
+      return;
+    }
+    final ok = await runWithProgress(
+      context,
+      () => ref.read(companyRepositoryProvider).delete(c.id).then((_) => true),
+      success: 'Company deleted',
+    );
+    if (ok == true) {
+      ref.invalidate(companiesProvider);
+      if (ref.read(appContextProvider).value?.company?.id == c.id) {
+        await AppContextController.clearSaved();
+      }
+      ref.invalidate(appContextProvider);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final companies = ref.watch(companiesProvider);
+    final active = ref.watch(appContextProvider).value?.company?.id;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Companies')),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => context.push('/companies/new'),
+        child: const Icon(Icons.add),
+      ),
+      body: AsyncView<List<Company>>(
+        value: companies,
+        onRetry: () => ref.invalidate(companiesProvider),
+        builder: (list) => RefreshIndicator(
+          onRefresh: () => ref.refresh(companiesProvider.future),
+          child: ListView(
+            children: [
+              for (final c in list)
+                ListTile(
+                  leading: companyAvatar(c),
+                  title: Text(c.name),
+                  subtitle: Text([c.gstin, c.stateName].whereType<String>().join(' · ')),
+                  trailing: PopupMenuButton<String>(
+                    onSelected: (v) async {
+                      switch (v) {
+                        case 'switch':
+                          await ref.read(appContextProvider.notifier).selectCompany(c);
+                          if (context.mounted) context.go('/dashboard');
+                        case 'edit':
+                          context.push('/companies/${c.id}/edit');
+                        case 'delete':
+                          _delete(context, ref, c);
+                      }
+                    },
+                    itemBuilder: (_) => [
+                      if (c.id != active) const PopupMenuItem(value: 'switch', child: Text('Switch to this company')),
+                      const PopupMenuItem(value: 'edit', child: Text('Edit')),
+                      if (c.canDelete) const PopupMenuItem(value: 'delete', child: Text('Delete')),
+                    ],
+                  ),
+                  selected: c.id == active,
+                  onTap: () => context.push('/companies/${c.id}/edit'),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Bottom sheet to switch company and financial year (APP-COM-06).
+Future<void> showContextSwitcher(BuildContext context) => showModalBottomSheet<void>(
+  context: context,
+  useSafeArea: true,
+  isScrollControlled: true,
+  builder: (_) => const _ContextSwitcher(),
+);
+
+class _ContextSwitcher extends ConsumerWidget {
+  const _ContextSwitcher();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ctx = ref.watch(appContextProvider).value;
+    final companies = ref.watch(companiesProvider);
+    if (ctx == null) return const SizedBox(height: 200, child: LoadingView());
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.8),
+      child: ListView(
+        shrinkWrap: true,
+        children: [
+          const ListTile(
+            title: Text('Financial year', style: TextStyle(fontWeight: FontWeight.bold)),
+          ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              const SizedBox(width: 8),
+              for (final y in ctx.years)
+                ChoiceChip(
+                  label: Text('${y.label}${y.isLocked ? ' 🔒' : ''}'),
+                  selected: y.id == ctx.fy?.id,
+                  onSelected: (_) {
+                    ref.read(appContextProvider.notifier).selectFy(y);
+                    Navigator.pop(context);
+                  },
+                ),
+            ],
+          ),
+          const Divider(),
+          const ListTile(
+            title: Text('Company', style: TextStyle(fontWeight: FontWeight.bold)),
+          ),
+          ...companies.when(
+            data: (list) => [
+              for (final c in list)
+                ListTile(
+                  leading: companyAvatar(c),
+                  title: Text(c.name),
+                  subtitle: c.gstin == null ? null : Text(c.gstin!),
+                  trailing: c.id == ctx.company?.id ? const Icon(Icons.check) : null,
+                  onTap: () {
+                    Navigator.pop(context);
+                    if (c.id != ctx.company?.id) {
+                      ref.read(appContextProvider.notifier).selectCompany(c);
+                      GoRouter.of(context).go('/dashboard');
+                    }
+                  },
+                ),
+            ],
+            error: (e, _) => [ErrorView(error: e, onRetry: () => ref.invalidate(companiesProvider))],
+            loading: () => [const LoadingView()],
+          ),
+          ListTile(
+            leading: const Icon(Icons.business),
+            title: const Text('Manage companies'),
+            onTap: () {
+              Navigator.pop(context);
+              GoRouter.of(context).push('/companies');
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// App bar showing the screen title plus active company · FY (tap to switch).
+class CompanyAppBar extends ConsumerWidget implements PreferredSizeWidget {
+  const CompanyAppBar({super.key, required this.title, this.actions, this.bottom});
+  final String title;
+  final List<Widget>? actions;
+  final PreferredSizeWidget? bottom;
+
+  @override
+  Size get preferredSize => Size.fromHeight(kToolbarHeight + 8 + (bottom?.preferredSize.height ?? 0));
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ctx = ref.watch(appContextProvider).value;
+    final subtitle = ctx?.company == null ? '' : '${ctx!.company!.name} · FY ${ctx.fy?.label ?? '-'}';
+    return AppBar(
+      toolbarHeight: kToolbarHeight + 8,
+      bottom: bottom,
+      title: InkWell(
+        onTap: () => showContextSwitcher(context),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(title),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(subtitle, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.labelSmall),
+                ),
+                const Icon(Icons.arrow_drop_down, size: 16),
+              ],
+            ),
+          ],
+        ),
+      ),
+      actions: actions,
+    );
+  }
+}
+
+/// Re-export for screens that show dates.
+String fmtDate(DateTime? d) => displayDate(d);
