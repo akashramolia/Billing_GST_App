@@ -1,0 +1,148 @@
+import 'dart:io';
+
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../auth/token_store.dart';
+import '../config/env.dart';
+import 'app_failure.dart';
+import 'json.dart';
+
+/// Fires when the server answers 401, so the session can be cleared.
+class UnauthorizedSignal extends Notifier<int> {
+  @override
+  int build() => 0;
+  void fire() => state++;
+}
+
+final unauthorizedSignalProvider = NotifierProvider<UnauthorizedSignal, int>(UnauthorizedSignal.new);
+
+final dioProvider = Provider<Dio>((ref) {
+  final tokens = ref.watch(tokenStoreProvider);
+  final dio = Dio(
+    BaseOptions(
+      baseUrl: Env.apiBaseUrl,
+      connectTimeout: const Duration(seconds: 15),
+      receiveTimeout: const Duration(seconds: 60),
+      sendTimeout: const Duration(seconds: 60),
+      headers: {'Accept': 'application/json'},
+    ),
+  );
+  dio.interceptors.add(
+    InterceptorsWrapper(
+      onRequest: (options, handler) {
+        final token = tokens.current;
+        if (token != null && options.extra['noAuth'] != true) {
+          options.headers['Authorization'] = 'Bearer $token';
+        }
+        handler.next(options);
+      },
+      onError: (error, handler) {
+        if (error.response?.statusCode == 401 && error.requestOptions.extra['noAuth'] != true) {
+          ref.read(unauthorizedSignalProvider.notifier).fire();
+        }
+        handler.next(error);
+      },
+    ),
+  );
+  if (kDebugMode) {
+    dio.interceptors.add(_RedactingLogInterceptor());
+  }
+  return dio;
+});
+
+/// Debug-only logger that never prints tokens, passwords or bodies.
+class _RedactingLogInterceptor extends Interceptor {
+  @override
+  void onResponse(Response response, ResponseInterceptorHandler handler) {
+    debugPrint('[api] ${response.requestOptions.method} ${response.requestOptions.path} → ${response.statusCode}');
+    handler.next(response);
+  }
+
+  @override
+  void onError(DioException err, ErrorInterceptorHandler handler) {
+    debugPrint(
+      '[api] ${err.requestOptions.method} ${err.requestOptions.path} ✗ ${err.response?.statusCode ?? err.type.name}',
+    );
+    handler.next(err);
+  }
+}
+
+/// Thin wrapper over Dio that maps every error to [AppFailure].
+class ApiClient {
+  ApiClient(this._dio);
+  final Dio _dio;
+
+  Future<T> _guard<T>(Future<T> Function() run) async {
+    try {
+      return await run();
+    } catch (e) {
+      throw mapError(e);
+    }
+  }
+
+  Future<dynamic> get(String path, {Map<String, dynamic>? query}) =>
+      _guard(() async => (await _dio.get<dynamic>(path, queryParameters: _clean(query))).data);
+
+  Future<Map<String, dynamic>> getData(String path, {Map<String, dynamic>? query}) async =>
+      unwrapData(await get(path, query: query));
+
+  Future<List<Map<String, dynamic>>> getList(String path, {Map<String, dynamic>? query}) async =>
+      unwrapList(await get(path, query: query));
+
+  Future<dynamic> post(String path, {Object? data, bool noAuth = false}) => _guard(
+    () async => (await _dio.post<dynamic>(
+      path,
+      data: data,
+      options: Options(extra: {'noAuth': noAuth}),
+    )).data,
+  );
+
+  Future<Map<String, dynamic>> postData(String path, {Object? data, bool noAuth = false}) async =>
+      unwrapData(await post(path, data: data, noAuth: noAuth));
+
+  Future<Map<String, dynamic>> putData(String path, {Object? data}) =>
+      _guard(() async => unwrapData((await _dio.put<dynamic>(path, data: data)).data));
+
+  Future<void> delete(String path) => _guard(() async {
+    await _dio.delete<dynamic>(path);
+  });
+
+  /// Multipart upload of one file field.
+  Future<Map<String, dynamic>> upload(String path, String field, File file, {Map<String, dynamic>? fields}) =>
+      _guard(() async {
+        final form = FormData.fromMap({
+          ...?fields,
+          field: await MultipartFile.fromFile(file.path, filename: file.uri.pathSegments.last),
+        });
+        return unwrapData((await _dio.post<dynamic>(path, data: form)).data);
+      });
+
+  /// Downloads a binary (PDF/XLSX) to [savePath].
+  Future<void> download(
+    String path,
+    String savePath, {
+    Map<String, dynamic>? query,
+    CancelToken? cancelToken,
+    ProgressCallback? onProgress,
+  }) => _guard(() async {
+    await _dio.download(
+      path,
+      savePath,
+      queryParameters: _clean(query),
+      cancelToken: cancelToken,
+      onReceiveProgress: onProgress,
+    );
+  });
+
+  Map<String, dynamic>? _clean(Map<String, dynamic>? q) {
+    if (q == null) return null;
+    return {
+      for (final e in q.entries)
+        if (e.value != null && '${e.value}'.isNotEmpty) e.key: e.value,
+    };
+  }
+}
+
+final apiClientProvider = Provider<ApiClient>((ref) => ApiClient(ref.watch(dioProvider)));

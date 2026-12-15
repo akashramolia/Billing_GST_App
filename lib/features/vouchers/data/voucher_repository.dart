@@ -1,0 +1,96 @@
+import 'dart:io';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/context/app_context.dart';
+import '../../../core/files/file_service.dart';
+import '../../../core/network/api_client.dart';
+import '../../../core/network/json.dart';
+import '../../../core/network/paged.dart';
+import 'voucher.dart';
+
+class VoucherRepository {
+  VoucherRepository(this._api, this._scope, this._files);
+  final ApiClient _api;
+  final CompanyScope _scope;
+  final FileService _files;
+
+  String _base(VoucherType t) => _scope.path('/${t.resource}');
+
+  Future<Paged<Voucher>> list(VoucherType type, ListQuery q) async {
+    final body = await _api.get(_base(type), query: {...q.toParams(), 'fy': _scope.fy.label});
+    return Paged.fromJson(
+      body is Map ? body.cast<String, dynamic>() : {'data': body},
+      (j) => Voucher.fromJson(j, type),
+    );
+  }
+
+  Future<Voucher> get(VoucherType type, int id) async =>
+      Voucher.fromJson(await _api.getData('${_base(type)}/$id'), type);
+
+  Future<Voucher> create(Voucher v, String clientUuid) async =>
+      Voucher.fromJson(await _api.postData(_base(v.type), data: v.toRequest(clientUuid: clientUuid)), v.type);
+
+  Future<Voucher> update(Voucher v, String clientUuid) async => Voucher.fromJson(
+    await _api.putData('${_base(v.type)}/${v.id}', data: v.toRequest(clientUuid: clientUuid)),
+    v.type,
+  );
+
+  /// Server-side totals for an unsaved item voucher.
+  Future<Voucher> calculate(Voucher v, String clientUuid) async => Voucher.fromJson(
+    await _api.postData('${_base(v.type)}/calculate', data: v.toRequest(clientUuid: clientUuid)),
+    v.type,
+  );
+
+  Future<Voucher> cancel(VoucherType type, int id, String reason) async =>
+      Voucher.fromJson(await _api.postData('${_base(type)}/$id/cancel', data: {'reason': reason}), type);
+
+  /// Pre-filled, unsaved copy.
+  Future<Voucher> duplicate(VoucherType type, int id) async {
+    final v = Voucher.fromJson(await _api.postData('${_base(type)}/$id/duplicate'), type);
+    return Voucher(
+      type: type,
+      date: DateTime.now(),
+      partyLedgerId: v.partyLedgerId,
+      partyName: v.partyName,
+      partyGstin: v.partyGstin,
+      partyStateCode: v.partyStateCode,
+      placeOfSupplyStateId: v.placeOfSupplyStateId,
+      placeOfSupplyName: v.placeOfSupplyName,
+      reverseCharge: v.reverseCharge,
+      creditDays: v.creditDays,
+      accountLedgerId: v.accountLedgerId,
+      accountLedgerName: v.accountLedgerName,
+      template: v.template,
+      narration: v.narration,
+      financialNote: v.financialNote,
+      items: v.items.map((i) => i.copy()).toList(),
+      lines: v.lines,
+      cashBankLedgerId: v.cashBankLedgerId,
+      cashBankLedgerName: v.cashBankLedgerName,
+      paymentMode: v.paymentMode,
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> history(int id) => _api.getList(_scope.path('/vouchers/$id/history'));
+
+  Future<String> shareLink(VoucherType type, int id) async {
+    final data = await _api.postData('${_base(type)}/$id/share-link');
+    return data.str('url', data.str('link'));
+  }
+
+  Future<File> pdf(Voucher v, {String? format, String copy = 'original'}) => _files.download(
+    '${_base(v.type)}/${v.id}/pdf',
+    '${v.type.label}_${v.number ?? v.id}_${v.partyName ?? ''}.pdf',
+    query: {'format': format, 'copy': copy},
+  );
+}
+
+final voucherRepositoryProvider = Provider(
+  (ref) =>
+      VoucherRepository(ref.watch(apiClientProvider), ref.watch(companyScopeProvider), ref.watch(fileServiceProvider)),
+);
+
+final voucherProvider = FutureProvider.autoDispose.family<Voucher, (VoucherType, int)>(
+  (ref, k) => ref.watch(voucherRepositoryProvider).get(k.$1, k.$2),
+);

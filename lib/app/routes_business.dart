@@ -1,0 +1,122 @@
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../features/dashboard/dashboard_screen.dart';
+import '../features/masters/presentation/groups_screens.dart';
+import '../features/masters/presentation/ledger_form_screen.dart';
+import '../features/masters/presentation/ledger_screens.dart';
+import '../features/masters/presentation/product_screens.dart';
+import '../features/reports/data/report_catalog.dart';
+import '../features/reports/presentation/report_screen.dart';
+import '../features/settings/presentation/account_screens.dart';
+import '../features/settings/presentation/import_screen.dart';
+import '../features/settings/presentation/settings_screens.dart';
+import '../features/vouchers/data/voucher.dart';
+import '../features/vouchers/presentation/item_voucher_form.dart';
+import '../features/vouchers/presentation/ledger_voucher_form.dart';
+import '../features/vouchers/presentation/voucher_detail_screen.dart';
+import '../features/vouchers/presentation/voucher_list_screen.dart';
+
+int _id(GoRouterState s, [String key = 'id']) => int.parse(s.pathParameters[key]!);
+int? _q(GoRouterState s, String key) => int.tryParse(s.uri.queryParameters[key] ?? '');
+
+List<RouteBase> _ledgerRoutes(LedgerMode mode) => [
+  GoRoute(
+    path: '/${mode.resource}',
+    builder: (_, s) =>
+        LedgerListScreen(mode: mode, groupId: _q(s, 'group_id'), groupName: s.uri.queryParameters['group_name']),
+  ),
+  GoRoute(
+    path: '/${mode.resource}/new',
+    builder: (_, _) => LedgerFormScreen(mode: mode),
+  ),
+  GoRoute(
+    path: '/${mode.resource}/:id',
+    builder: (_, s) => LedgerDetailScreen(mode: mode, id: _id(s)),
+  ),
+  GoRoute(
+    path: '/${mode.resource}/:id/edit',
+    builder: (_, s) => LedgerFormScreen(mode: mode, id: _id(s)),
+  ),
+];
+
+/// Business routes (masters, vouchers, reports, settings sub-pages).
+final List<RouteBase> businessRoutes = [
+  // Masters
+  GoRoute(path: '/groups', builder: (_, _) => const GroupListScreen()),
+  GoRoute(
+    path: '/groups/new',
+    builder: (_, s) => GroupFormScreen(parentId: _q(s, 'parent')),
+  ),
+  GoRoute(
+    path: '/groups/:id',
+    builder: (_, s) => GroupDetailScreen(id: _id(s)),
+  ),
+  GoRoute(
+    path: '/groups/:id/edit',
+    builder: (_, s) => GroupFormScreen(id: _id(s)),
+  ),
+  ..._ledgerRoutes(LedgerMode.ledger),
+  ..._ledgerRoutes(LedgerMode.client),
+  ..._ledgerRoutes(LedgerMode.supplier),
+  GoRoute(
+    path: '/products',
+    builder: (_, s) => ProductListScreen(lowStockOnly: s.uri.queryParameters['low_stock'] == '1'),
+  ),
+  GoRoute(path: '/products/new', builder: (_, _) => const ProductFormScreen()),
+  GoRoute(
+    path: '/products/:id',
+    builder: (_, s) => ProductDetailScreen(id: _id(s)),
+  ),
+  GoRoute(
+    path: '/products/:id/edit',
+    builder: (_, s) => ProductFormScreen(id: _id(s)),
+  ),
+  GoRoute(path: '/categories', builder: (_, _) => const CategoryListScreen()),
+  // Vouchers
+  GoRoute(
+    path: '/vouchers/:type',
+    builder: (_, s) => VoucherListScreen(type: _type(s)),
+  ),
+  GoRoute(
+    path: '/vouchers/:type/new',
+    builder: (_, s) => _voucherForm(_type(s), prefill: s.extra as Voucher?, partyId: _q(s, 'party_id')),
+  ),
+  GoRoute(
+    path: '/vouchers/:type/:id',
+    builder: (_, s) => VoucherDetailScreen(type: _type(s), id: _id(s)),
+  ),
+  GoRoute(
+    path: '/vouchers/:type/:id/edit',
+    builder: (_, s) => _voucherForm(_type(s), id: _id(s)),
+  ),
+  // Reports
+  GoRoute(
+    path: '/reports/:key',
+    builder: (_, s) {
+      final def = reportByKey(s.pathParameters['key']!);
+      return def == null
+          ? const Scaffold(body: Center(child: Text('Unknown report')))
+          : ReportScreen(def: def, initial: s.uri.queryParameters);
+    },
+  ),
+  // Settings
+  GoRoute(path: '/settings/profile', builder: (_, _) => const ProfileScreen()),
+  GoRoute(path: '/settings/password', builder: (_, _) => const ChangePasswordScreen()),
+  GoRoute(path: '/settings/financial-years', builder: (_, _) => const FinancialYearsScreen()),
+  GoRoute(path: '/settings/numbering', builder: (_, _) => const NumberingScreen()),
+  GoRoute(path: '/settings/invoice', builder: (_, _) => const InvoiceSettingsScreen()),
+  GoRoute(path: '/settings/gst', builder: (_, _) => const GstSettingsScreen()),
+  GoRoute(path: '/settings/import', builder: (_, _) => const ImportScreen()),
+  GoRoute(path: '/settings/backup', builder: (_, _) => const BackupScreen()),
+];
+
+VoucherType _type(GoRouterState s) => VoucherType.fromKey(s.pathParameters['type']!) ?? VoucherType.sales;
+
+Widget _voucherForm(VoucherType t, {int? id, Voucher? prefill, int? partyId}) => t.hasItems
+    ? ItemVoucherForm(type: t, id: id, prefill: prefill, partyId: partyId)
+    : LedgerVoucherForm(type: t, id: id, prefill: prefill, partyId: partyId);
+
+Widget dashboardScreen() => const DashboardScreen();
+Widget reportsMenuScreen() => const ReportsMenuScreen();
+Widget settingsScreen() => const SettingsScreen();

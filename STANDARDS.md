@@ -9,7 +9,7 @@
 | Min Android | API 23 (Android 6.0), target latest required by Play Store |
 | Min iOS | iOS 13 |
 | Lints | `flutter_lints` + `very_good_analysis` style rules (`analysis_options.yaml`) |
-| Formatting | `dart format` (default 80 cols) — CI fails on unformatted code |
+| Formatting | `dart format` (page width 120, set in `analysis_options.yaml`) — CI fails on unformatted code |
 
 ## 2. Core packages (approved list)
 

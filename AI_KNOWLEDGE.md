@@ -13,6 +13,7 @@ AI must know before touching this repo.
 | [ARCHITECTURE.md](ARCHITECTURE.md) | System context, decisions, layers, core components, routes, flavors | Before adding a module or core piece |
 | [SECURITY.md](SECURITY.md) | Token storage, transport, device data, privacy, store requirements | Auth, networking, files, release |
 | [TESTING.md](TESTING.md) | Test pyramid, coverage, GST vectors, E2E journeys, release checklist | Every task |
+| [PLAN.md](PLAN.md) | Phase order of development (task-wise, no dates) | Choosing the next task |
 | [TASKS.md](TASKS.md) | All tasks with priority, status, progress, notes; dependencies & owner inputs | Before and after every task |
 | [docs/API_CONTRACT.md](docs/API_CONTRACT.md) | API conventions & endpoint list (web repo is source of truth) | Any data/repository work |
 | [docs/GST_AND_ACCOUNTING_RULES.md](docs/GST_AND_ACCOUNTING_RULES.md) | Tax decision, rounding, totals, postings, validation formats | Any money/tax/voucher work |
@@ -32,13 +33,13 @@ customer panel). Its docs define the API and server-side accounting engine.
   No Firebase.
 - v1 decisions: free plan only (design for future plans), no trial/payments, email+password
   login, multi-company per subscriber, no per-user permissions, online-only, FIFO stock,
-  selectable invoice formats, WhatsApp share, daily server backups, launch by **22 Dec 2026**.
+  selectable invoice formats, WhatsApp share, daily server backups. Work is tracked by task order (see `PLAN.md`), not by dates.
 - Later: offline SQLite sync, thermal/Bluetooth printer, barcode, e-Invoice/e-Way Bill, GSTR-1,
   multi-user, composition/TCS/TDS/cess/batch, Tally import (P2). Excel import is needed **before launch**.
 
 ## 3. Rules an AI must never break
 
-1. Do not start coding or planning without Akash's explicit instruction.
+1. Work only on tasks in `TASKS.md`, in `PLAN.md` order; ask before adding scope.
 2. Server is authoritative for tax, numbering, postings, stock, reports.
 3. Money is `Decimal`, never `double`.
 4. Posted vouchers are cancelled, never deleted; creates are idempotent via `client_uuid`.
