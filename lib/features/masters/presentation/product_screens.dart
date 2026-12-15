@@ -202,15 +202,15 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       'category_id': _category?.id,
       'type': _service ? 'service' : 'goods',
       'unit_id': _unit?.id,
-      'hsn_code': _c['hsn']!.text.trim(),
+      'hsn_sac': _c['hsn']!.text.trim(),
       'gst_rate': toApi(_gstRate ?? d0),
       'purchase_rate': m('purchase_rate'),
       'sales_rate': m('sales_rate'),
-      'rates_include_tax': _inclusive,
+      'rate_includes_tax': _inclusive,
       if (!_service) ...{
         'opening_qty': m('opening_qty', 3),
         'opening_rate': m('opening_rate'),
-        'min_stock': m('min_stock', 3),
+        'min_stock_alert': m('min_stock', 3),
       },
       'is_active': _active,
     };
@@ -347,7 +347,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                     keyboardType: TextInputType.number,
                     maxLength: 8,
                     validator: Validators.hsn,
-                    serverError: _errors['hsn_code'],
+                    serverError: _errors['hsn_sac'],
                   ),
                   Row(
                     children: [
@@ -407,7 +407,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                       label: 'Minimum stock alert',
                       places: 3,
                       suffixText: _unit?.code,
-                      serverError: _errors['min_stock'],
+                      serverError: _errors['min_stock_alert'],
                     ),
                   ],
                   SwitchListTile(

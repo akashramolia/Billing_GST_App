@@ -134,7 +134,7 @@ class _DashboardBody extends StatelessWidget {
                     dense: true,
                     title: Text(p.str('name', p.str('product_name'))),
                     trailing: Text(
-                      '${formatQty(p.dec('current_stock'))} / min ${formatQty(p.dec('min_stock'))} ${p.str('unit')}',
+                      '${formatQty(p.dec('current_stock'))} / min ${formatQty(p.decOrNull('min_stock_alert') ?? p.dec('min_stock'))} ${p.str('unit_code', p.str('unit'))}',
                     ),
                     onTap: p.intOrNull('id') == null ? null : () => context.push('/products/${p.intOf('id')}'),
                   ),

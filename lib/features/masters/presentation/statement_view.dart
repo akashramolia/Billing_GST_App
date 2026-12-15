@@ -131,7 +131,7 @@ class _StatementViewState extends ConsumerState<StatementView> {
     tileColor: Theme.of(context).colorScheme.surfaceContainerHighest,
     title: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
     trailing: Text(
-      '${formatInr(b.dec('amount'))} ${(b.strOrNull('type') ?? 'dr').toUpperCase() == 'DR' ? 'Dr' : 'Cr'}',
+      '${formatInr(b.dec('amount'))} ${(b.strOrNull('dr_cr') ?? b.strOrNull('type') ?? 'dr').toUpperCase() == 'DR' ? 'Dr' : 'Cr'}',
       style: const TextStyle(fontWeight: FontWeight.w600),
     ),
   );

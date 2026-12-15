@@ -290,8 +290,8 @@ class _LedgerVoucherFormState extends ConsumerState<LedgerVoucherForm> {
                         onPressed: () => setState(_addLine),
                       ),
                     ),
-                    if (_errors['lines'] != null)
-                      Text(_errors['lines']!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                    if (_errors['items'] != null)
+                      Text(_errors['items']!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
                     for (var i = 0; i < _v.lines.length; i++) _lineRow(i),
                     AppTextField(controller: _narration, label: 'Narration', maxLines: 2),
                   ],
@@ -542,7 +542,7 @@ class _AllocationSheetState extends ConsumerState<_AllocationSheet> {
     var left = widget.line.amount;
     for (final b in _bills ?? const <Map<String, dynamic>>[]) {
       final id = b.intOf('id', b.intOf('bill_reference_id'));
-      final pending = b.dec('pending_amount');
+      final pending = (b.decOrNull('pending') ?? b.dec('pending_amount'));
       final take = left < pending ? left : pending;
       _c[id]!.text = take > Decimal.zero ? toApi(take) : '';
       left -= take;
@@ -556,10 +556,10 @@ class _AllocationSheetState extends ConsumerState<_AllocationSheet> {
     for (final b in _bills ?? const <Map<String, dynamic>>[]) {
       final id = b.intOf('id', b.intOf('bill_reference_id'));
       final amt = decOrNull(_c[id]!.text) ?? Decimal.zero;
-      if (amt > b.dec('pending_amount')) {
+      if (amt > (b.decOrNull('pending') ?? b.dec('pending_amount'))) {
         showSnack(
           context,
-          'Allocation for ${b.str('bill_reference', b.str('voucher_number'))} is more than pending',
+          'Allocation for ${b.str('bill_no', b.str('voucher_number'))} is more than pending',
           error: true,
         );
         return;
@@ -569,7 +569,7 @@ class _AllocationSheetState extends ConsumerState<_AllocationSheet> {
           BillAllocation(
             type: 'against',
             billReferenceId: id,
-            billNo: b.str('bill_reference', b.str('voucher_number')),
+            billNo: b.str('bill_no', b.str('voucher_number')),
             amount: amt,
           ),
         );
@@ -610,9 +610,9 @@ class _AllocationSheetState extends ConsumerState<_AllocationSheet> {
                       children: [
                         for (final b in _bills!)
                           ListTile(
-                            title: Text(b.str('bill_reference', b.str('voucher_number'))),
+                            title: Text(b.str('bill_no', b.str('voucher_number'))),
                             subtitle: Text(
-                              '${displayDate(b.dateOrNull('date'))} · Pending ${formatInr(b.dec('pending_amount'))}',
+                              '${displayDate((b.dateOrNull('bill_date') ?? b.dateOrNull('date')))} · Pending ${formatInr((b.decOrNull('pending') ?? b.dec('pending_amount')))}',
                             ),
                             trailing: SizedBox(
                               width: 120,

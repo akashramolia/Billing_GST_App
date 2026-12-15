@@ -166,7 +166,7 @@ class _LedgerFormScreenState extends ConsumerState<LedgerFormScreen> {
       'name': t('name'),
       if (!_isParty) 'group_id': _group?.id,
       'opening_balance': toApi(dec(t('opening_balance'))),
-      'opening_balance_type': _openingDebit ? 'dr' : 'cr',
+      'opening_type': _openingDebit ? 'dr' : 'cr',
       'address': t('address'),
       'state_id': _state?.id,
       'gstin': t('gstin').toUpperCase(),
@@ -179,10 +179,10 @@ class _LedgerFormScreenState extends ConsumerState<LedgerFormScreen> {
       if (_isParty) 'city': t('city'),
       if (!_isParty) ...{
         'gst_applicable': _gstApplicable,
-        'bill_by_bill': _billByBill,
+        'maintain_bill_by_bill': _billByBill,
         'is_active': _active,
         'bank_name': t('bank_name'),
-        'account_no': t('account_no'),
+        'bank_account_no': t('account_no'),
         'ifsc': t('ifsc').toUpperCase(),
       },
     };

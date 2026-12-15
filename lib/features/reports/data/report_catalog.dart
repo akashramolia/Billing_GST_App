@@ -87,7 +87,7 @@ const kReports = <ReportDef>[
     filters: [ReportFilter.dateRange, ReportFilter.category],
     columns: [
       ReportColumn('product_name', 'Product'),
-      ReportColumn('hsn_code', 'HSN'),
+      ReportColumn('hsn_sac', 'HSN/SAC'),
       ReportColumn('qty', 'Qty', ColType.qty),
       ReportColumn('unit', 'Unit'),
       ..._taxCols,
@@ -126,7 +126,7 @@ const kReports = <ReportDef>[
     section: kBillingSection,
     launch: false,
     columns: [
-      ReportColumn('hsn_code', 'HSN'),
+      ReportColumn('hsn_sac', 'HSN/SAC'),
       ReportColumn('description', 'Description'),
       ReportColumn('uqc', 'UQC'),
       ReportColumn('qty', 'Qty', ColType.qty),
@@ -203,7 +203,7 @@ const kReports = <ReportDef>[
       ReportColumn('unit', 'Unit'),
       ReportColumn('qty', 'Qty', ColType.qty),
       ReportColumn('value', 'Value (FIFO)', ColType.money),
-      ReportColumn('min_stock', 'Min alert', ColType.qty),
+      ReportColumn('min_stock_alert', 'Min alert', ColType.qty),
     ],
   ),
   ReportDef(

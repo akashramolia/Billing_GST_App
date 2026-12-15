@@ -92,17 +92,17 @@ class VoucherItem {
       productId: j.intOrNull('product_id') ?? p?.intOrNull('id'),
       productName: j.str('product_name', p?.str('name') ?? j.str('ledger_name', l?.str('name') ?? '')),
       description: j.strOrNull('description'),
-      hsn: j.strOrNull('hsn_code') ?? j.strOrNull('hsn') ?? p?.strOrNull('hsn_code'),
+      hsn: j.strOrNull('hsn_sac') ?? j.strOrNull('hsn_code') ?? p?.strOrNull('hsn_sac'),
       qty: j.decOrNull('qty') ?? Decimal.one,
       unitCode: j.strOrNull('unit') ?? j.strOrNull('unit_code') ?? p?.mapOrNull('unit')?.strOrNull('code'),
       rate: j.dec('rate').let((r) => r == Decimal.zero ? j.dec('amount') : r),
       discountPct: j.dec('discount_pct'),
       gstRate: j.dec('gst_rate'),
-      taxable: j.decOrNull('taxable') ?? j.decOrNull('taxable_amount'),
-      cgst: j.decOrNull('cgst'),
-      sgst: j.decOrNull('sgst'),
-      igst: j.decOrNull('igst'),
-      total: j.decOrNull('total') ?? j.decOrNull('line_total'),
+      taxable: j.decOrNull('taxable_amount') ?? j.decOrNull('taxable'),
+      cgst: j.decOrNull('cgst_amount') ?? j.decOrNull('cgst'),
+      sgst: j.decOrNull('sgst_amount') ?? j.decOrNull('sgst'),
+      igst: j.decOrNull('igst_amount') ?? j.decOrNull('igst'),
+      total: j.decOrNull('line_total') ?? j.decOrNull('total'),
       ledgerId: j.intOrNull('ledger_id') ?? l?.intOrNull('id'),
       ledgerName: l?.strOrNull('name') ?? j.strOrNull('ledger_name'),
       isService: (p?.strOrNull('type') ?? '') == 'service',
@@ -110,7 +110,7 @@ class VoucherItem {
   }
 
   Map<String, dynamic> toJson({bool financial = false}) => financial
-      ? {'ledger_id': ledgerId, 'amount': toApi(rate), 'gst_rate': toApi(gstRate), 'description': description}
+      ? {'ledger_id': ledgerId, 'amount': toApi(rate), 'gst_rate': toApi(gstRate)}
       : {
           'product_id': productId,
           'description': description,
@@ -207,6 +207,7 @@ class LedgerLine {
   Map<String, dynamic> toCashBankJson() => {
     'ledger_id': ledgerId,
     'amount': toApi(amount),
+    if (narration != null && narration!.isNotEmpty) 'narration': narration,
     'allocations': allocations.where((a) => a.amount > Decimal.zero).map((a) => a.toJson()).toList(),
   };
 }
@@ -328,11 +329,16 @@ class Voucher {
 
   factory Voucher.fromJson(Map<String, dynamic> j, VoucherType fallbackType) {
     final party = j.mapOrNull('party') ?? j.mapOrNull('party_ledger');
-    final account = j.mapOrNull('sales_ledger') ?? j.mapOrNull('purchase_ledger') ?? j.mapOrNull('account_ledger');
+    final account =
+        j.mapOrNull('main_ledger') ??
+        j.mapOrNull('sales_ledger') ??
+        j.mapOrNull('purchase_ledger') ??
+        j.mapOrNull('account_ledger');
     final cashBank = j.mapOrNull('cash_bank_ledger');
     final pos = j.mapOrNull('place_of_supply');
     final original = j.mapOrNull('original_voucher');
-    final type = VoucherType.fromKey(_normaliseType(j.strOrNull('type'))) ?? fallbackType;
+    final type =
+        VoucherType.fromKey(_normaliseType(j.strOrNull('voucher_type') ?? j.strOrNull('type'))) ?? fallbackType;
     return Voucher(
       id: j.intOrNull('id'),
       type: type,
@@ -349,19 +355,27 @@ class Voucher {
       reverseCharge: j.boolOf('reverse_charge'),
       creditDays: j.intOrNull('credit_days'),
       dueDate: j.dateOrNull('due_date'),
-      accountLedgerId: j.intOrNull('sales_ledger_id') ?? j.intOrNull('purchase_ledger_id') ?? account?.intOrNull('id'),
+      accountLedgerId:
+          j.intOrNull('main_ledger_id') ??
+          j.intOrNull('sales_ledger_id') ??
+          j.intOrNull('purchase_ledger_id') ??
+          account?.intOrNull('id'),
       accountLedgerName: account?.strOrNull('name'),
       template: j.strOrNull('template'),
       narration: j.strOrNull('narration'),
-      billNo: j.strOrNull('bill_no') ?? j.strOrNull('supplier_bill_no'),
-      billDate: j.dateOrNull('bill_date'),
+      billNo: type == VoucherType.purchase
+          ? j.strOrNull('reference_no') ?? j.strOrNull('bill_no')
+          : j.strOrNull('bill_no'),
+      billDate: type == VoucherType.purchase ? j.dateOrNull('reference_date') ?? j.dateOrNull('bill_date') : null,
       originalVoucherId: j.intOrNull('original_voucher_id') ?? original?.intOrNull('id'),
       originalNumber: j.strOrNull('original_number') ?? original?.strOrNull('voucher_number'),
       originalDate: j.dateOrNull('original_date') ?? original?.dateOrNull('date'),
       reason: j.strOrNull('reason'),
       financialNote: j.str('note_type') == 'financial',
-      items: j.listOfMaps('items').map(VoucherItem.fromJson).toList(),
-      lines: j.listOfMaps('lines').map(LedgerLine.fromJson).toList(),
+      items: type.hasItems ? j.listOfMaps('items').map(VoucherItem.fromJson).toList() : [],
+      lines: type.hasItems
+          ? j.listOfMaps('lines').map(LedgerLine.fromJson).toList()
+          : [...j.listOfMaps('items'), ...j.listOfMaps('lines')].map(LedgerLine.fromJson).toList(),
       taxable: j.decOrNull('taxable_total'),
       cgst: j.decOrNull('cgst_total'),
       sgst: j.decOrNull('sgst_total'),
@@ -399,16 +413,15 @@ class Voucher {
       case VoucherType.purchase:
       case VoucherType.creditNote:
       case VoucherType.debitNote:
-        final sales = type == VoucherType.sales || type == VoucherType.creditNote;
         return {
           ...base,
           'party_ledger_id': partyLedgerId,
-          if (sales) 'sales_ledger_id': accountLedgerId else 'purchase_ledger_id': accountLedgerId,
+          'main_ledger_id': accountLedgerId,
           if (type == VoucherType.sales || type == VoucherType.creditNote)
             'place_of_supply_state_id': placeOfSupplyStateId,
           'reverse_charge': reverseCharge,
           if (type == VoucherType.sales) ...{'credit_days': creditDays, 'template': template},
-          if (type == VoucherType.purchase) ...{'bill_no': billNo, 'bill_date': d(billDate)},
+          if (type == VoucherType.purchase) ...{'reference_no': billNo, 'reference_date': d(billDate)},
           if (type == VoucherType.creditNote || type == VoucherType.debitNote) ...{
             'original_voucher_id': originalVoucherId,
             'original_number': originalNumber,
@@ -416,10 +429,7 @@ class Voucher {
             'reason': reason,
             'note_type': financialNote ? 'financial' : 'item',
           },
-          if (financialNote)
-            'lines': items.map((i) => i.toJson(financial: true)).toList()
-          else
-            'items': items.map((i) => i.toJson()).toList(),
+          'items': items.map((i) => i.toJson(financial: financialNote)).toList(),
         };
       case VoucherType.receipt:
       case VoucherType.payment:
@@ -430,10 +440,10 @@ class Voucher {
           'reference_no': referenceNo,
           'cheque_no': chequeNo,
           'cheque_date': d(chequeDate),
-          'lines': lines.map((l) => l.toCashBankJson()).toList(),
+          'items': lines.map((l) => l.toCashBankJson()).toList(),
         };
       case VoucherType.journal:
-        return {...base, 'lines': lines.map((l) => l.toJournalJson()).toList()};
+        return {...base, 'items': lines.map((l) => l.toJournalJson()).toList()};
     }
   }
 }

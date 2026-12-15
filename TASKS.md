@@ -209,8 +209,9 @@ multi-user roles · paid plans · contra voucher · stock journal.
 ## Notes log
 - 2026-12-15: All P0 screens coded (PR #2): auth, company/FY, masters, 7 voucher types, 34 reports, dashboard,
   settings, Excel import. 🟨 90 % = code done, waiting for the live API to verify (phase 7). Deviations:
-  models use hand-written `fromJson` (no freezed codegen); l10n files deferred; JSON field names for
-  masters/vouchers/reports are assumed snake_case and parsed tolerantly; to confirm with web repo.
+  models use hand-written `fromJson` (no freezed codegen); l10n files deferred; JSON field names aligned
+  with the web repo DB columns (hsn_sac, sales_rate, min_stock_alert, opening_type, voucher_number,
+  main_ledger_id, reference_no/date, one `items[]` array for all voucher types).
 - 2026-12-15: Akash confirmed: Tally-way cancel/edit, negative stock as company setting (default off), no free-plan limits now, Excel import before launch.
 - 2026-12-15: Docs created. API conventions agreed with the web/API docs thread (see
   `docs/API_CONTRACT.md`). No code written.

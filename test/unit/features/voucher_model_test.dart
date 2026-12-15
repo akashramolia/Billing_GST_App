@@ -22,7 +22,7 @@ void main() {
     expect(body['date'], '2026-12-20');
     expect(body['party_ledger_id'], 45);
     expect(body['place_of_supply_state_id'], 24);
-    expect(body['sales_ledger_id'], 7);
+    expect(body['main_ledger_id'], 7);
     expect(body['credit_days'], 30);
     expect(body['template'], 'classic');
     final item = (body['items'] as List).single as Map;
@@ -54,13 +54,13 @@ void main() {
     final body = v.toRequest(clientUuid: 'u-2');
     expect(body['cash_bank_ledger_id'], 3);
     expect(body['payment_mode'], 'upi');
-    final line = (body['lines'] as List).single as Map;
+    final line = (body['items'] as List).single as Map;
     expect(line['amount'], '1500.00');
     expect((line['allocations'] as List).length, 2);
     expect((line['allocations'] as List).first, {'type': 'against', 'bill_reference_id': 9, 'amount': '1180.00'});
   });
 
-  test('journal request uses dr_cr lines', () {
+  test('journal request sends dr_cr items', () {
     final v = Voucher(
       type: VoucherType.journal,
       date: DateTime(2026, 12, 21),
@@ -69,7 +69,7 @@ void main() {
         LedgerLine(isDebit: false, ledgerId: 2, amount: Decimal.parse('500')),
       ],
     );
-    final lines = v.toRequest(clientUuid: 'u')['lines'] as List;
+    final lines = v.toRequest(clientUuid: 'u')['items'] as List;
     expect(lines.first, {'dr_cr': 'dr', 'ledger_id': 1, 'amount': '500.00'});
     expect(lines.last, {'dr_cr': 'cr', 'ledger_id': 2, 'amount': '500.00'});
   });
@@ -107,6 +107,39 @@ void main() {
     expect(v.items.single.qty, Decimal.parse('10'));
     expect(v.amount, Decimal.parse('1180'));
     expect(v.isInterState, isFalse);
+  });
+
+  test('purchase sends supplier bill as reference_no/reference_date', () {
+    final v = Voucher(
+      type: VoucherType.purchase,
+      date: DateTime(2026, 12, 20),
+      billNo: 'SB-77',
+      billDate: DateTime(2026, 12, 18),
+    );
+    final body = v.toRequest(clientUuid: 'u');
+    expect(body['reference_no'], 'SB-77');
+    expect(body['reference_date'], '2026-12-18');
+  });
+
+  test('receipt response items become ledger lines', () {
+    final v = Voucher.fromJson({
+      'id': 9,
+      'voucher_type': 'receipt',
+      'voucher_number': 'RCT/1',
+      'date': '2026-12-21',
+      'items': [
+        {
+          'ledger_id': 45,
+          'amount': '1500.00',
+          'allocations': [
+            {'type': 'against', 'bill_reference_id': 3, 'amount': '1500.00'},
+          ],
+        },
+      ],
+    }, VoucherType.receipt);
+    expect(v.items, isEmpty);
+    expect(v.lines.single.ledgerId, 45);
+    expect(v.lines.single.allocations.single.billReferenceId, 3);
   });
 
   test('paged list parses Laravel meta', () {
