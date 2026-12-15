@@ -1,10 +1,16 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/dashboard/dashboard_screen.dart';
 import '../features/masters/presentation/groups_screens.dart';
 import '../features/masters/presentation/ledger_form_screen.dart';
 import '../features/masters/presentation/ledger_screens.dart';
 import '../features/masters/presentation/product_screens.dart';
+import '../features/reports/data/report_catalog.dart';
+import '../features/reports/presentation/report_screen.dart';
+import '../features/settings/presentation/account_screens.dart';
+import '../features/settings/presentation/import_screen.dart';
+import '../features/settings/presentation/settings_screens.dart';
 import '../features/vouchers/data/voucher.dart';
 import '../features/vouchers/presentation/item_voucher_form.dart';
 import '../features/vouchers/presentation/ledger_voucher_form.dart';
@@ -84,6 +90,25 @@ final List<RouteBase> businessRoutes = [
     path: '/vouchers/:type/:id/edit',
     builder: (_, s) => _voucherForm(_type(s), id: _id(s)),
   ),
+  // Reports
+  GoRoute(
+    path: '/reports/:key',
+    builder: (_, s) {
+      final def = reportByKey(s.pathParameters['key']!);
+      return def == null
+          ? const Scaffold(body: Center(child: Text('Unknown report')))
+          : ReportScreen(def: def, initial: s.uri.queryParameters);
+    },
+  ),
+  // Settings
+  GoRoute(path: '/settings/profile', builder: (_, _) => const ProfileScreen()),
+  GoRoute(path: '/settings/password', builder: (_, _) => const ChangePasswordScreen()),
+  GoRoute(path: '/settings/financial-years', builder: (_, _) => const FinancialYearsScreen()),
+  GoRoute(path: '/settings/numbering', builder: (_, _) => const NumberingScreen()),
+  GoRoute(path: '/settings/invoice', builder: (_, _) => const InvoiceSettingsScreen()),
+  GoRoute(path: '/settings/gst', builder: (_, _) => const GstSettingsScreen()),
+  GoRoute(path: '/settings/import', builder: (_, _) => const ImportScreen()),
+  GoRoute(path: '/settings/backup', builder: (_, _) => const BackupScreen()),
 ];
 
 VoucherType _type(GoRouterState s) => VoucherType.fromKey(s.pathParameters['type']!) ?? VoucherType.sales;
@@ -92,16 +117,6 @@ Widget _voucherForm(VoucherType t, {int? id, Voucher? prefill, int? partyId}) =>
     ? ItemVoucherForm(type: t, id: id, prefill: prefill, partyId: partyId)
     : LedgerVoucherForm(type: t, id: id, prefill: prefill, partyId: partyId);
 
-Widget dashboardScreen() => const _Todo('Dashboard');
-Widget reportsMenuScreen() => const _Todo('Reports');
-Widget settingsScreen() => const _Todo('Settings');
-
-class _Todo extends StatelessWidget {
-  const _Todo(this.title);
-  final String title;
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(title)),
-    body: const SizedBox(),
-  );
-}
+Widget dashboardScreen() => const DashboardScreen();
+Widget reportsMenuScreen() => const ReportsMenuScreen();
+Widget settingsScreen() => const SettingsScreen();

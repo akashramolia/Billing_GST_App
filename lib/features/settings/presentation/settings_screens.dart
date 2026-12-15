@@ -1,0 +1,613 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/auth/session.dart';
+import '../../../core/config/env.dart';
+import '../../../core/context/app_context.dart';
+import '../../../core/lookups/lookups.dart';
+import '../../../core/network/api_client.dart';
+import '../../../core/network/json.dart';
+import '../../../core/widgets/fields.dart';
+import '../../../core/widgets/states.dart';
+import '../../company/data/company.dart';
+import '../../company/data/company_repository.dart';
+import '../../company/presentation/company_screens.dart';
+import '../../masters/data/master_repositories.dart';
+import '../../masters/data/models.dart';
+import '../../vouchers/data/voucher.dart';
+import '../data/company_settings.dart';
+
+/// Settings menu (APP-SET-01).
+class SettingsScreen extends ConsumerWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final user = ref.watch(sessionProvider).value;
+    Widget tile(IconData i, String t, String route, [String? sub]) => ListTile(
+      leading: Icon(i),
+      title: Text(t),
+      subtitle: sub == null ? null : Text(sub),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => context.push(route),
+    );
+    Widget header(String t) => Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+      child: Text(
+        t,
+        style: Theme.of(context).textTheme.titleSmall?.copyWith(color: Theme.of(context).colorScheme.primary),
+      ),
+    );
+    return Scaffold(
+      appBar: const CompanyAppBar(title: 'Settings'),
+      body: ListView(
+        children: [
+          header('Company'),
+          tile(
+            Icons.business,
+            'Company details',
+            '/companies/${ref.watch(appContextProvider).value?.company?.id}/edit',
+          ),
+          tile(Icons.calendar_month, 'Financial years', '/settings/financial-years', 'April to March, lock old years'),
+          tile(Icons.format_list_numbered, 'Invoice & voucher numbering', '/settings/numbering'),
+          tile(Icons.receipt, 'Invoice design & printing', '/settings/invoice', 'Classic, Modern or Compact'),
+          tile(Icons.percent, 'GST & stock settings', '/settings/gst', 'Round off, negative stock, default ledgers'),
+          header('Data'),
+          tile(Icons.upload_file, 'Import from Excel', '/settings/import', 'Clients, suppliers, products, ledgers'),
+          tile(Icons.backup, 'Backup & export', '/settings/backup'),
+          header('Account'),
+          tile(Icons.person, 'Profile & account', '/settings/profile', user?.email),
+          tile(Icons.business_center, 'Manage companies', '/companies'),
+          header('App'),
+          ListTile(
+            leading: const Icon(Icons.info_outline),
+            title: const Text('About'),
+            onTap: () => showAboutDialog(
+              context: context,
+              applicationName: Env.appName,
+              applicationVersion: '0.1.0',
+              applicationLegalese:
+                  'GST billing and accounting for Indian businesses.\nSupport: info.aristo.org@gmail.com',
+            ),
+          ),
+          const SizedBox(height: 24),
+        ],
+      ),
+    );
+  }
+}
+
+/// Financial years: list, select, create next, lock/unlock (APP-SET-01).
+class FinancialYearsScreen extends ConsumerWidget {
+  const FinancialYearsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ctx = ref.watch(appContextProvider).value;
+    final company = ctx?.company;
+    if (company == null) return const Scaffold(body: LoadingView());
+    final repo = ref.read(companyRepositoryProvider);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Financial years')),
+      floatingActionButton: FloatingActionButton.extended(
+        icon: const Icon(Icons.add),
+        label: const Text('Next year'),
+        onPressed: () async {
+          final latest = ctx!.years.isEmpty
+              ? null
+              : ctx.years.reduce((a, b) => a.startDate.isAfter(b.startDate) ? a : b);
+          final start = latest == null
+              ? FinancialYear.fyStartFor(DateTime.now())
+              : DateTime(latest.startDate.year + 1, 4, 1);
+          final label = FinancialYear.fyLabel(start);
+          final ok = await confirmDialog(
+            context,
+            title: 'Create FY $label?',
+            message: 'Closing balances carry forward as opening balances. Numbering restarts from 1.',
+            confirmLabel: 'Create',
+          );
+          if (!ok || !context.mounted) return;
+          final done = await runWithProgress(
+            context,
+            () => repo.createFinancialYear(company.id, {'start_date': apiDate(start)}).then((_) => true),
+            success: 'FY $label created',
+          );
+          if (done == true) await ref.read(appContextProvider.notifier).reload();
+        },
+      ),
+      body: ListView(
+        children: [
+          for (final y in ctx!.years)
+            ListTile(
+              leading: Icon(y.id == ctx.fy?.id ? Icons.radio_button_checked : Icons.radio_button_unchecked),
+              title: Text('FY ${y.label}${y.isLocked ? '  🔒' : ''}'),
+              subtitle: Text('${displayDate(y.startDate)} to ${displayDate(y.endDate)}'),
+              onTap: () => ref.read(appContextProvider.notifier).selectFy(y),
+              trailing: TextButton(
+                child: Text(y.isLocked ? 'Unlock' : 'Lock'),
+                onPressed: () async {
+                  final ok = await confirmDialog(
+                    context,
+                    title: '${y.isLocked ? 'Unlock' : 'Lock'} FY ${y.label}?',
+                    message: y.isLocked
+                        ? 'Vouchers in this year can be created, edited and cancelled again.'
+                        : 'No voucher dated in this year can be created, edited or cancelled until unlocked.',
+                    confirmLabel: y.isLocked ? 'Unlock' : 'Lock',
+                  );
+                  if (!ok || !context.mounted) return;
+                  final done = await runWithProgress(
+                    context,
+                    () => repo.setFyLock(company.id, y.id, !y.isLocked).then((_) => true),
+                  );
+                  if (done == true) await ref.read(appContextProvider.notifier).reload();
+                },
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class VoucherSeries {
+  const VoucherSeries(this.raw);
+  final Map<String, dynamic> raw;
+  int get id => raw.intOf('id');
+  String get type => raw.str('voucher_type', raw.str('type'));
+  String get name => raw.str('name', 'Default');
+  String get prefix => raw.str('prefix');
+  String get suffix => raw.str('suffix');
+  int get start => raw.intOf('start_number', 1);
+  int get padding => raw.intOf('padding', raw.intOf('zero_padding', 4));
+  bool get isDefault => raw.boolOf('is_default');
+  String get preview =>
+      raw.str('preview', '$prefix${(raw.intOf('next_number', start)).toString().padLeft(padding, '0')}$suffix');
+}
+
+final _seriesProvider = FutureProvider.autoDispose<List<VoucherSeries>>((ref) async {
+  final scope = ref.watch(companyScopeProvider);
+  final list = await ref.watch(apiClientProvider).getList(scope.path('/voucher-series'), query: scope.fyParam);
+  return list.map(VoucherSeries.new).toList();
+});
+
+/// Numbering series per voucher type (APP-SET-02).
+class NumberingScreen extends ConsumerWidget {
+  const NumberingScreen({super.key});
+
+  Future<void> _edit(BuildContext context, WidgetRef ref, VoucherSeries? s) async {
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => _SeriesForm(series: s),
+    );
+    if (saved == true) ref.invalidate(_seriesProvider);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Scaffold(
+    appBar: const CompanyAppBar(title: 'Numbering'),
+    floatingActionButton: FloatingActionButton(
+      onPressed: () => _edit(context, ref, null),
+      child: const Icon(Icons.add),
+    ),
+    body: AsyncView<List<VoucherSeries>>(
+      value: ref.watch(_seriesProvider),
+      onRetry: () => ref.invalidate(_seriesProvider),
+      builder: (list) => ListView(
+        children: [
+          const Padding(
+            padding: EdgeInsets.all(16),
+            child: Text('Numbers are unique per company and financial year and are given by the server when you save.'),
+          ),
+          for (final s in list)
+            ListTile(
+              title: Text(
+                '${VoucherType.fromKey(s.type)?.label ?? s.type} · ${s.name}${s.isDefault ? ' (default)' : ''}',
+              ),
+              subtitle: Text('Next: ${s.preview}'),
+              trailing: const Icon(Icons.edit),
+              onTap: () => _edit(context, ref, s),
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _SeriesForm extends ConsumerStatefulWidget {
+  const _SeriesForm({this.series});
+  final VoucherSeries? series;
+  @override
+  ConsumerState<_SeriesForm> createState() => _SeriesFormState();
+}
+
+class _SeriesFormState extends ConsumerState<_SeriesForm> {
+  late final _name = TextEditingController(text: widget.series?.name ?? '');
+  late final _prefix = TextEditingController(text: widget.series?.prefix ?? '');
+  late final _suffix = TextEditingController(text: widget.series?.suffix ?? '');
+  late final _start = TextEditingController(text: '${widget.series?.start ?? 1}');
+  late final _padding = TextEditingController(text: '${widget.series?.padding ?? 4}');
+  late String _type = widget.series?.type ?? VoucherType.sales.key;
+  late bool _default = widget.series?.isDefault ?? false;
+  final _errors = ServerErrors();
+
+  @override
+  void dispose() {
+    for (final c in [_name, _prefix, _suffix, _start, _padding]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  String get _preview =>
+      '${_prefix.text}${(int.tryParse(_start.text) ?? 1).toString().padLeft(int.tryParse(_padding.text) ?? 4, '0')}${_suffix.text}';
+
+  Future<void> _save() async {
+    final scope = ref.read(companyScopeProvider);
+    final api = ref.read(apiClientProvider);
+    final body = {
+      'voucher_type': _type,
+      'name': _name.text.trim().isEmpty ? 'Default' : _name.text.trim(),
+      'prefix': _prefix.text,
+      'suffix': _suffix.text,
+      'start_number': int.tryParse(_start.text) ?? 1,
+      'padding': int.tryParse(_padding.text) ?? 4,
+      'is_default': _default,
+      'fy': scope.fy.label,
+    };
+    try {
+      if (widget.series == null) {
+        await api.postData(scope.path('/voucher-series'), data: body);
+      } else {
+        await api.putData(scope.path('/voucher-series/${widget.series!.id}'), data: body);
+      }
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      if (mounted) {
+        final m = _errors.apply(e);
+        setState(() {});
+        showSnack(context, m, error: true);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+    child: ListView(
+      shrinkWrap: true,
+      padding: const EdgeInsets.all(16),
+      children: [
+        Text(widget.series == null ? 'New series' : 'Edit series', style: Theme.of(context).textTheme.titleMedium),
+        AppDropdown<String>(
+          label: 'Voucher type',
+          value: _type,
+          items: [for (final t in VoucherType.values) t.key],
+          itemLabel: (k) => VoucherType.fromKey(k)?.label ?? k,
+          onChanged: widget.series == null ? (v) => setState(() => _type = v ?? _type) : null,
+        ),
+        AppTextField(controller: _name, label: 'Series name', hint: 'e.g. Default, Cash'),
+        Row(
+          children: [
+            Expanded(
+              child: AppTextField(
+                controller: _prefix,
+                label: 'Prefix',
+                hint: 'INV/26-27/',
+                onChanged: (_) => setState(() {}),
+                serverError: _errors['prefix'],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: AppTextField(controller: _suffix, label: 'Suffix', onChanged: (_) => setState(() {})),
+            ),
+          ],
+        ),
+        Row(
+          children: [
+            Expanded(
+              child: NumberField(
+                controller: _start,
+                label: 'Start number',
+                places: 0,
+                onChanged: (_) => setState(() {}),
+                serverError: _errors['start_number'],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: NumberField(controller: _padding, label: 'Digits', places: 0, onChanged: (_) => setState(() {})),
+            ),
+          ],
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Default series for this type'),
+          value: _default,
+          onChanged: (v) => setState(() => _default = v),
+        ),
+        Text('Preview: $_preview', style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 12),
+        FilledButton(onPressed: _save, child: const Text('Save')),
+      ],
+    ),
+  );
+}
+
+/// Invoice design, terms and print options (APP-SET-03).
+class InvoiceSettingsScreen extends ConsumerStatefulWidget {
+  const InvoiceSettingsScreen({super.key});
+  @override
+  ConsumerState<InvoiceSettingsScreen> createState() => _InvoiceSettingsScreenState();
+}
+
+class _InvoiceSettingsScreenState extends ConsumerState<InvoiceSettingsScreen> {
+  final _terms = TextEditingController();
+  final _whatsapp = TextEditingController();
+  final _upi = TextEditingController();
+  String? _template;
+  bool _showDiscount = true;
+  bool _showHsn = true;
+  bool _init = false;
+
+  @override
+  void dispose() {
+    _terms.dispose();
+    _whatsapp.dispose();
+    _upi.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    await runWithProgress(
+      context,
+      () => ref.read(companySettingsProvider.notifier).save({
+        'invoice_template': _template,
+        'terms': _terms.text,
+        'whatsapp_message_template': _whatsapp.text,
+        'upi_id': _upi.text.trim(),
+        'show_discount': _showDiscount,
+        'show_hsn': _showHsn,
+      }),
+      success: 'Invoice settings saved',
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = ref.watch(companySettingsProvider);
+    final templates = ref.watch(invoiceTemplatesProvider).value ?? kDefaultInvoiceTemplates;
+    return Scaffold(
+      appBar: const CompanyAppBar(title: 'Invoice design'),
+      body: AsyncView<CompanySettings>(
+        value: settings,
+        onRetry: () => ref.invalidate(companySettingsProvider),
+        builder: (s) {
+          if (!_init) {
+            _init = true;
+            _template = s.invoiceTemplate;
+            _terms.text = s.terms ?? '';
+            _whatsapp.text = s.whatsappTemplate ?? '';
+            _upi.text = s.raw.str('upi_id');
+            _showDiscount = s.showDiscount;
+            _showHsn = s.showHsn;
+          }
+          return ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              const SectionHeader('Default design'),
+              RadioGroup<String>(
+                groupValue: _template,
+                onChanged: (v) => setState(() => _template = v),
+                child: Column(
+                  children: [
+                    for (final t in templates)
+                      RadioListTile<String>(
+                        contentPadding: EdgeInsets.zero,
+                        value: t.key,
+                        title: Text(t.name),
+                        secondary: t.previewUrl == null
+                            ? null
+                            : Image.network(t.previewUrl!, width: 48, errorBuilder: (_, _, _) => const SizedBox()),
+                      ),
+                  ],
+                ),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Show discount column'),
+                value: _showDiscount,
+                onChanged: (v) => setState(() => _showDiscount = v),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Show HSN column'),
+                value: _showHsn,
+                onChanged: (v) => setState(() => _showHsn = v),
+              ),
+              AppTextField(controller: _upi, label: 'UPI ID (printed as QR on invoice)'),
+              AppTextField(controller: _terms, label: 'Terms & conditions', maxLines: 4),
+              AppTextField(
+                controller: _whatsapp,
+                label: 'WhatsApp message',
+                maxLines: 3,
+                hint: 'Use {party}, {number}, {date}, {amount}',
+              ),
+              const SizedBox(height: 16),
+              FilledButton(onPressed: _save, child: const Text('Save')),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// GST configuration, round-off, negative stock, default ledgers (APP-SET-04).
+class GstSettingsScreen extends ConsumerStatefulWidget {
+  const GstSettingsScreen({super.key});
+  @override
+  ConsumerState<GstSettingsScreen> createState() => _GstSettingsScreenState();
+}
+
+class _GstSettingsScreenState extends ConsumerState<GstSettingsScreen> {
+  String _regType = 'regular';
+  bool _roundOff = true;
+  bool _negative = false;
+  bool _inclusive = false;
+  int? _salesLedger;
+  int? _purchaseLedger;
+  bool _init = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = ref.watch(companySettingsProvider);
+    final sales = ref.watch(salesLedgersProvider).value ?? const <Ledger>[];
+    final purchase = ref.watch(purchaseLedgersProvider).value ?? const <Ledger>[];
+    return Scaffold(
+      appBar: const CompanyAppBar(title: 'GST & stock'),
+      body: AsyncView<CompanySettings>(
+        value: settings,
+        onRetry: () => ref.invalidate(companySettingsProvider),
+        builder: (s) {
+          if (!_init) {
+            _init = true;
+            _regType = s.registrationType;
+            _roundOff = s.roundOff;
+            _negative = s.allowNegativeStock;
+            _inclusive = s.ratesIncludeTax;
+            _salesLedger = s.defaultSalesLedgerId;
+            _purchaseLedger = s.defaultPurchaseLedgerId;
+          }
+          return ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              AppDropdown<String>(
+                label: 'GST registration',
+                value: _regType,
+                items: const ['regular', 'unregistered'],
+                itemLabel: (v) => v == 'regular' ? 'Regular (GSTIN)' : 'Unregistered (Bill of Supply, no tax)',
+                onChanged: (v) => setState(() => _regType = v ?? _regType),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Round off invoice totals'),
+                subtitle: const Text('To the nearest rupee'),
+                value: _roundOff,
+                onChanged: (v) => setState(() => _roundOff = v),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Allow negative stock'),
+                subtitle: const Text('Off: a sale cannot exceed the stock on hand'),
+                value: _negative,
+                onChanged: (v) => setState(() => _negative = v),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('New products: rates include GST'),
+                value: _inclusive,
+                onChanged: (v) => setState(() => _inclusive = v),
+              ),
+              AppDropdown<int>(
+                label: 'Default sales ledger',
+                value: _salesLedger,
+                items: [for (final l in sales) l.id],
+                itemLabel: (id) => sales.where((l) => l.id == id).firstOrNull?.name ?? '',
+                onChanged: (v) => setState(() => _salesLedger = v),
+              ),
+              AppDropdown<int>(
+                label: 'Default purchase ledger',
+                value: _purchaseLedger,
+                items: [for (final l in purchase) l.id],
+                itemLabel: (id) => purchase.where((l) => l.id == id).firstOrNull?.name ?? '',
+                onChanged: (v) => setState(() => _purchaseLedger = v),
+              ),
+              const SizedBox(height: 8),
+              const Text('GST rates (0, 5, 12, 18, 28%) come from the server and update automatically.'),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: () => runWithProgress(
+                  context,
+                  () => ref.read(companySettingsProvider.notifier).save({
+                    'gst_registration_type': _regType,
+                    'round_off': _roundOff,
+                    'allow_negative_stock': _negative,
+                    'rates_include_tax': _inclusive,
+                    'default_sales_ledger_id': _salesLedger,
+                    'default_purchase_ledger_id': _purchaseLedger,
+                  }),
+                  success: 'Settings saved',
+                ),
+                child: const Text('Save'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Backup info and company data export (APP-SET-06).
+class BackupScreen extends ConsumerWidget {
+  const BackupScreen({super.key});
+
+  Future<void> _export(BuildContext context, WidgetRef ref) async {
+    final scope = ref.read(companyScopeProvider);
+    final api = ref.read(apiClientProvider);
+    final started = await runWithProgress(context, () => api.postData(scope.path('/backup-export')));
+    if (started == null || !context.mounted) return;
+    final id = started.intOrNull('export_id') ?? started.intOrNull('id');
+    if (id == null) return;
+    // Poll a few times; large exports finish in the background and can be downloaded later.
+    for (var i = 0; i < 10; i++) {
+      await Future<void>.delayed(const Duration(seconds: 3));
+      final s = await api.getData('/exports/$id');
+      final url = s.strOrNull('url');
+      if (url != null) {
+        if (context.mounted) {
+          await showDialog<void>(
+            context: context,
+            builder: (c) => AlertDialog(
+              title: const Text('Backup ready'),
+              content: SelectableText('Download link (valid 24 hours):\n$url'),
+              actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('OK'))],
+            ),
+          );
+        }
+        return;
+      }
+      if (s.str('status') == 'failed') break;
+    }
+    if (context.mounted) showSnack(context, 'Export is still running. Try again in a few minutes.');
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Scaffold(
+    appBar: const CompanyAppBar(title: 'Backup & export'),
+    body: ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        const Card(
+          child: ListTile(
+            leading: Icon(Icons.cloud_done),
+            title: Text('Automatic daily backup'),
+            subtitle: Text('All your data is backed up on our server every day. To restore, contact support.'),
+          ),
+        ),
+        const SizedBox(height: 12),
+        FilledButton.icon(
+          icon: const Icon(Icons.download),
+          label: const Text('Download company data (ZIP)'),
+          onPressed: () => _export(context, ref),
+        ),
+        const SizedBox(height: 8),
+        const Text('Every report can also be exported to PDF or Excel from its screen.'),
+      ],
+    ),
+  );
+}

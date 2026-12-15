@@ -1,0 +1,362 @@
+import 'package:decimal/decimal.dart';
+import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/context/app_context.dart';
+import '../../core/money/money.dart';
+import '../../core/network/api_client.dart';
+import '../../core/network/json.dart';
+import '../../core/widgets/states.dart';
+import '../company/presentation/company_screens.dart';
+
+/// `GET /companies/{c}/dashboard?fy=` → `{tiles, charts: {monthly_sales, monthly_gst}, low_stock}`.
+final dashboardProvider = FutureProvider.autoDispose<Map<String, dynamic>>((ref) async {
+  final scope = ref.watch(companyScopeProvider);
+  return ref.watch(apiClientProvider).getData(scope.path('/dashboard'), query: scope.fyParam);
+});
+
+/// Dashboard KPIs, charts, low stock and quick actions (APP-DSH-01..03).
+class DashboardScreen extends ConsumerWidget {
+  const DashboardScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final value = ref.watch(dashboardProvider);
+    return Scaffold(
+      appBar: const CompanyAppBar(title: 'Dashboard'),
+      body: AsyncView<Map<String, dynamic>>(
+        value: value,
+        onRetry: () => ref.invalidate(dashboardProvider),
+        builder: (d) => RefreshIndicator(
+          onRefresh: () => ref.refresh(dashboardProvider.future),
+          child: _DashboardBody(data: d),
+        ),
+      ),
+    );
+  }
+}
+
+class _DashboardBody extends StatelessWidget {
+  const _DashboardBody({required this.data});
+  final Map<String, dynamic> data;
+
+  @override
+  Widget build(BuildContext context) {
+    final tiles = data.mapOrNull('tiles') ?? data;
+    final charts = data.mapOrNull('charts') ?? const <String, dynamic>{};
+    final lowStock = data.listOfMaps('low_stock');
+    Decimal m(String k, [String? alt]) =>
+        tiles.decOrNull(k) ?? (alt == null ? null : tiles.decOrNull(alt)) ?? Decimal.zero;
+    int n(String k, [String? alt]) => tiles.intOrNull(k) ?? (alt == null ? null : tiles.intOrNull(alt)) ?? 0;
+    final width = MediaQuery.sizeOf(context).width;
+    final cols = width >= 1100 ? 4 : (width >= 700 ? 3 : 2);
+
+    final kpis = <_Kpi>[
+      _Kpi("Today's sales", formatInr(m('today_sales')), Icons.today, '/reports/sales-register'),
+      _Kpi(
+        'This month sales',
+        formatInr(m('month_sales', 'monthly_sales')),
+        Icons.calendar_month,
+        '/reports/sales-summary-monthly',
+      ),
+      _Kpi(
+        'Total purchase',
+        formatInr(m('total_purchase', 'fy_purchase')),
+        Icons.shopping_cart,
+        '/reports/purchase-register',
+      ),
+      _Kpi(
+        'Net GST payable',
+        formatInr(m('gst_payable', 'total_gst')),
+        Icons.account_balance,
+        '/reports/gst-rate-wise',
+      ),
+      _Kpi('Receivables', formatInr(m('receivables')), Icons.call_received, '/reports/outstanding-customer'),
+      _Kpi('Payables', formatInr(m('payables')), Icons.call_made, '/reports/outstanding-supplier'),
+      _Kpi(
+        'Cash + bank',
+        formatInr(m('cash_bank_balance', 'cash_bank')),
+        Icons.account_balance_wallet,
+        '/reports/cash-book',
+      ),
+      _Kpi('Customers', '${n('customers', 'total_customers')}', Icons.people, '/clients'),
+      _Kpi('Suppliers', '${n('suppliers', 'total_suppliers')}', Icons.local_shipping, '/suppliers'),
+      _Kpi('Products', '${n('products', 'total_products')}', Icons.inventory_2, '/products'),
+      _Kpi(
+        'Low stock',
+        '${n('low_stock_count', 'low_stock')}',
+        Icons.warning_amber,
+        '/products?low_stock=1',
+        alert: n('low_stock_count', 'low_stock') > 0,
+      ),
+    ];
+
+    return ListView(
+      padding: const EdgeInsets.all(12),
+      children: [
+        const _QuickActions(),
+        const SizedBox(height: 8),
+        GridView.count(
+          crossAxisCount: cols,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          childAspectRatio: 1.9,
+          mainAxisSpacing: 8,
+          crossAxisSpacing: 8,
+          children: [for (final k in kpis) _KpiCard(k)],
+        ),
+        const SizedBox(height: 16),
+        _ChartCard(title: 'Monthly sales', rows: charts.listOfMaps('monthly_sales'), series: const [('amount', null)]),
+        const SizedBox(height: 12),
+        _ChartCard(
+          title: 'Monthly GST',
+          rows: charts.listOfMaps('monthly_gst'),
+          series: const [('cgst', 'CGST'), ('sgst', 'SGST'), ('igst', 'IGST')],
+        ),
+        if (lowStock.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Card(
+            margin: EdgeInsets.zero,
+            child: Column(
+              children: [
+                ListTile(
+                  leading: Icon(Icons.warning_amber, color: Theme.of(context).colorScheme.error),
+                  title: const Text('Low stock'),
+                  trailing: TextButton(
+                    onPressed: () => context.push('/products?low_stock=1'),
+                    child: const Text('View all'),
+                  ),
+                ),
+                for (final p in lowStock.take(10))
+                  ListTile(
+                    dense: true,
+                    title: Text(p.str('name', p.str('product_name'))),
+                    trailing: Text(
+                      '${formatQty(p.dec('current_stock'))} / min ${formatQty(p.dec('min_stock'))} ${p.str('unit')}',
+                    ),
+                    onTap: p.intOrNull('id') == null ? null : () => context.push('/products/${p.intOf('id')}'),
+                  ),
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: 24),
+      ],
+    );
+  }
+}
+
+class _Kpi {
+  const _Kpi(this.label, this.value, this.icon, this.route, {this.alert = false});
+  final String label;
+  final String value;
+  final IconData icon;
+  final String route;
+  final bool alert;
+}
+
+class _KpiCard extends StatelessWidget {
+  const _KpiCard(this.k);
+  final _Kpi k;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      margin: EdgeInsets.zero,
+      color: k.alert ? theme.colorScheme.errorContainer : null,
+      child: InkWell(
+        onTap: () => context.push(k.route),
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: [
+                  Icon(k.icon, size: 18, color: theme.colorScheme.primary),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(k.label, style: theme.textTheme.labelMedium, overflow: TextOverflow.ellipsis),
+                  ),
+                ],
+              ),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(k.value, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickActions extends StatelessWidget {
+  const _QuickActions();
+
+  @override
+  Widget build(BuildContext context) {
+    const actions = [
+      ('New sale', Icons.receipt_long, '/vouchers/sales/new'),
+      ('Purchase', Icons.shopping_cart, '/vouchers/purchase/new'),
+      ('Receipt', Icons.call_received, '/vouchers/receipt/new'),
+      ('Payment', Icons.call_made, '/vouchers/payment/new'),
+      ('Add client', Icons.person_add, '/clients/new'),
+      ('Add product', Icons.add_box, '/products/new'),
+    ];
+    return SizedBox(
+      height: 84,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        children: [
+          for (final a in actions)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: SizedBox(
+                width: 88,
+                child: Card(
+                  margin: EdgeInsets.zero,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => context.push(a.$3),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(a.$2, color: Theme.of(context).colorScheme.primary),
+                        const SizedBox(height: 4),
+                        Text(a.$1, style: Theme.of(context).textTheme.labelSmall, textAlign: TextAlign.center),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Bar chart by month (Apr→Mar). Multiple series are stacked.
+class _ChartCard extends StatelessWidget {
+  const _ChartCard({required this.title, required this.rows, required this.series});
+  final String title;
+  final List<Map<String, dynamic>> rows;
+  final List<(String, String?)> series;
+
+  static String _compact(double v) {
+    if (v >= 1e7) return '${(v / 1e7).toStringAsFixed(1)}Cr';
+    if (v >= 1e5) return '${(v / 1e5).toStringAsFixed(1)}L';
+    if (v >= 1e3) return '${(v / 1e3).toStringAsFixed(0)}K';
+    return v.toStringAsFixed(0);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = [theme.colorScheme.primary, theme.colorScheme.tertiary, theme.colorScheme.secondary];
+    // Doubles are used only for drawing the chart (RULES §3.8).
+    double val(Map<String, dynamic> r, String k) => double.tryParse(r.str(k, r.str('total', '0'))) ?? 0;
+    final maxY = rows.isEmpty
+        ? 1.0
+        : rows.map((r) => series.fold<double>(0, (a, s) => a + val(r, s.$1))).reduce((a, b) => a > b ? a : b);
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(child: Text(title, style: theme.textTheme.titleSmall)),
+                if (series.length > 1)
+                  for (var i = 0; i < series.length; i++) ...[
+                    Container(width: 10, height: 10, color: colors[i % colors.length]),
+                    Padding(padding: const EdgeInsets.only(left: 4, right: 8), child: Text(series[i].$2 ?? '')),
+                  ],
+              ],
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 180,
+              child: rows.isEmpty
+                  ? const Center(child: Text('No data yet'))
+                  : BarChart(
+                      BarChartData(
+                        maxY: maxY <= 0 ? 1 : maxY * 1.15,
+                        gridData: const FlGridData(drawVerticalLine: false),
+                        borderData: FlBorderData(show: false),
+                        barTouchData: BarTouchData(
+                          touchTooltipData: BarTouchTooltipData(
+                            getTooltipItem: (group, _, rod, _) => BarTooltipItem(
+                              '${rows[group.x].str('month', rows[group.x].str('label'))}\n${formatInr(dec(rod.toY.toStringAsFixed(2)))}',
+                              TextStyle(color: theme.colorScheme.onInverseSurface),
+                            ),
+                          ),
+                        ),
+                        titlesData: FlTitlesData(
+                          topTitles: const AxisTitles(),
+                          rightTitles: const AxisTitles(),
+                          leftTitles: AxisTitles(
+                            sideTitles: SideTitles(
+                              showTitles: true,
+                              reservedSize: 44,
+                              getTitlesWidget: (v, _) => Text(_compact(v), style: theme.textTheme.labelSmall),
+                            ),
+                          ),
+                          bottomTitles: AxisTitles(
+                            sideTitles: SideTitles(
+                              showTitles: true,
+                              getTitlesWidget: (v, _) {
+                                final i = v.toInt();
+                                if (i < 0 || i >= rows.length) return const SizedBox.shrink();
+                                final label = rows[i].str('month', rows[i].str('label'));
+                                return Text(
+                                  label.length > 3 ? label.substring(0, 3) : label,
+                                  style: theme.textTheme.labelSmall,
+                                );
+                              },
+                            ),
+                          ),
+                        ),
+                        barGroups: [
+                          for (var i = 0; i < rows.length; i++)
+                            BarChartGroupData(
+                              x: i,
+                              barRods: [
+                                () {
+                                  double acc = 0;
+                                  final stack = <BarChartRodStackItem>[];
+                                  for (var s = 0; s < series.length; s++) {
+                                    final v = val(rows[i], series[s].$1);
+                                    stack.add(BarChartRodStackItem(acc, acc + v, colors[s % colors.length]));
+                                    acc += v;
+                                  }
+                                  return BarChartRodData(
+                                    toY: acc,
+                                    width: 14,
+                                    color: colors.first,
+                                    rodStackItems: series.length > 1 ? stack : const [],
+                                    borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
+                                  );
+                                }(),
+                              ],
+                            ),
+                        ],
+                      ),
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
