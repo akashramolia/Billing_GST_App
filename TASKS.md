@@ -197,7 +197,7 @@ Update this table whenever task statuses change.
 | APP-TST-01 | Unit tests: calculator (shared vectors), validators, money | P0 | ✅ | 100 % | `TESTING.md` |
 | APP-TST-02 | Contract tests for each repository | P0 | ⬜ | 0 % | |
 | APP-TST-03 | Widget tests for key forms | P0 | 🟨 | 30 % | Login form test; more forms in phase 7 |
-| APP-TST-04 | E2E critical journeys on staging | P0 | ⬜ | 0 % | |
+| APP-TST-04 | E2E critical journeys on staging | P0 | 🟨 | 60 % | Live API test passes (data layer); device UI run left |
 | APP-REL-01 | Android release build + internal testing track | P0 | ⬜ | 0 % | |
 | APP-REL-02 | iOS build + TestFlight | P0 | ⬜ | 0 % | |
 | APP-REL-03 | Store submission (both) | P0 | ⬜ | 0 % | |
@@ -207,6 +207,12 @@ Offline SQLite sync · thermal/Bluetooth printer · barcode · e-Invoice / e-Way
 multi-user roles · paid plans · contra voucher · stock journal.
 
 ## Notes log
+- 2026-12-15: Phase 7 started. `test/live/live_api_test.dart` runs the app's data layer against the live API
+  (login, company, settings, numbering, masters, purchase/sales with calculate + idempotent replay, negative
+  stock block, receipt against bill, payment, journal, credit note, duplicate, share link, 3 PDF designs,
+  cancel, every report, dashboard, import upload): 10/10 pass. Fixed mismatches found: ledger filters
+  (`group_key`), payment modes (cash/bank/upi/cheque), settings keys, numbering fields, company
+  `books_begin_date`, dashboard tiles list, `/calculate` totals, paging over 100 rows. Device UI pass still to do.
 - 2026-12-15: All P0 screens coded (PR #2): auth, company/FY, masters, 7 voucher types, 34 reports, dashboard,
   settings, Excel import. 🟨 90 % = code done, waiting for the live API to verify (phase 7). Deviations:
   models use hand-written `fromJson` (no freezed codegen); l10n files deferred; JSON field names aligned

@@ -337,6 +337,8 @@ class Voucher {
     final cashBank = j.mapOrNull('cash_bank_ledger');
     final pos = j.mapOrNull('place_of_supply');
     final original = j.mapOrNull('original_voucher');
+    // `/calculate` returns totals in a nested `totals` map.
+    final totals = j.mapOrNull('totals');
     final type =
         VoucherType.fromKey(_normaliseType(j.strOrNull('voucher_type') ?? j.strOrNull('type'))) ?? fallbackType;
     return Voucher(
@@ -376,12 +378,16 @@ class Voucher {
       lines: type.hasItems
           ? j.listOfMaps('lines').map(LedgerLine.fromJson).toList()
           : [...j.listOfMaps('items'), ...j.listOfMaps('lines')].map(LedgerLine.fromJson).toList(),
-      taxable: j.decOrNull('taxable_total'),
-      cgst: j.decOrNull('cgst_total'),
-      sgst: j.decOrNull('sgst_total'),
-      igst: j.decOrNull('igst_total'),
-      roundOff: j.decOrNull('round_off'),
-      grandTotal: j.decOrNull('grand_total') ?? j.decOrNull('amount') ?? j.decOrNull('total'),
+      taxable: j.decOrNull('taxable_total') ?? totals?.decOrNull('taxable'),
+      cgst: j.decOrNull('cgst_total') ?? totals?.decOrNull('cgst'),
+      sgst: j.decOrNull('sgst_total') ?? totals?.decOrNull('sgst'),
+      igst: j.decOrNull('igst_total') ?? totals?.decOrNull('igst'),
+      roundOff: j.decOrNull('round_off') ?? totals?.decOrNull('round_off'),
+      grandTotal:
+          j.decOrNull('grand_total') ??
+          totals?.decOrNull('grand_total') ??
+          j.decOrNull('amount') ??
+          j.decOrNull('total'),
       isInterState: j.containsKey('is_interstate') ? j.boolOf('is_interstate') : null,
       amountInWords: j.strOrNull('amount_in_words'),
       cashBankLedgerId: j.intOrNull('cash_bank_ledger_id') ?? cashBank?.intOrNull('id'),
@@ -448,11 +454,12 @@ class Voucher {
   }
 }
 
-const kPaymentModes = ['cash', 'bank', 'upi', 'cheque', 'card', 'neft', 'rtgs', 'imps'];
+/// Modes the API accepts (bank covers NEFT/RTGS/IMPS/card).
+const kPaymentModes = ['cash', 'bank', 'upi', 'cheque'];
 
 String paymentModeLabel(String? m) => switch (m) {
   'cash' => 'Cash',
-  'bank' => 'Bank transfer',
+  'bank' => 'Bank transfer / card',
   'upi' => 'UPI',
   'cheque' => 'Cheque',
   'card' => 'Card',

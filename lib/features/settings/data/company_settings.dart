@@ -17,9 +17,9 @@ class CompanySettings {
   String get invoiceTemplate => raw.str('invoice_template', raw.str('default_template', 'classic'));
   int? get defaultSalesLedgerId => raw.intOrNull('default_sales_ledger_id');
   int? get defaultPurchaseLedgerId => raw.intOrNull('default_purchase_ledger_id');
-  String? get terms => raw.strOrNull('terms');
-  String? get whatsappTemplate => raw.strOrNull('whatsapp_message_template');
-  bool get showDiscount => raw.boolOf('show_discount', true);
+  String? get terms => raw.strOrNull('invoice_terms') ?? raw.strOrNull('terms');
+  String? get whatsappTemplate => raw.strOrNull('whatsapp_message') ?? raw.strOrNull('whatsapp_message_template');
+  bool get showDiscount => raw.boolOf('show_discount_column', raw.boolOf('show_discount', true));
   bool get showHsn => raw.boolOf('show_hsn', true);
 
   CompanySettings copyWith(Map<String, dynamic> changes) => CompanySettings({...raw, ...changes});

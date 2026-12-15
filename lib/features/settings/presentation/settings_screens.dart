@@ -158,7 +158,7 @@ class VoucherSeries {
   String get name => raw.str('name', 'Default');
   String get prefix => raw.str('prefix');
   String get suffix => raw.str('suffix');
-  int get start => raw.intOf('start_number', 1);
+  int get start => raw.intOf('next_number', raw.intOf('start_number', 1));
   int get padding => raw.intOf('padding', raw.intOf('zero_padding', 4));
   bool get isDefault => raw.boolOf('is_default');
   String get preview =>
@@ -167,7 +167,9 @@ class VoucherSeries {
 
 final _seriesProvider = FutureProvider.autoDispose<List<VoucherSeries>>((ref) async {
   final scope = ref.watch(companyScopeProvider);
-  final list = await ref.watch(apiClientProvider).getList(scope.path('/voucher-series'), query: scope.fyParam);
+  final list = await ref
+      .watch(apiClientProvider)
+      .getList(scope.path('/voucher-series'), query: {'financial_year_id': scope.fy.id});
   return list.map(VoucherSeries.new).toList();
 });
 
@@ -252,10 +254,10 @@ class _SeriesFormState extends ConsumerState<_SeriesForm> {
       'name': _name.text.trim().isEmpty ? 'Default' : _name.text.trim(),
       'prefix': _prefix.text,
       'suffix': _suffix.text,
-      'start_number': int.tryParse(_start.text) ?? 1,
+      'next_number': int.tryParse(_start.text) ?? 1,
       'padding': int.tryParse(_padding.text) ?? 4,
       'is_default': _default,
-      'fy': scope.fy.label,
+      'financial_year_id': scope.fy.id,
     };
     try {
       if (widget.series == null) {
@@ -314,7 +316,7 @@ class _SeriesFormState extends ConsumerState<_SeriesForm> {
                 label: 'Start number',
                 places: 0,
                 onChanged: (_) => setState(() {}),
-                serverError: _errors['start_number'],
+                serverError: _errors['next_number'],
               ),
             ),
             const SizedBox(width: 8),
@@ -366,10 +368,10 @@ class _InvoiceSettingsScreenState extends ConsumerState<InvoiceSettingsScreen> {
       context,
       () => ref.read(companySettingsProvider.notifier).save({
         'invoice_template': _template,
-        'terms': _terms.text,
-        'whatsapp_message_template': _whatsapp.text,
+        'invoice_terms': _terms.text,
+        'whatsapp_message': _whatsapp.text,
         'upi_id': _upi.text.trim(),
-        'show_discount': _showDiscount,
+        'show_discount_column': _showDiscount,
         'show_hsn': _showHsn,
       }),
       success: 'Invoice settings saved',
