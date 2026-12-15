@@ -1,9 +1,68 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/masters/presentation/groups_screens.dart';
+import '../features/masters/presentation/ledger_form_screen.dart';
+import '../features/masters/presentation/ledger_screens.dart';
+import '../features/masters/presentation/product_screens.dart';
+
+int _id(GoRouterState s, [String key = 'id']) => int.parse(s.pathParameters[key]!);
+int? _q(GoRouterState s, String key) => int.tryParse(s.uri.queryParameters[key] ?? '');
+
+List<RouteBase> _ledgerRoutes(LedgerMode mode) => [
+  GoRoute(
+    path: '/${mode.resource}',
+    builder: (_, s) =>
+        LedgerListScreen(mode: mode, groupId: _q(s, 'group_id'), groupName: s.uri.queryParameters['group_name']),
+  ),
+  GoRoute(
+    path: '/${mode.resource}/new',
+    builder: (_, _) => LedgerFormScreen(mode: mode),
+  ),
+  GoRoute(
+    path: '/${mode.resource}/:id',
+    builder: (_, s) => LedgerDetailScreen(mode: mode, id: _id(s)),
+  ),
+  GoRoute(
+    path: '/${mode.resource}/:id/edit',
+    builder: (_, s) => LedgerFormScreen(mode: mode, id: _id(s)),
+  ),
+];
+
 /// Business routes (masters, vouchers, reports, settings sub-pages).
-/// Filled in as modules are built.
-final List<RouteBase> businessRoutes = [];
+final List<RouteBase> businessRoutes = [
+  // Masters
+  GoRoute(path: '/groups', builder: (_, _) => const GroupListScreen()),
+  GoRoute(
+    path: '/groups/new',
+    builder: (_, s) => GroupFormScreen(parentId: _q(s, 'parent')),
+  ),
+  GoRoute(
+    path: '/groups/:id',
+    builder: (_, s) => GroupDetailScreen(id: _id(s)),
+  ),
+  GoRoute(
+    path: '/groups/:id/edit',
+    builder: (_, s) => GroupFormScreen(id: _id(s)),
+  ),
+  ..._ledgerRoutes(LedgerMode.ledger),
+  ..._ledgerRoutes(LedgerMode.client),
+  ..._ledgerRoutes(LedgerMode.supplier),
+  GoRoute(
+    path: '/products',
+    builder: (_, s) => ProductListScreen(lowStockOnly: s.uri.queryParameters['low_stock'] == '1'),
+  ),
+  GoRoute(path: '/products/new', builder: (_, _) => const ProductFormScreen()),
+  GoRoute(
+    path: '/products/:id',
+    builder: (_, s) => ProductDetailScreen(id: _id(s)),
+  ),
+  GoRoute(
+    path: '/products/:id/edit',
+    builder: (_, s) => ProductFormScreen(id: _id(s)),
+  ),
+  GoRoute(path: '/categories', builder: (_, _) => const CategoryListScreen()),
+];
 
 Widget dashboardScreen() => const _Todo('Dashboard');
 Widget reportsMenuScreen() => const _Todo('Reports');
