@@ -17,8 +17,8 @@
 |---|---|---|---|
 | Docs (DOC) | 3 | 2 | 67 % |
 | Infra (INF) | 8 | 0 | 0 % |
-| P0 feature tasks (CORE…REL) | 76 | 0 | 0 % |
-| P1 / P2 feature tasks | 18 | 0 | 0 % |
+| P0 feature tasks (CORE…REL) | 78 | 0 | 0 % |
+| P1 / P2 feature tasks | 16 | 0 | 0 % |
 
 Update this table whenever task statuses change.
 
@@ -45,7 +45,7 @@ Update this table whenever task statuses change.
 | OWN-04 | Privacy policy + terms URLs, support email | ⬜ |
 | OWN-05 | Play Console + App Store Connect access / who uploads; Apple developer team ID | ⬜ |
 | OWN-06 | Store listing text + screenshots approval | ⬜ |
-| OWN-07 | Confirm cancel semantics (status cancelled vs reversal voucher) and negative stock policy | ⬜ |
+| OWN-07 | Cancel semantics (Tally way) and negative stock (company setting, default off) | ✅ confirmed 15 Dec |
 
 ## DOC — Documentation
 
@@ -148,7 +148,7 @@ Update this table whenever task statuses change.
 | APP-SAL-06 | Cancel | P0 | ⬜ | 0 % | |
 | APP-SAL-07 | Duplicate | P0 | ⬜ | 0 % | |
 | APP-SAL-08 | Invoice format selection per print | P1 | ⬜ | 0 % | |
-| APP-SAL-09 | Stock warning when qty > available | P1 | ⬜ | 0 % | |
+| APP-SAL-09 | Block (or warn if company allows negative stock) when qty > available | P0 | ⬜ | 0 % | Setting default off = block |
 | APP-PUR-01 | Purchase list | P0 | ⬜ | 0 % | `10_purchase.md` |
 | APP-PUR-02 | Purchase form + preview | P0 | ⬜ | 0 % | Reuses SAL line editor |
 | APP-PUR-03 | Save/edit/detail | P0 | ⬜ | 0 % | |
@@ -189,10 +189,10 @@ Update this table whenever task statuses change.
 | APP-SET-01 | Settings menu + FY management | P0 | ⬜ | 0 % | `16_settings.md` |
 | APP-SET-02 | Numbering series | P0 | ⬜ | 0 % | |
 | APP-SET-03 | Invoice format & customization | P0 | ⬜ | 0 % | |
-| APP-SET-04 | GST config, round-off | P0 | ⬜ | 0 % | |
+| APP-SET-04 | GST config, round-off, allow negative stock (default off) | P0 | ⬜ | 0 % | |
 | APP-SET-05 | About, legal links, theme | P0 | ⬜ | 0 % | Needs OWN-04 |
 | APP-SET-06 | Backup info screen | P1 | ⬜ | 0 % | |
-| APP-IMP-01 | Excel import (clients, suppliers, products, ledgers) | P1 | ⬜ | 0 % | `18_import.md` |
+| APP-IMP-01 | Excel import (clients, suppliers, products, ledgers) | P0 | ⬜ | 0 % | `18_import.md`; Akash: needed before launch for verifying |
 | APP-IMP-02 | Tally XML import | P2 | ⬜ | 0 % | |
 
 ## TST & RELEASE
@@ -212,5 +212,6 @@ Offline SQLite sync · thermal/Bluetooth printer · barcode · e-Invoice / e-Way
 multi-user roles · paid plans · contra voucher · stock journal.
 
 ## Notes log
+- 2026-12-15: Akash confirmed: Tally-way cancel/edit, negative stock as company setting (default off), no free-plan limits now, Excel import before launch.
 - 2026-12-15: Docs created. API conventions agreed with the web/API docs thread (see
   `docs/API_CONTRACT.md`). No code written.

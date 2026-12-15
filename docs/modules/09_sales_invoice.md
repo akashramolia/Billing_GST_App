@@ -37,7 +37,8 @@ Live preview via `GstPreviewCalculator` per `docs/GST_AND_ACCOUNTING_RULES.md`; 
 
 ## Rules
 - Number unique per company per FY (server). App never builds the final number.
-- Stock reduces automatically (server). Warn if qty > available stock.
+- Stock reduces automatically (server). If qty > available stock: block
+  save when the company's *allow negative stock* setting is off (default); only warn when on.
 - Inter/intra decided by Place of Supply vs company state.
 - Cancelled invoices: read-only, watermark "CANCELLED" on PDF, excluded from reports.
 - Editing an invoice in a locked FY → 422/409 `FY_LOCKED` message.

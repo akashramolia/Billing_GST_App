@@ -60,8 +60,7 @@ Group lines by gstRate (0/5/12/18/28) → Σ taxable, CGST, SGST, IGST, total GS
 | Debit Note | Supplier | Purchase Return A/c, Input CGST, Input SGST / IGST |
 
 Cancel = voucher marked *Cancelled*; its postings and stock movements stop counting in all
-reports, number is never reused, audit trail kept (Tally style, agreed with web repo; pending
-Akash's confirmation).
+reports, number is never reused, audit trail kept (Tally style, confirmed by Akash 15 Dec).
 Edit = server reverses old postings and posts new ones in one transaction (audit trail kept).
 
 ## 6. Default accounting groups (seeded per company by server)
@@ -76,8 +75,9 @@ CGST/SGST/IGST, Round Off. Primary groups cannot be deleted.
 ## 7. Stock
 
 - Sales & Debit Note (if goods returned) reduce stock; Purchase & Credit Note (if goods returned) increase.
-- Valuation FIFO (server). Negative stock: allowed with warning (confirm with owner) — the app
-  shows a warning when quantity > available.
+- Valuation FIFO (server). Negative stock: company setting `allow_negative_stock`,
+  **default off** → server rejects a sale/debit note beyond available stock; the app blocks
+  it up front. When the setting is on, the app only warns.
 
 ## 8. Validation formats
 

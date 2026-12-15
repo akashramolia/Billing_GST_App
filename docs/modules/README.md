@@ -22,7 +22,7 @@ validation, edge cases, phase (v1 launch / post-launch) and task IDs in `TASKS.m
 | 15 | [15_accounting_reports.md](15_accounting_reports.md) | Day book … balance sheet, cash flow | Launch (core set) |
 | 16 | [16_settings.md](16_settings.md) | FY, numbering, GST config, invoice format, profile | Launch |
 | 17 | [17_pdf_print_share.md](17_pdf_print_share.md) | PDF view, print, WhatsApp share, exports | Launch |
-| 18 | [18_import.md](18_import.md) | Tally / Excel import | Post-launch |
+| 18 | [18_import.md](18_import.md) | Tally / Excel import | Launch (Excel) / Later (Tally) |
 | 19 | [19_future_roadmap.md](19_future_roadmap.md) | Offline sync, printer, barcode, e-Invoice, multi-user, GSTR-1 | Later |
 
 Common to every business module:

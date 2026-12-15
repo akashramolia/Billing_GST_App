@@ -1,6 +1,6 @@
 # 18 — Import (Tally / Excel)
 
-**Phase:** Post-launch (owner confirmed import is wanted; not required for 22 Dec) ·
+**Phase:** Launch — Excel import is needed before launch (Akash, 15 Dec); Tally XML is later ·
 **Tasks:** APP-IMP-01…03 · **API:** `POST /companies/{c}/imports`, `GET /imports/{id}`
 
 ## Flow

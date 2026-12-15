@@ -93,7 +93,7 @@ Status codes used by the app: 200, 201, 204, 401 (logout), 403 (plan limit / for
   it in a new form.
 - **Cancel** (`POST /{id}/cancel`): voucher status becomes `cancelled`; its postings and stock
   movements stop counting; the number is never reused; audit is kept. No separate reversal
-  voucher is created (Tally style — pending Akash's confirmation).
+  voucher is created (Tally style — confirmed by Akash 15 Dec).
 
 ## 4. Report keys (from web repo modules 16 & 17)
 

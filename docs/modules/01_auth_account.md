@@ -23,7 +23,7 @@ subscriber account. End clients never log in. No per-user roles in v1.
 - Token in `flutter_secure_storage` only (see SECURITY.md).
 - 401 anywhere → session cleared → Login with message.
 - Email verification: follow web repo (if required, show "Verify your email" screen with resend).
-- Plan limits (max companies etc.) are read, never hard-coded; 403 `PLAN_LIMIT` shows an
+- No free-plan limits for now (Akash, 15 Dec). Still read limits from the API, never hard-code; 403 `PLAN_LIMIT` shows an
   explanatory dialog.
 
 ## Validation

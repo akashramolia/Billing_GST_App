@@ -34,7 +34,7 @@ customer panel). Its docs define the API and server-side accounting engine.
   login, multi-company per subscriber, no per-user permissions, online-only, FIFO stock,
   selectable invoice formats, WhatsApp share, daily server backups, launch by **22 Dec 2026**.
 - Later: offline SQLite sync, thermal/Bluetooth printer, barcode, e-Invoice/e-Way Bill, GSTR-1,
-  multi-user, composition/TCS/TDS/cess/batch, Tally import (P2), Excel import (P1).
+  multi-user, composition/TCS/TDS/cess/batch, Tally import (P2). Excel import is needed **before launch**.
 
 ## 3. Rules an AI must never break
 
@@ -78,4 +78,7 @@ customer panel). Its docs define the API and server-side accounting engine.
 | 2026-12-15 | Riverpod + go_router + Dio + freezed + decimal | Docs proposal |
 | 2026-12-15 | API conventions agreed between app and web docs (`docs/API_CONTRACT.md`) | Docs proposal |
 | 2026-12-15 | Android package / iOS bundle ID = `billing.aristo.org` | Akash |
-| 2026-12-15 | Cancel = status cancelled, postings stop counting (Tally style) | Pending Akash |
+| 2026-12-15 | Cancel/edit Tally way: cancelled voucher keeps number, postings stop counting | Akash |
+| 2026-12-15 | Negative stock: company setting, default off (block sale beyond stock) | Akash |
+| 2026-12-15 | No free-plan limits for now (keep reading limits from API for future) | Akash |
+| 2026-12-15 | Excel import required before launch | Akash |
