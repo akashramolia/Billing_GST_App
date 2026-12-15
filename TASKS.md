@@ -40,7 +40,7 @@ Update this table whenever task statuses change.
 | ID | Item | Status |
 |---|---|---|
 | OWN-01 | Confirm P0/P1 split in this file | ⬜ |
-| OWN-02 | Confirm app/bundle IDs (proposed `in.org.aristo.billing`) | ⬜ |
+| OWN-02 | App/bundle ID: `billing.aristo.org` (confirmed 15 Dec) | ✅ |
 | OWN-03 | App icon, splash, brand colours | ⬜ |
 | OWN-04 | Privacy policy + terms URLs, support email | ⬜ |
 | OWN-05 | Play Console + App Store Connect access / who uploads; Apple developer team ID | ⬜ |
@@ -60,7 +60,7 @@ Update this table whenever task statuses change.
 | ID | Task | Pri | Status | Progress | Notes |
 |---|---|---|---|---|---|
 | APP-INF-01 | Create Flutter project, folders per STANDARDS §3, lints, `.gitignore` for secrets | P0 | ⬜ | 0 % | |
-| APP-INF-02 | Flavors (dev/staging/prod) via `--dart-define`, app names, bundle IDs | P0 | ⬜ | 0 % | Needs OWN-02 |
+| APP-INF-02 | Flavors (dev/staging/prod) via `--dart-define`, app names, bundle IDs | P0 | ⬜ | 0 % | ID `billing.aristo.org` |
 | APP-INF-03 | Core: ApiClient, interceptors, ErrorMapper, Result/AppFailure, Logger | P0 | ⬜ | 0 % | |
 | APP-INF-04 | GitHub Actions CI: format, analyze, tests | P0 | ⬜ | 0 % | |
 | APP-INF-05 | Theme (M3 light/dark), app shell, router + guards, l10n setup | P0 | ⬜ | 0 % | |

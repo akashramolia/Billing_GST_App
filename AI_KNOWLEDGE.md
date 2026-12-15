@@ -77,4 +77,5 @@ customer panel). Its docs define the API and server-side accounting engine.
 | 2026-12-15 | PDFs/XLSX generated server-side; app downloads/prints/shares | Docs proposal |
 | 2026-12-15 | Riverpod + go_router + Dio + freezed + decimal | Docs proposal |
 | 2026-12-15 | API conventions agreed between app and web docs (`docs/API_CONTRACT.md`) | Docs proposal |
+| 2026-12-15 | Android package / iOS bundle ID = `billing.aristo.org` | Akash |
 | 2026-12-15 | Cancel = status cancelled, postings stop counting (Tally style) | Pending Akash |

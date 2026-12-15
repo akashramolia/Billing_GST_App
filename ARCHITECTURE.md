@@ -111,11 +111,11 @@ the column metadata the API returns → Export PDF/XLSX → `FileService`.
 
 | Flavor | API base URL | App name | Bundle / Application ID |
 |---|---|---|---|
-| dev | `https://aristo.org.in/billing-dev/api/v1` (TBC) or local | Aristo Dev | `in.org.aristo.billing.dev` (TBC) |
-| staging | TBC by web repo | Aristo Staging | `in.org.aristo.billing.stg` (TBC) |
-| prod | `https://aristo.org.in/billing/api/v1` | Aristo: Billing & GST | `in.org.aristo.billing` (TBC) |
+| dev | `https://aristo.org.in/billing-dev/api/v1` (TBC) or local | Aristo Dev | `billing.aristo.org.dev` |
+| staging | TBC by web repo | Aristo Staging | `billing.aristo.org.stg` |
+| prod | `https://aristo.org.in/billing/api/v1` | Aristo: Billing & GST | `billing.aristo.org` |
 
-IDs marked TBC need Akash's confirmation before the first store upload (cannot be changed later).
+Package / bundle ID `billing.aristo.org` confirmed by Akash (15 Dec 2026); it cannot be changed after the first store upload.
 
 Build commands (once code exists):
 ```
