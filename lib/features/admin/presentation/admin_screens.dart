@@ -739,7 +739,7 @@ class AppVersionsScreen extends ConsumerWidget {
             for (final v in list)
               ListTile(
                 leading: Icon(v.platform == 'ios' ? Icons.phone_iphone : Icons.android),
-                title: Text('${v.platform == 'ios' ? 'iOS' : 'Android'} ${v.version}'),
+                title: Text('${v.platform == 'ios' ? 'iOS' : 'Android'} ${v.version}${v.isLatest ? '  (latest)' : ''}'),
                 subtitle: Text(
                   [
                     if (v.message != null) v.message!,

@@ -47,6 +47,7 @@ class AppVersionRow {
   String get platform => raw.str('platform', 'android');
   String get version => raw.str('version');
   bool get updateRequired => raw.boolOf('update_required');
+  bool get isLatest => raw.boolOf('is_latest');
   String? get storeUrl => raw.strOrNull('store_url');
   String? get message => raw.strOrNull('message');
   DateTime? get createdAt => raw.dateOrNull('created_at');
