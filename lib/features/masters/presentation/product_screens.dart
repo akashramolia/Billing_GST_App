@@ -118,7 +118,18 @@ class ProductFormScreen extends ConsumerStatefulWidget {
 class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
   final _form = GlobalKey<FormState>();
   final _c = {
-    for (final k in ['name', 'code', 'hsn', 'purchase_rate', 'sales_rate', 'opening_qty', 'opening_rate', 'min_stock'])
+    for (final k in [
+      'name',
+      'description',
+      'code',
+      'barcode',
+      'hsn',
+      'purchase_rate',
+      'sales_rate',
+      'opening_qty',
+      'opening_rate',
+      'min_stock',
+    ])
       k: TextEditingController(),
   };
   final _errors = ServerErrors();
@@ -160,6 +171,8 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       String f(Decimal? d, [int places = 2]) => d == null ? '' : toApi(d, places);
       _c['name']!.text = p.name;
       _c['code']!.text = p.code ?? '';
+      _c['description']!.text = p.description ?? '';
+      _c['barcode']!.text = p.barcode ?? '';
       _c['hsn']!.text = p.hsn ?? '';
       _c['purchase_rate']!.text = f(p.purchaseRate);
       _c['sales_rate']!.text = f(p.salesRate);
@@ -196,9 +209,11 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     }
     setState(() => _saving = true);
     String? m(String k, [int places = 2]) => _c[k]!.text.trim().isEmpty ? null : toApi(dec(_c[k]!.text), places);
-    final body = {
+    final body = <String, dynamic>{
       'name': _c['name']!.text.trim(),
       'code': _c['code']!.text.trim(),
+      'description': _c['description']!.text.trim(),
+      'barcode': _c['barcode']!.text.trim(),
       'category_id': _category?.id,
       'type': _service ? 'service' : 'goods',
       'unit_id': _unit?.id,
@@ -214,6 +229,8 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       },
       'is_active': _active,
     };
+    // Empty optional numbers are left out so the server uses its defaults.
+    body.removeWhere((_, v) => v == null);
     try {
       final repo = ref.read(productRepositoryProvider);
       final saved = _isEdit ? await repo.update(widget.id!, body) : await repo.create(body);
@@ -298,7 +315,27 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                     capitalizeWords: true,
                     serverError: _errors['name'],
                   ),
-                  AppTextField(controller: _c['code']!, label: 'Code / SKU', serverError: _errors['code']),
+                  AppTextField(
+                    controller: _c['description']!,
+                    label: 'Description',
+                    maxLines: 3,
+                    serverError: _errors['description'],
+                  ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: AppTextField(controller: _c['code']!, label: 'Code / SKU', serverError: _errors['code']),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: AppTextField(
+                          controller: _c['barcode']!,
+                          label: 'Barcode',
+                          serverError: _errors['barcode'],
+                        ),
+                      ),
+                    ],
+                  ),
                   Row(
                     children: [
                       Expanded(

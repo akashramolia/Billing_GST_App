@@ -28,6 +28,7 @@ class _CompanyFormScreenState extends ConsumerState<CompanyFormScreen> {
   final _form = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _address = TextEditingController();
+  final _city = TextEditingController();
   final _gstin = TextEditingController();
   final _pan = TextEditingController();
   final _mobile = TextEditingController();
@@ -60,6 +61,7 @@ class _CompanyFormScreenState extends ConsumerState<CompanyFormScreen> {
       final c = await ref.read(companyRepositoryProvider).get(widget.companyId!);
       _name.text = c.name;
       _address.text = c.address ?? '';
+      _city.text = c.city ?? '';
       _gstin.text = c.gstin ?? '';
       _pan.text = c.pan ?? '';
       _mobile.text = c.mobile ?? '';
@@ -75,7 +77,7 @@ class _CompanyFormScreenState extends ConsumerState<CompanyFormScreen> {
 
   @override
   void dispose() {
-    for (final c in [_name, _address, _gstin, _pan, _mobile, _email, _pincode]) {
+    for (final c in [_name, _address, _city, _gstin, _pan, _mobile, _email, _pincode]) {
       c.dispose();
     }
     super.dispose();
@@ -110,6 +112,7 @@ class _CompanyFormScreenState extends ConsumerState<CompanyFormScreen> {
     final body = {
       'name': _name.text.trim(),
       'address': _address.text.trim(),
+      'city': _city.text.trim(),
       'state_id': _state?.id,
       'gstin': _gstin.text.trim().toUpperCase(),
       'pan': _pan.text.trim().toUpperCase(),
@@ -203,6 +206,12 @@ class _CompanyFormScreenState extends ConsumerState<CompanyFormScreen> {
                         required: true,
                         maxLines: 3,
                         serverError: _errors['address'],
+                      ),
+                      AppTextField(
+                        controller: _city,
+                        label: 'City',
+                        capitalizeWords: true,
+                        serverError: _errors['city'],
                       ),
                       AppDropdown<IndianState>(
                         label: 'State',
