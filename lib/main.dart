@@ -3,9 +3,11 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app/app.dart';
 import 'core/files/file_service.dart';
+import 'core/update/update_gate.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await AppVersion.load();
   final container = ProviderContainer(
     // Failures are shown with a Retry button; no silent automatic retries.
     retry: (_, _) => null,

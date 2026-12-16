@@ -141,3 +141,10 @@ All `/admin` routes return 403 unless the user has `is_platform_admin` (also 403
 
 The app parks the admin token in secure storage while impersonating, and uses it (explicit Bearer) to list
 subscribers for "Switch subscriber".
+
+## Force update (agreed with web 16 Dec)
+
+- Every request sends `X-App-Platform: android|ios` and `X-App-Version: <pubspec version name, no +build>`.
+- `GET /app/version-check?platform=&version=` (no auth) → `{data: {update_required, latest_version, store_url, message}}`. Called at startup and on resume; network errors never block.
+- Any API call from a version marked "update required" → **426** `{code: "UPDATE_REQUIRED", message, store_url, latest_version}` → app shows only the Update page.
+- Admin: `GET/POST /admin/app-versions`, `PUT/DELETE /admin/app-versions/{id}` with `{platform, version, update_required, store_url?, message?}`.

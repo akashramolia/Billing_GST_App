@@ -1,4 +1,5 @@
 import 'package:aristo_billing/features/admin/data/admin_repository.dart';
+import 'package:aristo_billing/core/update/update_gate.dart';
 import 'package:aristo_billing/features/auth/data/user.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -59,5 +60,18 @@ void main() {
     expect(p.isDefault, isTrue);
     expect(p.price, '0.00');
     expect(p.limits, isEmpty);
+  });
+
+  test('UpdateRequired falls back to the Play Store link', () {
+    final u = UpdateRequired.fromJson({'latest_version': '0.2.0', 'store_url': null, 'message': 'Please update'});
+    expect(u.latestVersion, '0.2.0');
+    expect(u.url, UpdateRequired.defaultStoreUrl);
+    expect(const UpdateRequired(storeUrl: 'https://x.in/app').url, 'https://x.in/app');
+  });
+
+  test('AppVersionRow parses admin list rows', () {
+    const v = AppVersionRow({'id': 3, 'platform': 'android', 'version': '0.1.0', 'update_required': true});
+    expect(v.updateRequired, isTrue);
+    expect(v.version, '0.1.0');
   });
 }
