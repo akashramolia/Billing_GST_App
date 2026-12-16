@@ -11,6 +11,8 @@ class AppUser {
     this.planName,
     this.planLimits = const {},
     this.theme,
+    this.isPlatformAdmin = false,
+    this.impersonatorName,
   });
 
   final int id;
@@ -27,6 +29,13 @@ class AppUser {
   /// Theme key saved on the account (shared with the web panel), if the API sends one.
   final String? theme;
 
+  /// SaaS owner (web admin panel). Opens the admin area in the app.
+  final bool isPlatformAdmin;
+
+  /// Set while a platform admin is viewing this account (impersonation).
+  final String? impersonatorName;
+  bool get isImpersonated => impersonatorName != null;
+
   factory AppUser.fromJson(Map<String, dynamic> j) {
     final plan = j.mapOrNull('plan');
     return AppUser(
@@ -39,6 +48,8 @@ class AppUser {
       planName: plan?.strOrNull('name'),
       planLimits: plan?.mapOrNull('limits') ?? const {},
       theme: j.strOrNull('theme'),
+      isPlatformAdmin: j.boolOf('is_platform_admin'),
+      impersonatorName: j.mapOrNull('impersonator')?.strOrNull('name'),
     );
   }
 }

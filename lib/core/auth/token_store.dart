@@ -41,7 +41,31 @@ class TokenStore {
     _loaded = true;
     try {
       await _storage.delete(key: _key);
+      await _storage.delete(key: _adminKey);
     } catch (_) {}
+  }
+
+  // While a platform admin impersonates a subscriber, the admin's own token waits here.
+  static const _adminKey = 'admin_token';
+
+  Future<void> parkAdminToken(String token) => _storage.write(key: _adminKey, value: token);
+
+  Future<String?> takeAdminToken() async {
+    try {
+      final t = await _storage.read(key: _adminKey);
+      await _storage.delete(key: _adminKey);
+      return t;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<String?> peekAdminToken() async {
+    try {
+      return await _storage.read(key: _adminKey);
+    } catch (_) {
+      return null;
+    }
   }
 }
 

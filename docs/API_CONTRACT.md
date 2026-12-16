@@ -122,3 +122,22 @@ so one generic report screen renders all reports.
 
 Request bodies (sales invoice, receipt/payment with `lines[].allocations`, journal with
 `lines[].dr_cr`) are defined in the web repo file; copy them into DTOs from there.
+
+## Platform admin (`/admin/*`, agreed with web 16 Dec)
+
+All `/admin` routes return 403 unless the user has `is_platform_admin` (also 403 for impersonation tokens). Source of truth: web `docs/modules/22-rest-api.md` § Admin. `/auth/me` and the login user carry
+`is_platform_admin` (bool) and `impersonator` (`{id, name}` or null).
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/admin/stats` | `{tiles: [{key, label, value}]}` |
+| GET | `/admin/accounts?search=&status=active\|suspended&deletion_requested=1&page=` | paginated subscribers |
+| GET | `/admin/accounts/{id}` | plus `users`, `companies`, `vouchers_count` |
+| POST | `/admin/accounts` | `{name, business_name, email, mobile?, password?, plan_id?}` → 201; no password = set-password email |
+| POST | `/admin/accounts/{id}/suspend` · `/reactivate` | `{reason?}` |
+| GET / POST / PUT | `/admin/plans[/{id}]` | `{code (create only), name, price, interval month/year/none, limits, is_active, sort}`; `is_default` read-only |
+| POST | `/admin/accounts/{id}/impersonate` | `{token, expires_at, user}`; 2 h token for the owner; 422 if suspended or deletion requested |
+| POST | `/auth/impersonation/end` | revokes the impersonation token |
+
+The app parks the admin token in secure storage while impersonating, and uses it (explicit Bearer) to list
+subscribers for "Switch subscriber".

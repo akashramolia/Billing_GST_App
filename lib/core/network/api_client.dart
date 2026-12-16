@@ -32,7 +32,8 @@ final dioProvider = Provider<Dio>((ref) {
   dio.interceptors.add(
     InterceptorsWrapper(
       onRequest: (options, handler) {
-        final token = tokens.current;
+        // `bearer` lets a platform admin call /admin while viewing a subscriber.
+        final token = options.extra['bearer'] as String? ?? tokens.current;
         if (token != null && options.extra['noAuth'] != true) {
           options.headers['Authorization'] = 'Bearer $token';
         }
@@ -51,7 +52,9 @@ final dioProvider = Provider<Dio>((ref) {
             return handler.next(e);
           }
         }
-        if (error.response?.statusCode == 401 && error.requestOptions.extra['noAuth'] != true) {
+        if (error.response?.statusCode == 401 &&
+            error.requestOptions.extra['noAuth'] != true &&
+            error.requestOptions.extra['bearer'] == null) {
           ref.read(unauthorizedSignalProvider.notifier).fire();
         }
         handler.next(error);
@@ -94,8 +97,13 @@ class ApiClient {
     }
   }
 
-  Future<dynamic> get(String path, {Map<String, dynamic>? query}) =>
-      _guard(() async => (await _dio.get<dynamic>(path, queryParameters: _clean(query))).data);
+  Future<dynamic> get(String path, {Map<String, dynamic>? query, String? bearer}) => _guard(
+    () async => (await _dio.get<dynamic>(
+      path,
+      queryParameters: _clean(query),
+      options: bearer == null ? null : Options(extra: {'bearer': bearer}),
+    )).data,
+  );
 
   Future<Map<String, dynamic>> getData(String path, {Map<String, dynamic>? query}) async =>
       unwrapData(await get(path, query: query));
@@ -103,11 +111,11 @@ class ApiClient {
   Future<List<Map<String, dynamic>>> getList(String path, {Map<String, dynamic>? query}) async =>
       unwrapList(await get(path, query: query));
 
-  Future<dynamic> post(String path, {Object? data, bool noAuth = false}) => _guard(
+  Future<dynamic> post(String path, {Object? data, bool noAuth = false, String? bearer}) => _guard(
     () async => (await _dio.post<dynamic>(
       path,
       data: data,
-      options: Options(extra: {'noAuth': noAuth}),
+      options: Options(extra: {'noAuth': noAuth, 'bearer': ?bearer}),
     )).data,
   );
 

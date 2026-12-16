@@ -76,6 +76,12 @@ class AuthRepository {
 
   Future<void> logout() => _api.post('/auth/logout');
 
+  /// Platform admin → a token for the subscriber's owner user.
+  Future<AuthResult> impersonate(int accountId) async =>
+      _parse(await _api.post('/admin/accounts/$accountId/impersonate'));
+
+  Future<void> endImpersonation() => _api.post('/auth/impersonation/end');
+
   Future<void> deleteAccount(String password) => _api.post('/auth/delete-account', data: {'password': password});
 }
 

@@ -1,0 +1,91 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/network/api_client.dart';
+import '../../../core/network/json.dart';
+import '../../../core/network/paged.dart';
+
+/// A subscriber (SaaS account) as the platform admin sees it.
+class Subscriber {
+  const Subscriber(this.raw);
+  final Map<String, dynamic> raw;
+
+  int get id => raw.intOf('id');
+  String get name => raw.str('name');
+  String get email => raw.str('email');
+  String? get mobile => raw.strOrNull('mobile');
+  String? get planName => raw.mapOrNull('plan')?.strOrNull('name') ?? raw.strOrNull('plan_name');
+  String get status => raw.str('status', 'active');
+  bool get isSuspended => status == 'suspended';
+  int get companiesCount => raw.intOf('companies_count');
+  int get usersCount => raw.intOf('users_count');
+  DateTime? get createdAt => raw.dateOrNull('created_at');
+  DateTime? get deletionRequestedAt => raw.dateOrNull('deletion_requested_at');
+  List<Map<String, dynamic>> get users => raw.listOfMaps('users');
+  List<Map<String, dynamic>> get companies => raw.listOfMaps('companies');
+  int? get vouchersCount => raw.intOrNull('vouchers_count') ?? raw.intOrNull('vouchers');
+}
+
+class Plan {
+  const Plan(this.raw);
+  final Map<String, dynamic> raw;
+  int get id => raw.intOf('id');
+  String get name => raw.str('name');
+  String? get price => raw.strOrNull('price');
+  String? get code => raw.strOrNull('code');
+  String get interval => raw.str('interval', 'month');
+  bool get isActive => raw.containsKey('is_active') ? raw.boolOf('is_active') : true;
+  bool get isDefault => raw.boolOf('is_default');
+  int? get accountsCount => raw.intOrNull('accounts_count');
+  Map<String, dynamic> get limits => raw.mapOrNull('limits') ?? const {};
+}
+
+/// `/admin/*` endpoints (platform admin only; 403 for others).
+class AdminRepository {
+  AdminRepository(this._api);
+  final ApiClient _api;
+
+  Future<List<Map<String, dynamic>>> stats() async {
+    final body = await _api.getData('/admin/stats');
+    final tiles = body['tiles'];
+    if (tiles is List) return tiles.whereType<Map>().map((e) => e.cast<String, dynamic>()).toList();
+    // Plain map of numbers → tiles.
+    return [
+      for (final e in body.entries)
+        if (e.value is! Map && e.value is! List) {'key': e.key, 'label': e.key.replaceAll('_', ' '), 'value': e.value},
+    ];
+  }
+
+  /// [bearer]: the parked admin token, when switching subscriber while impersonating.
+  Future<Paged<Subscriber>> accounts(ListQuery q, {String? bearer}) async {
+    final body = await _api.get('/admin/accounts', query: q.toParams(), bearer: bearer);
+    return Paged.fromJson(body is Map ? body.cast<String, dynamic>() : {'data': body}, Subscriber.new);
+  }
+
+  Future<Subscriber> account(int id) async => Subscriber(await _api.getData('/admin/accounts/$id'));
+
+  Future<Subscriber> createAccount(Map<String, dynamic> body) async =>
+      Subscriber(await _api.postData('/admin/accounts', data: body));
+
+  Future<void> suspend(int id, String? reason) =>
+      _api.post('/admin/accounts/$id/suspend', data: {if (reason != null && reason.isNotEmpty) 'reason': reason});
+
+  Future<void> reactivate(int id) => _api.post('/admin/accounts/$id/reactivate');
+
+  Future<List<Plan>> plans() async => (await _api.getList('/admin/plans')).map(Plan.new).toList();
+
+  Future<Plan> savePlan(int? id, Map<String, dynamic> body) async => Plan(
+    id == null ? await _api.postData('/admin/plans', data: body) : await _api.putData('/admin/plans/$id', data: body),
+  );
+}
+
+final adminRepositoryProvider = Provider<AdminRepository>((ref) => AdminRepository(ref.watch(apiClientProvider)));
+
+final adminStatsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>(
+  (ref) => ref.watch(adminRepositoryProvider).stats(),
+);
+
+final adminPlansProvider = FutureProvider.autoDispose<List<Plan>>((ref) => ref.watch(adminRepositoryProvider).plans());
+
+final subscriberProvider = FutureProvider.autoDispose.family<Subscriber, int>(
+  (ref, id) => ref.watch(adminRepositoryProvider).account(id),
+);
