@@ -266,8 +266,44 @@ class CompanyAppBar extends ConsumerWidget implements PreferredSizeWidget {
           ],
         ),
       ),
-      actions: actions,
+      actions: [
+        ...?actions,
+        PopupMenuButton<String>(
+          tooltip: 'Account',
+          icon: const Icon(Icons.account_circle_outlined),
+          onSelected: (v) {
+            if (v == 'profile') context.push('/settings/profile');
+            if (v == 'logout') confirmLogout(context, ref);
+          },
+          itemBuilder: (_) => [
+            PopupMenuItem(
+              enabled: false,
+              child: Text(ref.read(sessionProvider).value?.email ?? '', overflow: TextOverflow.ellipsis),
+            ),
+            const PopupMenuItem(
+              value: 'profile',
+              child: ListTile(leading: Icon(Icons.person_outline), title: Text('Profile & account')),
+            ),
+            const PopupMenuItem(
+              value: 'logout',
+              child: ListTile(leading: Icon(Icons.logout), title: Text('Log out')),
+            ),
+          ],
+        ),
+      ],
     );
+  }
+}
+
+/// Asks, then logs out: revokes the token on the server, wipes it from the phone, returns to Login.
+Future<void> confirmLogout(BuildContext context, WidgetRef ref) async {
+  if (await confirmDialog(
+    context,
+    title: 'Log out?',
+    message: 'You will need to log in again.',
+    confirmLabel: 'Log out',
+  )) {
+    await ref.read(sessionProvider.notifier).logout();
   }
 }
 
