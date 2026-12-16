@@ -116,7 +116,7 @@ class _CompanyFormScreenState extends ConsumerState<CompanyFormScreen> {
       'mobile': _mobile.text.trim(),
       'email': _email.text.trim(),
       'pincode': _pincode.text.trim(),
-      if (!_isEdit) 'fy_start_date': apiDate(_fyStart),
+      if (!_isEdit) 'books_begin_date': apiDate(_fyStart),
     };
     try {
       final repo = ref.read(companyRepositoryProvider);

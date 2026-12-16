@@ -38,16 +38,21 @@ final unitsProvider = FutureProvider<List<Unit>>((ref) async {
 });
 
 /// Cash and bank ledgers for receipts/payments.
-final cashBankLedgersProvider = FutureProvider<List<Ledger>>(
-  (ref) => ref.watch(ledgerRepositoryProvider).all(filters: {'cash_bank': 1}),
-);
+final cashBankLedgersProvider = FutureProvider<List<Ledger>>((ref) async {
+  final repo = ref.watch(ledgerRepositoryProvider);
+  final lists = await Future.wait([
+    repo.all(filters: {'group_key': 'cash_in_hand'}),
+    repo.all(filters: {'group_key': 'bank_accounts'}),
+  ]);
+  return [...lists[0], ...lists[1]];
+});
 
 /// Sales / purchase ledgers for item vouchers.
 final salesLedgersProvider = FutureProvider<List<Ledger>>(
-  (ref) => ref.watch(ledgerRepositoryProvider).all(filters: {'group_nature': 'income', 'kind': 'sales'}),
+  (ref) => ref.watch(ledgerRepositoryProvider).all(filters: {'group_key': 'sales'}),
 );
 final purchaseLedgersProvider = FutureProvider<List<Ledger>>(
-  (ref) => ref.watch(ledgerRepositoryProvider).all(filters: {'group_nature': 'expenses', 'kind': 'purchase'}),
+  (ref) => ref.watch(ledgerRepositoryProvider).all(filters: {'group_key': 'purchase'}),
 );
 
 /// Ledger statement / history and outstanding bills.

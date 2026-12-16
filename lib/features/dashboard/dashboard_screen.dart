@@ -44,7 +44,11 @@ class _DashboardBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tiles = data.mapOrNull('tiles') ?? data;
+    // API sends tiles as [{key, label, value}]; accept a plain map too.
+    final rawTiles = data['tiles'];
+    final tiles = rawTiles is List
+        ? {for (final t in rawTiles.whereType<Map>()) '${t['key']}': t['value']}
+        : (data.mapOrNull('tiles') ?? data);
     final charts = data.mapOrNull('charts') ?? const <String, dynamic>{};
     final lowStock = data.listOfMaps('low_stock');
     Decimal m(String k, [String? alt]) =>
@@ -108,7 +112,7 @@ class _DashboardBody extends StatelessWidget {
           children: [for (final k in kpis) _KpiCard(k)],
         ),
         const SizedBox(height: 16),
-        _ChartCard(title: 'Monthly sales', rows: charts.listOfMaps('monthly_sales'), series: const [('amount', null)]),
+        _ChartCard(title: 'Monthly sales', rows: charts.listOfMaps('monthly_sales'), series: const [('sales', null)]),
         const SizedBox(height: 12),
         _ChartCard(
           title: 'Monthly GST',
@@ -134,9 +138,11 @@ class _DashboardBody extends StatelessWidget {
                     dense: true,
                     title: Text(p.str('name', p.str('product_name'))),
                     trailing: Text(
-                      '${formatQty(p.dec('current_stock'))} / min ${formatQty(p.decOrNull('min_stock_alert') ?? p.dec('min_stock'))} ${p.str('unit_code', p.str('unit'))}',
+                      '${formatQty(p.decOrNull('qty') ?? p.dec('current_stock'))} / min ${formatQty(p.decOrNull('min_stock_alert') ?? p.dec('min_stock'))} ${p.str('unit_code', p.str('unit'))}',
                     ),
-                    onTap: p.intOrNull('id') == null ? null : () => context.push('/products/${p.intOf('id')}'),
+                    onTap: (p.intOrNull('product_id') ?? p.intOrNull('id')) == null
+                        ? null
+                        : () => context.push('/products/${p.intOrNull('product_id') ?? p.intOf('id')}'),
                   ),
               ],
             ),

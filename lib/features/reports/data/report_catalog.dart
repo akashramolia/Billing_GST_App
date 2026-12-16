@@ -375,13 +375,6 @@ const kReports = <ReportDef>[
       ..._taxCols,
     ],
   ),
-  ReportDef(
-    key: 'cash-flow',
-    title: 'Cash flow statement',
-    section: kAccountsSection,
-    launch: false,
-    columns: [ReportColumn('particulars', 'Particulars'), ReportColumn('amount', 'Amount', ColType.money)],
-  ),
   // Registers
   ReportDef(
     key: 'voucher-register',

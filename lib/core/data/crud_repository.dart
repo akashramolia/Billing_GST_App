@@ -23,8 +23,16 @@ class CrudRepository<T> {
     return Paged.fromJson(body is Map ? body.cast<String, dynamic>() : {}, fromJson);
   }
 
-  Future<List<T>> all({Map<String, Object?> filters = const {}}) async =>
-      (await list(ListQuery(perPage: 500, filters: filters))).items;
+  /// Every row, paging through the server's 100-per-page limit.
+  Future<List<T>> all({Map<String, Object?> filters = const {}}) async {
+    final out = <T>[];
+    for (var page = 1; page <= 50; page++) {
+      final p = await list(ListQuery(page: page, perPage: 100, filters: filters));
+      out.addAll(p.items);
+      if (!p.hasMore) break;
+    }
+    return out;
+  }
 
   Future<T> get(int id) async => fromJson(await api.getData('$basePath/$id'));
 

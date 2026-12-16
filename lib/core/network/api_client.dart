@@ -38,7 +38,19 @@ final dioProvider = Provider<Dio>((ref) {
         }
         handler.next(options);
       },
-      onError: (error, handler) {
+      onError: (error, handler) async {
+        // Shared hosting returns an occasional 5xx under bursts: retry a GET once.
+        final opts = error.requestOptions;
+        final status = error.response?.statusCode ?? 0;
+        if (opts.method == 'GET' && status >= 500 && status <= 504 && opts.extra['retried'] != true) {
+          opts.extra['retried'] = true;
+          await Future<void>.delayed(const Duration(seconds: 1));
+          try {
+            return handler.resolve(await dio.fetch<dynamic>(opts));
+          } on DioException catch (e) {
+            return handler.next(e);
+          }
+        }
         if (error.response?.statusCode == 401 && error.requestOptions.extra['noAuth'] != true) {
           ref.read(unauthorizedSignalProvider.notifier).fire();
         }
