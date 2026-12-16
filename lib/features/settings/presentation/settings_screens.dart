@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/theme.dart';
+import '../../../app/theme_controller.dart';
 import '../../../core/auth/session.dart';
 import '../../../core/config/env.dart';
 import '../../../core/context/app_context.dart';
@@ -60,6 +62,13 @@ class SettingsScreen extends ConsumerWidget {
           tile(Icons.person, 'Profile & account', '/settings/profile', user?.email),
           tile(Icons.business_center, 'Manage companies', '/companies'),
           header('App'),
+          ListTile(
+            leading: const Icon(Icons.palette_outlined),
+            title: const Text('Theme'),
+            subtitle: Text(ref.watch(themeProvider).label),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => showThemePicker(context, ref),
+          ),
           ListTile(
             leading: const Icon(Icons.info_outline),
             title: const Text('About'),
@@ -610,6 +619,58 @@ class BackupScreen extends ConsumerWidget {
         const SizedBox(height: 8),
         const Text('Every report can also be exported to PDF or Excel from its screen.'),
       ],
+    ),
+  );
+}
+
+/// Theme picker sheet. The same theme names are offered on the web panel.
+Future<void> showThemePicker(BuildContext context, WidgetRef ref) => showModalBottomSheet<void>(
+  context: context,
+  showDragHandle: true,
+  builder: (ctx) => Consumer(
+    builder: (ctx, ref, _) {
+      final current = ref.watch(themeProvider);
+      return SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Padding(padding: EdgeInsets.only(bottom: 8), child: Text('Choose a theme')),
+            for (final t in AppThemeKey.values)
+              ListTile(
+                leading: _ThemeSwatch(t),
+                title: Text(t.label + (t == AppThemeKey.fallback ? ' (default)' : '')),
+                trailing: t == current ? Icon(Icons.check_circle, color: Theme.of(ctx).colorScheme.primary) : null,
+                onTap: () {
+                  ref.read(themeProvider.notifier).select(t);
+                  Navigator.pop(ctx);
+                },
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      );
+    },
+  ),
+);
+
+class _ThemeSwatch extends StatelessWidget {
+  const _ThemeSwatch(this.t);
+  final AppThemeKey t;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 36,
+    height: 36,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: t.brightness == Brightness.dark ? AristoColors.navy : Colors.white,
+      border: Border.all(color: t.primary, width: 3),
+    ),
+    alignment: Alignment.center,
+    child: Container(
+      width: 12,
+      height: 12,
+      decoration: BoxDecoration(shape: BoxShape.circle, color: t.accent),
     ),
   );
 }

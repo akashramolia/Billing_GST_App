@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/config/env.dart';
 import 'router.dart';
 import 'theme.dart';
+import 'theme_controller.dart';
 
 class AristoApp extends ConsumerWidget {
   const AristoApp({super.key});
@@ -15,8 +16,7 @@ class AristoApp extends ConsumerWidget {
     return MaterialApp.router(
       title: Env.appName,
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
+      theme: AppTheme.build(ref.watch(themeProvider)),
       routerConfig: router,
       locale: const Locale('en', 'IN'),
       supportedLocales: const [Locale('en', 'IN'), Locale('en')],
