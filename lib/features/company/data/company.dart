@@ -5,6 +5,7 @@ class Company {
     required this.id,
     required this.name,
     this.address,
+    this.city,
     this.stateId,
     this.stateName,
     this.stateCode,
@@ -20,6 +21,7 @@ class Company {
   final int id;
   final String name;
   final String? address;
+  final String? city;
   final int? stateId;
   final String? stateName;
   final String? stateCode;
@@ -37,6 +39,7 @@ class Company {
       id: j.intOf('id'),
       name: j.str('name'),
       address: j.strOrNull('address'),
+      city: j.strOrNull('city'),
       stateId: j.intOrNull('state_id') ?? state?.intOrNull('id'),
       stateName: state?.strOrNull('name') ?? j.strOrNull('state_name'),
       stateCode: (j.strOrNull('state_code') ?? state?.strOrNull('code'))?.padLeft(2, '0'),

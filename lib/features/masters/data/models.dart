@@ -112,6 +112,7 @@ class Ledger {
   const Ledger({
     required this.id,
     required this.name,
+    this.code,
     this.groupId,
     this.groupName,
     this.opening,
@@ -142,6 +143,7 @@ class Ledger {
 
   final int id;
   final String name;
+  final String? code;
   final int? groupId;
   final String? groupName;
   final DrCr? opening;
@@ -184,6 +186,7 @@ class Ledger {
     return Ledger(
       id: j.intOf('id'),
       name: j.str('name'),
+      code: j.strOrNull('code'),
       groupId: j.intOrNull('group_id') ?? group?.intOrNull('id'),
       groupName: group?.strOrNull('name') ?? j.strOrNull('group_name'),
       groupNature: group?.strOrNull('nature'),
@@ -232,6 +235,8 @@ class Product {
     required this.id,
     required this.name,
     this.code,
+    this.description,
+    this.barcode,
     this.categoryId,
     this.categoryName,
     this.isService = false,
@@ -254,6 +259,8 @@ class Product {
   final int id;
   final String name;
   final String? code;
+  final String? description;
+  final String? barcode;
   final int? categoryId;
   final String? categoryName;
   final bool isService;
@@ -282,6 +289,8 @@ class Product {
       id: j.intOf('id'),
       name: j.str('name'),
       code: j.strOrNull('code'),
+      description: j.strOrNull('description'),
+      barcode: j.strOrNull('barcode'),
       categoryId: j.intOrNull('category_id') ?? cat?.intOrNull('id'),
       categoryName: cat?.strOrNull('name') ?? j.strOrNull('category_name'),
       isService: j.str('type').toLowerCase() == 'service',

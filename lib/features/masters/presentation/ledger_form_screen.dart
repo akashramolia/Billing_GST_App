@@ -45,6 +45,7 @@ class _LedgerFormScreenState extends ConsumerState<LedgerFormScreen> {
   final _c = {
     for (final k in [
       'name',
+      'code',
       'address',
       'city',
       'gstin',
@@ -102,6 +103,7 @@ class _LedgerFormScreenState extends ConsumerState<LedgerFormScreen> {
       _c['name']!.text = l.name;
       _c['address']!.text = l.address ?? '';
       _c['city']!.text = l.city ?? '';
+      _c['code']!.text = l.code ?? '';
       _c['gstin']!.text = l.gstin ?? '';
       _c['pan']!.text = l.pan ?? '';
       _c['mobile']!.text = l.mobile ?? '';
@@ -176,7 +178,8 @@ class _LedgerFormScreenState extends ConsumerState<LedgerFormScreen> {
       'pincode': t('pincode'),
       'credit_limit': t('credit_limit').isEmpty ? null : toApi(dec(t('credit_limit'))),
       'credit_days': int.tryParse(t('credit_days')),
-      if (_isParty) 'city': t('city'),
+      'city': t('city'),
+      'code': t('code'),
       if (!_isParty) ...{
         'gst_applicable': _gstApplicable,
         'maintain_bill_by_bill': _billByBill,
@@ -186,6 +189,7 @@ class _LedgerFormScreenState extends ConsumerState<LedgerFormScreen> {
         'ifsc': t('ifsc').toUpperCase(),
       },
     };
+    body.removeWhere((_, v) => v == null);
     try {
       final repo = ledgerRepoFor(ref, widget.mode);
       final saved = _isEdit ? await repo.update(widget.id!, body) : await repo.create(body);
@@ -226,6 +230,7 @@ class _LedgerFormScreenState extends ConsumerState<LedgerFormScreen> {
                     capitalizeWords: true,
                     serverError: _errors['name'],
                   ),
+                  AppTextField(controller: _c['code']!, label: 'Code (optional)', serverError: _errors['code']),
                   if (!_isParty)
                     PickerField<AccountGroup>(
                       label: 'Under group',
@@ -300,7 +305,7 @@ class _LedgerFormScreenState extends ConsumerState<LedgerFormScreen> {
   List<Widget> _partyFields() => [
     const SectionHeader('Contact & GST'),
     AppTextField(controller: _c['address']!, label: 'Address', maxLines: 2, serverError: _errors['address']),
-    if (_isParty) AppTextField(controller: _c['city']!, label: 'City', capitalizeWords: true),
+    AppTextField(controller: _c['city']!, label: 'City', capitalizeWords: true, serverError: _errors['city']),
     PickerField<IndianState>(
       label: 'State',
       required: _isParty,
