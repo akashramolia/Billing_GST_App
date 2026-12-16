@@ -13,7 +13,7 @@ Work is tracked **by task and order, not by dates** (Akash, 15 Dec). Order of ph
 | Docs (DOC) | 3 | 2 | 67 % |
 | Infra (INF) | 8 | 4 | 50 % (INF-05 90 %; INF-02/07/08 release phase) |
 | P0 feature tasks (CORE…REL) | 79 | 6 | ~75 % (code done for all screens; API integration, E2E, release left) |
-| P1 / P2 feature tasks | 15 | 0 | 0 % |
+| P1 / P2 feature tasks | 16 | 0 | 0 % |
 
 Update this table whenever task statuses change.
 
@@ -144,6 +144,7 @@ Update this table whenever task statuses change.
 | APP-SAL-07 | Duplicate | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
 | APP-SAL-08 | Invoice design (Classic/Modern/Compact) + copy type selection per print | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
 | APP-SAL-09 | Block (or warn if company allows negative stock) when qty > available | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7); Setting default off = block |
+| APP-SAL-10 | Export sales to Tally (XML): period + voucher type, download, save or share | P1 | 🟨 | 90 % | Asked by Akash 16 Dec ("same in app" as web); API live (web PR #16). Code + tests done; verify on a phone. `09_sales_invoice.md` |
 | APP-PUR-01 | Purchase list | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7); `10_purchase.md` |
 | APP-PUR-02 | Purchase form + preview | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7); Reuses SAL line editor |
 | APP-PUR-03 | Save/edit/detail | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
@@ -207,6 +208,7 @@ Offline SQLite sync · thermal/Bluetooth printer · barcode · e-Invoice / e-Way
 multi-user roles · paid plans · contra voucher · stock journal.
 
 ## Notes log
+- 2026-12-16: APP-SAL-10 Tally sales XML export added to the sales invoices list (Akash asked for the web feature in the app). Uses `GET /exports/tally-sales`; save uses `file_picker`'s save dialog (already a dependency), share uses `share_plus`.
 - 2026-12-15: Phase 7 started. `test/live/live_api_test.dart` runs the app's data layer against the live API
   (login, company, settings, numbering, masters, purchase/sales with calculate + idempotent replay, negative
   stock block, receipt against bill, payment, journal, credit note, duplicate, share link, 3 PDF designs,

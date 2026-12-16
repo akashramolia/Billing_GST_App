@@ -9,6 +9,7 @@ import '../../../core/widgets/paged_list.dart';
 import '../../company/presentation/company_screens.dart';
 import '../data/voucher.dart';
 import '../data/voucher_repository.dart';
+import 'tally_export_dialog.dart';
 
 /// List of vouchers of one type with date/status filters (APP-SAL-01 etc.).
 class VoucherListScreen extends ConsumerStatefulWidget {
@@ -28,7 +29,28 @@ class _VoucherListScreenState extends ConsumerState<VoucherListScreen> {
   Widget build(BuildContext context) {
     final repo = ref.read(voucherRepositoryProvider);
     return Scaffold(
-      appBar: CompanyAppBar(title: widget.type.plural),
+      appBar: CompanyAppBar(
+        title: widget.type.plural,
+        actions: [
+          if (widget.type == VoucherType.sales)
+            PopupMenuButton<String>(
+              tooltip: 'More',
+              onSelected: (v) {
+                if (v == 'tally') exportSalesToTally(context, ref, from: _from, to: _to);
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(
+                  value: 'tally',
+                  child: ListTile(
+                    leading: Icon(Icons.download),
+                    title: Text('Export to Tally (XML)'),
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                ),
+              ],
+            ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () async {
           await context.push('/vouchers/${widget.type.key}/new');

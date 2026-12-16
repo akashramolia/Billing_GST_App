@@ -80,6 +80,7 @@ Status codes used by the app: 200, 201, 204, 401 (logout), 403 (plan limit / for
 | Share link | `POST /{voucher-resource}/{id}/share-link` → temporary public PDF URL (for WhatsApp text share) |
 | Settings | `GET/PUT /settings` (numbering series, invoice format, round-off, GST config, terms) |
 | Import | `POST /imports` (Tally XML / Excel), `GET /imports/{id}` status |
+| Tally export | `GET /exports/tally-sales?from=YYYY-MM-DD&to=YYYY-MM-DD&voucher_type=Sales` → XML file (UTF-16LE), posted sales invoices for Tally import; `422` when none in range, `to` < `from` or range > 400 days (web T-105, web PR #16) |
 | Audit | `GET /audit-logs?entity=&id=` (voucher history) |
 
 ## 3a. Voucher semantics agreed with web repo

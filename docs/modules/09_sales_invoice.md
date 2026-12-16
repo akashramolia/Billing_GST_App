@@ -1,6 +1,6 @@
 # 09 — Sales Invoice (Sales Voucher)
 
-**Phase:** Launch · **Tasks:** APP-SAL-01…09 · **API:** `/companies/{c}/sales-invoices`
+**Phase:** Launch · **Tasks:** APP-SAL-01…10 · **API:** `/companies/{c}/sales-invoices`
 
 Sales billing and the Sales Voucher are **one document**: saving an invoice posts the sales
 voucher automatically (server). There is no separate disconnected entry.
@@ -34,6 +34,20 @@ Live preview via `GstPreviewCalculator` per `docs/GST_AND_ACCOUNTING_RULES.md`; 
   - Cancel → confirm dialog explaining effect → `POST /{id}/cancel`.
   - Share → download PDF and open share sheet (WhatsApp preferred); fallback
     `POST /{id}/share-link` to send a link in a text message.
+
+## Export to Tally (XML) (APP-SAL-10)
+Sales invoices list → ⋮ menu → **Export to Tally (XML)**, same as the web panel's button.
+- Asks for **From**, **To** (default: the active financial year) and **Tally voucher type**
+  (default `Sales`; the sales voucher type name in the user's Tally company, e.g. `Sales Online`).
+  The list's From/To filters, when set, prefill the dates.
+- The app checks To ≥ From and at most 400 days; the server checks again and answers `422` with a
+  message (e.g. no posted sales invoices in the period), shown as a snackbar.
+- Downloads `GET /companies/{c}/exports/tally-sales?from&to&voucher_type` to a temp file named
+  `Tally-Sales-{Company}-{from}-to-{to}.xml`, then offers **Save to phone** (system "save as") or
+  **Share** (email, WhatsApp, Drive…).
+- The file holds posted (not cancelled) sales invoices plus the ledgers, stock items and units they
+  use; the user imports it in Tally via Gateway of Tally → Import → Transactions. The server builds
+  it (web task T-105); the app does no XML work.
 
 ## Rules
 - Number unique per company per FY (server). App never builds the final number.
