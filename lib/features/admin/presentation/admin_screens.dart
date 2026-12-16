@@ -471,7 +471,7 @@ class _AddSubscriberScreenState extends ConsumerState<AddSubscriberScreen> {
         'name': _name.text.trim(),
         'business_name': _business.text.trim(),
         'email': _email.text.trim(),
-        'mobile': _mobile.text.trim(),
+        if (_mobile.text.trim().isNotEmpty) 'mobile': _mobile.text.trim(),
         if (_password.text.isNotEmpty) 'password': _password.text,
         'plan_id': ?_planId,
       });
@@ -528,10 +528,9 @@ class _AddSubscriberScreenState extends ConsumerState<AddSubscriberScreen> {
             AppTextField(
               controller: _mobile,
               label: 'Mobile',
-              required: true,
               keyboardType: TextInputType.phone,
               serverError: _errors['mobile'],
-              validator: (v) => Validators.required(v, 'Mobile') ?? Validators.mobile(v),
+              validator: (v) => (v == null || v.trim().isEmpty) ? null : Validators.mobile(v),
             ),
             AppTextField(
               controller: _password,
@@ -591,10 +590,12 @@ class PlansScreen extends ConsumerWidget {
                   for (final p in list)
                     ListTile(
                       leading: const Icon(Icons.workspace_premium_outlined),
-                      title: Text(p.name + (p.isDefault ? '  (default)' : '')),
+                      title: Text(p.name + (p.isDefault ? '  (default)' : '') + (p.isActive ? '' : '  (inactive)')),
                       subtitle: Text(
                         [
-                          (p.price == null || p.price == '0' || p.price == '0.00') ? 'Free' : '₹ ${p.price}',
+                          (p.price == null || num.tryParse(p.price!) == 0)
+                              ? 'Free'
+                              : '₹ ${p.price}${p.interval == 'none' ? '' : ' / ${p.interval}'}',
                           if (p.accountsCount != null) '${p.accountsCount} subscribers',
                           if (p.limits.isEmpty) 'no limits',
                           for (final e in p.limits.entries) '${e.key.replaceAll('_', ' ')}: ${e.value}',
@@ -610,39 +611,59 @@ class PlansScreen extends ConsumerWidget {
   }
 
   Future<void> _edit(BuildContext context, WidgetRef ref, Plan? plan) async {
+    final code = TextEditingController(text: plan?.code ?? '');
     final name = TextEditingController(text: plan?.name ?? '');
     final price = TextEditingController(text: plan?.price ?? '0');
-    var isDefault = plan?.isDefault ?? false;
+    var interval = plan?.interval ?? 'month';
+    var isActive = plan?.isActive ?? true;
     final saved = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => AlertDialog(
           title: Text(plan == null ? 'New plan' : 'Edit plan'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: name,
-                decoration: const InputDecoration(labelText: 'Name *'),
-              ),
-              TextField(
-                controller: price,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: const InputDecoration(labelText: 'Price (₹ per month)', prefixText: '₹ '),
-              ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Default for new subscribers'),
-                value: isDefault,
-                onChanged: (v) => setState(() => isDefault = v),
-              ),
-            ],
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (plan == null)
+                  TextField(
+                    controller: code,
+                    decoration: const InputDecoration(labelText: 'Code *', hintText: 'e.g. pro'),
+                  ),
+                TextField(
+                  controller: name,
+                  decoration: const InputDecoration(labelText: 'Name *'),
+                ),
+                TextField(
+                  controller: price,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(labelText: 'Price', prefixText: '₹ '),
+                ),
+                DropdownButtonFormField<String>(
+                  initialValue: interval,
+                  decoration: const InputDecoration(labelText: 'Billing interval'),
+                  items: const [
+                    DropdownMenuItem(value: 'month', child: Text('Per month')),
+                    DropdownMenuItem(value: 'year', child: Text('Per year')),
+                    DropdownMenuItem(value: 'none', child: Text('One time / free')),
+                  ],
+                  onChanged: (v) => setState(() => interval = v ?? 'month'),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Active'),
+                  value: isActive,
+                  onChanged: (v) => setState(() => isActive = v),
+                ),
+              ],
+            ),
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
             FilledButton(
               onPressed: () {
                 if (name.text.trim().isEmpty || Validators.amount(price.text, isRequired: true) != null) return;
+                if (plan == null && code.text.trim().isEmpty) return;
                 Navigator.pop(ctx, true);
               },
               child: const Text('Save'),
@@ -651,7 +672,14 @@ class PlansScreen extends ConsumerWidget {
         ),
       ),
     );
-    final body = {'name': name.text.trim(), 'price': price.text.trim(), 'is_default': isDefault};
+    final body = {
+      if (plan == null) 'code': code.text.trim(),
+      'name': name.text.trim(),
+      'price': price.text.trim(),
+      'interval': interval,
+      'is_active': isActive,
+    };
+    code.dispose();
     name.dispose();
     price.dispose();
     if (saved != true || !context.mounted) return;

@@ -215,7 +215,7 @@ Coded 16 Dec (90 %): admin area (`lib/features/admin`), impersonation in `Sessio
 | APP-ADM-03 | Subscribers list (search, status filter, deletion requested) + detail (users, companies, vouchers) | P0 | 🟨 | 90 % | `GET /admin/accounts[/{id}]` |
 | APP-ADM-04 | Add subscriber (owner name, business, email, mobile, password optional → set-password email, plan) | P0 | 🟨 | 90 % | `POST /admin/accounts` |
 | APP-ADM-05 | Suspend / reactivate subscriber | P0 | 🟨 | 90 % | |
-| APP-ADM-06 | Plans page | P1 | 🟨 | 90 % | `GET/POST/PUT /admin/plans` (name, price, default) |
+| APP-ADM-06 | Plans page | P1 | 🟨 | 90 % | `GET/POST/PUT /admin/plans` (code, name, price, interval, active) |
 | APP-ADM-07 | Impersonate subscriber (admin token kept safely, banner while impersonating, exit back to admin) | P0 | 🟨 | 90 % | `POST /admin/accounts/{id}/impersonate`, `POST /auth/impersonation/end` |
 | APP-ADM-08 | Switch subscriber from the header while impersonating | P0 | 🟨 | 90 % | |
 

@@ -31,6 +31,9 @@ class Plan {
   int get id => raw.intOf('id');
   String get name => raw.str('name');
   String? get price => raw.strOrNull('price');
+  String? get code => raw.strOrNull('code');
+  String get interval => raw.str('interval', 'month');
+  bool get isActive => raw.containsKey('is_active') ? raw.boolOf('is_active') : true;
   bool get isDefault => raw.boolOf('is_default');
   int? get accountsCount => raw.intOrNull('accounts_count');
   Map<String, dynamic> get limits => raw.mapOrNull('limits') ?? const {};
