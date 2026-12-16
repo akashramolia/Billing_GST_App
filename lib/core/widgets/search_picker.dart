@@ -192,7 +192,17 @@ class PickerField<T> extends FormField<T> {
                    errorText: serverError ?? state.errorText,
                    helperText: helper,
                    enabled: enabled,
-                   suffixIcon: const Icon(Icons.arrow_drop_down),
+                   // Optional fields get a clear button once something is picked.
+                   suffixIcon: !required && enabled && current != null
+                       ? IconButton(
+                           tooltip: 'Clear',
+                           icon: const Icon(Icons.clear),
+                           onPressed: () {
+                             state.didChange(null);
+                             onChanged(null);
+                           },
+                         )
+                       : const Icon(Icons.arrow_drop_down),
                  ),
                  child: Text(current == null ? '' : display(current), overflow: TextOverflow.ellipsis),
                ),

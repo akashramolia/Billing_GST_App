@@ -80,6 +80,13 @@ class SettingsScreen extends ConsumerWidget {
                   'GST billing and accounting for Indian businesses.\nSupport: info.aristo.org@gmail.com',
             ),
           ),
+          const Divider(),
+          ListTile(
+            leading: Icon(Icons.logout, color: Theme.of(context).colorScheme.error),
+            title: Text('Log out', style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            subtitle: user?.email == null ? null : Text(user!.email),
+            onTap: () => confirmLogout(context, ref),
+          ),
           const SizedBox(height: 24),
         ],
       ),
@@ -359,6 +366,8 @@ class _InvoiceSettingsScreenState extends ConsumerState<InvoiceSettingsScreen> {
   final _terms = TextEditingController();
   final _whatsapp = TextEditingController();
   final _upi = TextEditingController();
+  final _bank = TextEditingController();
+  final _signatory = TextEditingController();
   String? _template;
   bool _showDiscount = true;
   bool _showHsn = true;
@@ -369,6 +378,8 @@ class _InvoiceSettingsScreenState extends ConsumerState<InvoiceSettingsScreen> {
     _terms.dispose();
     _whatsapp.dispose();
     _upi.dispose();
+    _bank.dispose();
+    _signatory.dispose();
     super.dispose();
   }
 
@@ -380,6 +391,8 @@ class _InvoiceSettingsScreenState extends ConsumerState<InvoiceSettingsScreen> {
         'invoice_terms': _terms.text,
         'whatsapp_message': _whatsapp.text,
         'upi_id': _upi.text.trim(),
+        'bank_details': _bank.text.trim(),
+        'signatory': _signatory.text.trim(),
         'show_discount_column': _showDiscount,
         'show_hsn': _showHsn,
       }),
@@ -403,6 +416,8 @@ class _InvoiceSettingsScreenState extends ConsumerState<InvoiceSettingsScreen> {
             _terms.text = s.terms ?? '';
             _whatsapp.text = s.whatsappTemplate ?? '';
             _upi.text = s.raw.str('upi_id');
+            _bank.text = s.raw.str('bank_details');
+            _signatory.text = s.raw.str('signatory');
             _showDiscount = s.showDiscount;
             _showHsn = s.showHsn;
           }
@@ -440,6 +455,8 @@ class _InvoiceSettingsScreenState extends ConsumerState<InvoiceSettingsScreen> {
                 onChanged: (v) => setState(() => _showHsn = v),
               ),
               AppTextField(controller: _upi, label: 'UPI ID (printed as QR on invoice)'),
+              AppTextField(controller: _bank, label: 'Bank details (printed on invoice)', maxLines: 3),
+              AppTextField(controller: _signatory, label: 'Authorised signatory', capitalizeWords: true),
               AppTextField(controller: _terms, label: 'Terms & conditions', maxLines: 4),
               AppTextField(
                 controller: _whatsapp,

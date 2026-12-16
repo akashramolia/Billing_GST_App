@@ -233,6 +233,8 @@ class Voucher {
     this.partyGstin,
     this.partyStateCode,
     this.partyMobile,
+    this.billingName,
+    this.billingMobile,
     this.placeOfSupplyStateId,
     this.placeOfSupplyName,
     this.reverseCharge = false,
@@ -280,6 +282,10 @@ class Voucher {
   String? partyGstin;
   String? partyStateCode;
   String? partyMobile;
+
+  /// Walk-in (cash) sale without a client ledger.
+  String? billingName;
+  String? billingMobile;
   int? placeOfSupplyStateId;
   String? placeOfSupplyName;
   bool reverseCharge;
@@ -352,6 +358,8 @@ class Voucher {
       partyGstin: party?.strOrNull('gstin') ?? j.strOrNull('party_gstin'),
       partyStateCode: (party?.strOrNull('state_code') ?? party?.mapOrNull('state')?.strOrNull('code'))?.padLeft(2, '0'),
       partyMobile: party?.strOrNull('mobile'),
+      billingName: j.strOrNull('billing_name'),
+      billingMobile: j.strOrNull('billing_mobile'),
       placeOfSupplyStateId: j.intOrNull('place_of_supply_state_id') ?? pos?.intOrNull('id'),
       placeOfSupplyName: pos?.strOrNull('name'),
       reverseCharge: j.boolOf('reverse_charge'),
@@ -427,6 +435,10 @@ class Voucher {
             'place_of_supply_state_id': placeOfSupplyStateId,
           'reverse_charge': reverseCharge,
           if (type == VoucherType.sales) ...{'credit_days': creditDays, 'template': template},
+          if (type == VoucherType.sales && partyLedgerId == null) ...{
+            'billing_name': billingName,
+            'billing_mobile': billingMobile,
+          },
           if (type == VoucherType.purchase) ...{'reference_no': billNo, 'reference_date': d(billDate)},
           if (type == VoucherType.creditNote || type == VoucherType.debitNote) ...{
             'original_voucher_id': originalVoucherId,

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../company/presentation/company_screens.dart';
 import '../../../core/auth/session.dart';
 import '../../../core/validators/validators.dart';
 import '../../../core/widgets/fields.dart';
@@ -152,16 +153,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ListTile(
               leading: const Icon(Icons.logout),
               title: const Text('Log out'),
-              onTap: () async {
-                if (await confirmDialog(
-                  context,
-                  title: 'Log out?',
-                  message: 'You will need to log in again.',
-                  confirmLabel: 'Log out',
-                )) {
-                  await ref.read(sessionProvider.notifier).logout();
-                }
-              },
+              onTap: () => confirmLogout(context, ref),
             ),
             const Divider(),
             ListTile(
