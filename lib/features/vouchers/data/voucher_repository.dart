@@ -84,6 +84,27 @@ class VoucherRepository {
     '${v.type.label}_${v.number ?? v.id}_${v.partyName ?? ''}.pdf',
     query: {'format': format, 'copy': copy},
   );
+
+  /// Posted sales invoices from [from] to [to] as an XML file to import into Tally
+  /// (`GET /exports/tally-sales`, web task T-105). [voucherType] is the sales voucher type name
+  /// in the user's Tally company; empty means the server default, `Sales`.
+  Future<File> tallySalesXml({required DateTime from, required DateTime to, String? voucherType}) => _files.download(
+    _scope.path('/exports/tally-sales'),
+    tallySalesFileName(_scope.company.name, from, to),
+    query: tallySalesQuery(from: from, to: to, voucherType: voucherType),
+  );
+}
+
+/// Query for `GET /exports/tally-sales`.
+Map<String, dynamic> tallySalesQuery({required DateTime from, required DateTime to, String? voucherType}) {
+  final type = voucherType?.trim() ?? '';
+  return {'from': apiDate(from), 'to': apiDate(to), if (type.isNotEmpty) 'voucher_type': type};
+}
+
+/// Same name the server sends: `Tally-Sales-{Company}-{from}-to-{to}.xml`.
+String tallySalesFileName(String company, DateTime from, DateTime to) {
+  final name = company.replaceAll(RegExp(r'[^A-Za-z0-9]+'), '-').replaceAll(RegExp(r'^-+|-+$'), '');
+  return 'Tally-Sales-${name.isEmpty ? 'Company' : name}-${apiDate(from)}-to-${apiDate(to)}.xml';
 }
 
 final voucherRepositoryProvider = Provider(

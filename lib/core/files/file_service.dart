@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:printing/printing.dart';
@@ -40,6 +41,17 @@ class FileService {
   /// Opens the system share sheet (WhatsApp, email, Drive...).
   Future<void> share(File file, {String? text, String? subject}) async {
     await SharePlus.instance.share(ShareParams(files: [XFile(file.path)], text: text, subject: subject));
+  }
+
+  /// Opens the system "save as" screen so the user picks where [file] goes (Downloads, Drive...).
+  /// Returns false when they cancel.
+  Future<bool> saveToDevice(File file, {String mimeType = 'application/octet-stream'}) async {
+    final uri = await FilePicker.saveFile(
+      fileName: file.uri.pathSegments.last,
+      bytes: await file.readAsBytes(),
+      mimeType: mimeType,
+    );
+    return uri != null;
   }
 
   Future<void> shareText(String text) async {

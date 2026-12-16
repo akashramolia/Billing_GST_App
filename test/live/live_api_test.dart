@@ -414,6 +414,15 @@ void main() {
       );
       expect(String.fromCharCodes(res.data!.take(4)), '%PDF', reason: format);
     }
+    final xml = await step(
+      'tally xml',
+      () => dio.get<List<int>>(
+        scope.path('/exports/tally-sales'),
+        queryParameters: tallySalesQuery(from: DateTime(2026, 4, 1), to: DateTime(2027, 3, 31)),
+        options: Options(responseType: ResponseType.bytes),
+      ),
+    );
+    expect(xml.data!.take(2), [0xFF, 0xFE], reason: 'Tally XML is UTF-16LE with a byte order mark');
     expect(await vouchers.history(sale!.id!), isNotEmpty);
     final extra = await vouchers.create(
       Voucher(
