@@ -129,6 +129,7 @@ AppFailure mapError(Object error) {
       fieldErrors: fieldErrors,
       code: code,
     ),
+    426 => ServerFailure(text ?? 'Please update the app to continue.'),
     429 => const RateLimitFailure(),
     _ => ServerFailure(
       status >= 500 ? 'Something went wrong on the server. Please retry.' : (text ?? 'Request failed ($status).'),

@@ -220,6 +220,16 @@ Coded 16 Dec (90 %): admin area (`lib/features/admin`), impersonation in `Sessio
 | APP-ADM-07 | Impersonate subscriber (admin token kept safely, banner while impersonating, exit back to admin) | P0 | 🟨 | 90 % | `POST /admin/accounts/{id}/impersonate`, `POST /auth/impersonation/end` |
 | APP-ADM-08 | Switch subscriber from the header while impersonating | P0 | 🟨 | 90 % | |
 
+## UPD — Force app update (Akash, 16 Dec)
+
+Admin marks an app version "update required"; that version then shows only the Update page. API agreed with the web thread.
+
+| ID | Task | Pri | Status | Progress | Notes |
+|---|---|---|---|---|---|
+| APP-UPD-01 | Version check at startup and on resume; `X-App-Platform` / `X-App-Version` on every request; any 426 `UPDATE_REQUIRED` blocks | P0 | 🟨 | 90 % | `GET /app/version-check` (public) |
+| APP-UPD-02 | Blocking "Update app" page (store link, message, check again) | P0 | 🟨 | 90 % | Play Store link by default |
+| APP-UPD-03 | Admin: App versions page (add, mark/unmark update required, edit, delete) | P0 | 🟨 | 90 % | `/admin/app-versions` |
+
 ## Post-launch / later (P2) — see `docs/modules/19_future_roadmap.md`
 Offline SQLite sync · thermal/Bluetooth printer · barcode · e-Invoice / e-Way Bill · GSTR-1 ·
 multi-user roles · paid plans · contra voucher · stock journal.

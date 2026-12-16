@@ -39,6 +39,20 @@ class Plan {
   Map<String, dynamic> get limits => raw.mapOrNull('limits') ?? const {};
 }
 
+/// A released app version; admin can mark it "update required" (APP-UPD-03).
+class AppVersionRow {
+  const AppVersionRow(this.raw);
+  final Map<String, dynamic> raw;
+  int get id => raw.intOf('id');
+  String get platform => raw.str('platform', 'android');
+  String get version => raw.str('version');
+  bool get updateRequired => raw.boolOf('update_required');
+  bool get isLatest => raw.boolOf('is_latest');
+  String? get storeUrl => raw.strOrNull('store_url');
+  String? get message => raw.strOrNull('message');
+  DateTime? get createdAt => raw.dateOrNull('created_at');
+}
+
 /// `/admin/*` endpoints (platform admin only; 403 for others).
 class AdminRepository {
   AdminRepository(this._api);
@@ -73,6 +87,15 @@ class AdminRepository {
 
   Future<List<Plan>> plans() async => (await _api.getList('/admin/plans')).map(Plan.new).toList();
 
+  Future<List<AppVersionRow>> appVersions() async =>
+      (await _api.getList('/admin/app-versions')).map(AppVersionRow.new).toList();
+
+  Future<void> saveAppVersion(int? id, Map<String, dynamic> body) async => id == null
+      ? await _api.postData('/admin/app-versions', data: body)
+      : await _api.putData('/admin/app-versions/$id', data: body);
+
+  Future<void> deleteAppVersion(int id) => _api.delete('/admin/app-versions/$id');
+
   Future<Plan> savePlan(int? id, Map<String, dynamic> body) async => Plan(
     id == null ? await _api.postData('/admin/plans', data: body) : await _api.putData('/admin/plans/$id', data: body),
   );
@@ -88,4 +111,8 @@ final adminPlansProvider = FutureProvider.autoDispose<List<Plan>>((ref) => ref.w
 
 final subscriberProvider = FutureProvider.autoDispose.family<Subscriber, int>(
   (ref, id) => ref.watch(adminRepositoryProvider).account(id),
+);
+
+final appVersionsProvider = FutureProvider.autoDispose<List<AppVersionRow>>(
+  (ref) => ref.watch(adminRepositoryProvider).appVersions(),
 );

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/auth/session.dart';
 import '../../../core/auth/token_store.dart';
+import '../../../core/update/update_gate.dart';
 import '../../../core/validators/validators.dart';
 import '../../../core/widgets/fields.dart';
 import '../../../core/widgets/paged_list.dart';
@@ -18,7 +19,13 @@ final adminRoutes = <RouteBase>[
     builder: (_, _, shell) => AdminShell(shell: shell),
     branches: [
       StatefulShellBranch(
-        routes: [GoRoute(path: '/admin', builder: (_, _) => const AdminDashboardScreen())],
+        routes: [
+          GoRoute(
+            path: '/admin',
+            builder: (_, _) => const AdminDashboardScreen(),
+            routes: [GoRoute(path: 'app-versions', builder: (_, _) => const AppVersionsScreen())],
+          ),
+        ],
       ),
       StatefulShellBranch(
         routes: [
@@ -141,6 +148,13 @@ class AdminDashboardScreen extends ConsumerWidget {
                 subtitle: const Text('View, add, suspend or log in as a subscriber'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => context.go('/admin/subscribers'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.system_update_outlined),
+                title: const Text('App versions'),
+                subtitle: const Text('Mark a version "update required" to force users to update'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.go('/admin/app-versions'),
               ),
               ListTile(
                 leading: const Icon(Icons.mark_email_unread_outlined),
@@ -692,6 +706,190 @@ class PlansScreen extends ConsumerWidget {
   }
 }
 
+// ---------------------------------------------------------------- APP-UPD-03
+
+class AppVersionsScreen extends ConsumerWidget {
+  const AppVersionsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final rows = ref.watch(appVersionsProvider);
+    return Scaffold(
+      appBar: _adminAppBar(context, 'App versions'),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _edit(context, ref, null),
+        icon: const Icon(Icons.add),
+        label: const Text('Add version'),
+      ),
+      body: AsyncView<List<AppVersionRow>>(
+        value: rows,
+        onRetry: () => ref.invalidate(appVersionsProvider),
+        builder: (list) => ListView(
+          padding: const EdgeInsets.only(bottom: 96),
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                'Users on a version marked "Update required" see only the Update page until they install a newer '
+                'version. Versions not listed here are never blocked. This app is version '
+                '${AppVersion.name.isEmpty ? '?' : AppVersion.name} (${AppVersion.platform}).',
+              ),
+            ),
+            if (list.isEmpty) const EmptyView(message: 'No versions added yet', icon: Icons.system_update_outlined),
+            for (final v in list)
+              ListTile(
+                leading: Icon(v.platform == 'ios' ? Icons.phone_iphone : Icons.android),
+                title: Text('${v.platform == 'ios' ? 'iOS' : 'Android'} ${v.version}${v.isLatest ? '  (latest)' : ''}'),
+                subtitle: Text(
+                  [
+                    if (v.message != null) v.message!,
+                    if (v.createdAt != null) 'added ${displayDate(v.createdAt)}',
+                  ].join(' · '),
+                ),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (v.updateRequired)
+                      Text(
+                        'Update required',
+                        style: TextStyle(color: Theme.of(context).colorScheme.error, fontWeight: FontWeight.w600),
+                      ),
+                    PopupMenuButton<String>(
+                      onSelected: (a) async {
+                        if (a == 'edit') return _edit(context, ref, v);
+                        if (a == 'toggle') {
+                          await runWithProgress(
+                            context,
+                            () => ref.read(adminRepositoryProvider).saveAppVersion(v.id, {
+                              ...v.raw,
+                              'update_required': !v.updateRequired,
+                            }),
+                            success: v.updateRequired ? 'Unblocked' : 'Marked update required',
+                          );
+                          ref.invalidate(appVersionsProvider);
+                        }
+                        if (a == 'delete' && context.mounted) {
+                          if (!await confirmDialog(
+                            context,
+                            title: 'Delete ${v.version}?',
+                            message: 'Users on this version will no longer be blocked.',
+                            confirmLabel: 'Delete',
+                            destructive: true,
+                          )) {
+                            return;
+                          }
+                          if (!context.mounted) return;
+                          await runWithProgress(
+                            context,
+                            () => ref.read(adminRepositoryProvider).deleteAppVersion(v.id),
+                            success: 'Deleted',
+                          );
+                          ref.invalidate(appVersionsProvider);
+                        }
+                      },
+                      itemBuilder: (_) => [
+                        PopupMenuItem(
+                          value: 'toggle',
+                          child: Text(v.updateRequired ? 'Allow this version' : 'Mark update required'),
+                        ),
+                        const PopupMenuItem(value: 'edit', child: Text('Edit')),
+                        const PopupMenuItem(value: 'delete', child: Text('Delete')),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _edit(BuildContext context, WidgetRef ref, AppVersionRow? row) async {
+    final version = TextEditingController(text: row?.version ?? '');
+    final storeUrl = TextEditingController(text: row?.storeUrl ?? '');
+    final message = TextEditingController(text: row?.message ?? '');
+    var platform = row?.platform ?? 'android';
+    var required = row?.updateRequired ?? true;
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => AlertDialog(
+          title: Text(row == null ? 'Add version' : 'Edit version'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButtonFormField<String>(
+                  initialValue: platform,
+                  decoration: const InputDecoration(labelText: 'Platform'),
+                  items: const [
+                    DropdownMenuItem(value: 'android', child: Text('Android')),
+                    DropdownMenuItem(value: 'ios', child: Text('iOS')),
+                  ],
+                  onChanged: (v) => setState(() => platform = v ?? 'android'),
+                ),
+                TextField(
+                  controller: version,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(labelText: 'Version *', hintText: 'e.g. 0.1.0'),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Update required'),
+                  subtitle: const Text('Block this version until the user updates'),
+                  value: required,
+                  onChanged: (v) => setState(() => required = v),
+                ),
+                TextField(
+                  controller: message,
+                  maxLines: 2,
+                  decoration: const InputDecoration(labelText: 'Message for users (optional)'),
+                ),
+                TextField(
+                  controller: storeUrl,
+                  keyboardType: TextInputType.url,
+                  decoration: const InputDecoration(
+                    labelText: 'Store link (optional)',
+                    hintText: 'Play Store page by default',
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            FilledButton(
+              onPressed: () {
+                if (!RegExp(r'^\d+(\.\d+){0,3}$').hasMatch(version.text.trim())) return;
+                Navigator.pop(ctx, true);
+              },
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+    final body = {
+      'platform': platform,
+      'version': version.text.trim(),
+      'update_required': required,
+      'store_url': storeUrl.text.trim().isEmpty ? null : storeUrl.text.trim(),
+      'message': message.text.trim().isEmpty ? null : message.text.trim(),
+    };
+    version.dispose();
+    storeUrl.dispose();
+    message.dispose();
+    if (saved != true || !context.mounted) return;
+    await runWithProgress(
+      context,
+      () => ref.read(adminRepositoryProvider).saveAppVersion(row?.id, body),
+      success: 'Saved',
+    );
+    ref.invalidate(appVersionsProvider);
+  }
+}
+
 // ---------------------------------------------------------------- Account
 
 class AdminAccountScreen extends ConsumerWidget {
@@ -710,6 +908,11 @@ class AdminAccountScreen extends ConsumerWidget {
             subtitle: Text(user?.email ?? ''),
           ),
           const Divider(),
+          ListTile(
+            leading: const Icon(Icons.system_update_outlined),
+            title: const Text('App versions'),
+            onTap: () => context.go('/admin/app-versions'),
+          ),
           ListTile(
             leading: const Icon(Icons.palette_outlined),
             title: const Text('Theme'),

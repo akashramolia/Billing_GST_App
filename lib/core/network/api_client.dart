@@ -8,6 +8,7 @@ import '../auth/token_store.dart';
 import '../config/env.dart';
 import 'app_failure.dart';
 import 'json.dart';
+import '../update/update_gate.dart';
 
 /// Fires when the server answers 401, so the session can be cleared.
 class UnauthorizedSignal extends Notifier<int> {
@@ -32,6 +33,7 @@ final dioProvider = Provider<Dio>((ref) {
   dio.interceptors.add(
     InterceptorsWrapper(
       onRequest: (options, handler) {
+        options.headers.addAll(AppVersion.headers);
         // `bearer` lets a platform admin call /admin while viewing a subscriber.
         final token = options.extra['bearer'] as String? ?? tokens.current;
         if (token != null && options.extra['noAuth'] != true) {
@@ -51,6 +53,11 @@ final dioProvider = Provider<Dio>((ref) {
           } on DioException catch (e) {
             return handler.next(e);
           }
+        }
+        if (status == 426) {
+          final body = error.response?.data;
+          final data = body is Map ? (body['data'] is Map ? body['data'] as Map : body) : const {};
+          ref.read(updateGateProvider.notifier).block(UpdateRequired.fromJson(data.cast<String, dynamic>()));
         }
         if (error.response?.statusCode == 401 &&
             error.requestOptions.extra['noAuth'] != true &&
@@ -97,16 +104,16 @@ class ApiClient {
     }
   }
 
-  Future<dynamic> get(String path, {Map<String, dynamic>? query, String? bearer}) => _guard(
+  Future<dynamic> get(String path, {Map<String, dynamic>? query, String? bearer, bool noAuth = false}) => _guard(
     () async => (await _dio.get<dynamic>(
       path,
       queryParameters: _clean(query),
-      options: bearer == null ? null : Options(extra: {'bearer': bearer}),
+      options: Options(extra: {'bearer': ?bearer, 'noAuth': noAuth}),
     )).data,
   );
 
-  Future<Map<String, dynamic>> getData(String path, {Map<String, dynamic>? query}) async =>
-      unwrapData(await get(path, query: query));
+  Future<Map<String, dynamic>> getData(String path, {Map<String, dynamic>? query, bool noAuth = false}) async =>
+      unwrapData(await get(path, query: query, noAuth: noAuth));
 
   Future<List<Map<String, dynamic>>> getList(String path, {Map<String, dynamic>? query}) async =>
       unwrapList(await get(path, query: query));
