@@ -61,7 +61,7 @@ Update this table whenever task statuses change.
 | APP-INF-05 | Theme (M3 light/dark), app shell, router + guards, l10n setup | P0 | 🟨 | 90 % | l10n (ARB files) deferred; en_IN formatting in place |
 | APP-INF-06 | Shared widgets: MoneyField, QtyField, searchable picker, date/range picker, paginated list, empty/error states | P0 | ✅ | 100 % | |
 | APP-INF-07 | Android signing (Play App Signing), iOS signing & capabilities | P0 | ⬜ | 0 % | Needs OWN-05 |
-| APP-INF-08 | App icon & splash | P0 | ⬜ | 0 % | Needs OWN-03 |
+| APP-INF-08 | App icon & splash | P0 | 🟨 | 70 % | Icon + login logo from the Aristo app logo (16 Dec); native splash left |
 
 ## CORE — Shared logic
 

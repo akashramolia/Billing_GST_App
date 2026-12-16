@@ -10,6 +10,7 @@ class AppUser {
     this.emailVerified = true,
     this.planName,
     this.planLimits = const {},
+    this.theme,
   });
 
   final int id;
@@ -23,6 +24,9 @@ class AppUser {
   /// Plan limits from the API (e.g. max_companies). Empty = unlimited.
   final Map<String, dynamic> planLimits;
 
+  /// Theme key saved on the account (shared with the web panel), if the API sends one.
+  final String? theme;
+
   factory AppUser.fromJson(Map<String, dynamic> j) {
     final plan = j.mapOrNull('plan');
     return AppUser(
@@ -34,6 +38,7 @@ class AppUser {
       emailVerified: j.containsKey('email_verified_at') ? j['email_verified_at'] != null : true,
       planName: plan?.strOrNull('name'),
       planLimits: plan?.mapOrNull('limits') ?? const {},
+      theme: j.strOrNull('theme'),
     );
   }
 }
