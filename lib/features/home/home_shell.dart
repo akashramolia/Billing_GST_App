@@ -1,6 +1,8 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../admin/presentation/admin_screens.dart' show ImpersonationBanner;
+
 /// Bottom navigation (phone) / navigation rail (tablet) shell.
 class HomeShell extends StatelessWidget {
   const HomeShell({super.key, required this.shell});
@@ -33,18 +35,32 @@ class HomeShell extends StatelessWidget {
               ],
             ),
             const VerticalDivider(width: 1),
-            Expanded(child: shell),
+            Expanded(
+              child: Column(
+                children: [
+                  Expanded(child: shell),
+                  const ImpersonationBanner(),
+                ],
+              ),
+            ),
           ],
         ),
       );
     }
     return Scaffold(
       body: shell,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: shell.currentIndex,
-        onDestinationSelected: _go,
-        destinations: [
-          for (final d in _destinations) NavigationDestination(icon: Icon(d.$1), selectedIcon: Icon(d.$2), label: d.$3),
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const ImpersonationBanner(),
+          NavigationBar(
+            selectedIndex: shell.currentIndex,
+            onDestinationSelected: _go,
+            destinations: [
+              for (final d in _destinations)
+                NavigationDestination(icon: Icon(d.$1), selectedIcon: Icon(d.$2), label: d.$3),
+            ],
+          ),
         ],
       ),
     );

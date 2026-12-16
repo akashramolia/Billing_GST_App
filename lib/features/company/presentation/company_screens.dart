@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/auth/session.dart';
+import '../../admin/presentation/admin_screens.dart' show showSwitchSubscriber, exitImpersonation;
 import '../../../core/auth/token_store.dart';
 import '../../../core/context/app_context.dart';
 import '../../../core/widgets/fields.dart';
@@ -244,6 +245,7 @@ class CompanyAppBar extends ConsumerWidget implements PreferredSizeWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final ctx = ref.watch(appContextProvider).value;
     final subtitle = ctx?.company == null ? '' : '${ctx!.company!.name} · FY ${ctx.fy?.label ?? '-'}';
+    final impersonated = ref.watch(sessionProvider).value?.isImpersonated ?? false;
     return AppBar(
       toolbarHeight: kToolbarHeight + 8,
       bottom: bottom,
@@ -268,11 +270,20 @@ class CompanyAppBar extends ConsumerWidget implements PreferredSizeWidget {
       ),
       actions: [
         ...?actions,
+        // Platform admin viewing a subscriber: switch to another one from the header (ADM-08).
+        if (impersonated)
+          IconButton(
+            tooltip: 'Switch subscriber',
+            icon: const Icon(Icons.switch_account_outlined),
+            onPressed: () => showSwitchSubscriber(context, ref),
+          ),
         PopupMenuButton<String>(
           tooltip: 'Account',
           icon: const Icon(Icons.account_circle_outlined),
           onSelected: (v) {
             if (v == 'profile') context.push('/settings/profile');
+            if (v == 'switch') showSwitchSubscriber(context, ref);
+            if (v == 'exit') exitImpersonation(context, ref);
             if (v == 'logout') confirmLogout(context, ref);
           },
           itemBuilder: (_) => [
@@ -280,6 +291,16 @@ class CompanyAppBar extends ConsumerWidget implements PreferredSizeWidget {
               enabled: false,
               child: Text(ref.read(sessionProvider).value?.email ?? '', overflow: TextOverflow.ellipsis),
             ),
+            if (impersonated) ...const [
+              PopupMenuItem(
+                value: 'switch',
+                child: ListTile(leading: Icon(Icons.switch_account_outlined), title: Text('Switch subscriber')),
+              ),
+              PopupMenuItem(
+                value: 'exit',
+                child: ListTile(leading: Icon(Icons.admin_panel_settings_outlined), title: Text('Back to admin')),
+              ),
+            ],
             const PopupMenuItem(
               value: 'profile',
               child: ListTile(leading: Icon(Icons.person_outline), title: Text('Profile & account')),

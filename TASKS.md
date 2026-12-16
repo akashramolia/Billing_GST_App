@@ -202,6 +202,23 @@ Update this table whenever task statuses change.
 | APP-REL-02 | iOS build + TestFlight | P0 | ⬜ | 0 % | |
 | APP-REL-03 | Store submission (both) | P0 | ⬜ | 0 % | |
 
+## ADM — Platform admin in the app (Akash, 16 Dec)
+
+Same pages as the web admin panel. API agreed with the web thread (`/admin/*`, `is_platform_admin`, impersonation).
+
+Coded 16 Dec (90 %): admin area (`lib/features/admin`), impersonation in `SessionController`. "Log out" while viewing a subscriber returns to the admin; an expired 2 h impersonation token also returns to the admin. Goes to 100 % once verified against the live web API.
+
+| ID | Task | Pri | Status | Progress | Notes |
+|---|---|---|---|---|---|
+| APP-ADM-01 | Admin login: detect `is_platform_admin`, open the admin area instead of company setup | P0 | 🟨 | 90 % | |
+| APP-ADM-02 | Admin dashboard: platform stats tiles | P0 | 🟨 | 90 % | `GET /admin/stats` |
+| APP-ADM-03 | Subscribers list (search, status filter, deletion requested) + detail (users, companies, vouchers) | P0 | 🟨 | 90 % | `GET /admin/accounts[/{id}]` |
+| APP-ADM-04 | Add subscriber (owner name, business, email, mobile, password optional → set-password email, plan) | P0 | 🟨 | 90 % | `POST /admin/accounts` |
+| APP-ADM-05 | Suspend / reactivate subscriber | P0 | 🟨 | 90 % | |
+| APP-ADM-06 | Plans page | P1 | 🟨 | 90 % | `GET/POST/PUT /admin/plans` (name, price, default) |
+| APP-ADM-07 | Impersonate subscriber (admin token kept safely, banner while impersonating, exit back to admin) | P0 | 🟨 | 90 % | `POST /admin/accounts/{id}/impersonate`, `POST /auth/impersonation/end` |
+| APP-ADM-08 | Switch subscriber from the header while impersonating | P0 | 🟨 | 90 % | |
+
 ## Post-launch / later (P2) — see `docs/modules/19_future_roadmap.md`
 Offline SQLite sync · thermal/Bluetooth printer · barcode · e-Invoice / e-Way Bill · GSTR-1 ·
 multi-user roles · paid plans · contra voucher · stock journal.

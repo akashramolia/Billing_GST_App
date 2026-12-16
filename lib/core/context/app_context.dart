@@ -25,6 +25,8 @@ class AppContextController extends AsyncNotifier<AppContextState> {
   Future<AppContextState> build() async {
     final user = await ref.watch(sessionProvider.future);
     if (user == null) return const AppContextState();
+    // Platform admin in the admin area has no companies of their own.
+    if (user.isPlatformAdmin && !user.isImpersonated) return const AppContextState();
     final repo = ref.read(companyRepositoryProvider);
     final companies = await repo.list();
     final prefs = await SharedPreferences.getInstance();

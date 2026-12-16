@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/auth/session.dart';
 import '../core/context/app_context.dart';
+import '../features/admin/presentation/admin_screens.dart';
 import '../features/auth/presentation/auth_screens.dart';
 import '../features/company/presentation/company_form_screen.dart';
 import '../features/company/presentation/company_screens.dart';
@@ -35,6 +36,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (session.hasError && !session.hasValue) return loc == '/splash' ? null : '/splash';
       final user = session.value;
       if (user == null) return _publicPaths.contains(loc) ? null : '/login';
+
+      // Platform admin (not viewing a subscriber): admin area only.
+      final isAdminPath = loc == '/admin' || loc.startsWith('/admin/');
+      if (user.isPlatformAdmin && !user.isImpersonated) return isAdminPath ? null : '/admin';
+      if (isAdminPath) return '/dashboard';
 
       final ctx = ref.read(appContextProvider);
       if (!ctx.hasValue) return loc == '/splash' ? null : '/splash';
@@ -90,6 +96,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         ],
       ),
       ...businessRoutes,
+      ...adminRoutes,
     ],
   );
 });

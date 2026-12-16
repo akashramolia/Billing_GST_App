@@ -1,0 +1,63 @@
+import 'package:aristo_billing/features/admin/data/admin_repository.dart';
+import 'package:aristo_billing/features/auth/data/user.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  test('AppUser reads platform admin and impersonator flags', () {
+    final admin = AppUser.fromJson({'id': 1, 'name': 'Akash', 'email': 'a@x.in', 'is_platform_admin': true});
+    expect(admin.isPlatformAdmin, isTrue);
+    expect(admin.isImpersonated, isFalse);
+
+    final viewed = AppUser.fromJson({
+      'id': 9,
+      'name': 'Owner',
+      'email': 'o@x.in',
+      'is_platform_admin': false,
+      'impersonator': {'id': 1, 'name': 'Akash'},
+    });
+    expect(viewed.isImpersonated, isTrue);
+    expect(viewed.impersonatorName, 'Akash');
+
+    final plain = AppUser.fromJson({'id': 2, 'name': 'B', 'email': 'b@x.in', 'impersonator': null});
+    expect(plain.isPlatformAdmin, isFalse);
+    expect(plain.isImpersonated, isFalse);
+  });
+
+  test('Subscriber parses list and detail fields', () {
+    final s = const Subscriber({
+      'id': 5,
+      'name': 'Shree Traders',
+      'email': 's@x.in',
+      'mobile': '9876543210',
+      'plan': {'id': 1, 'name': 'Free'},
+      'status': 'suspended',
+      'companies_count': 2,
+      'users_count': 1,
+      'created_at': '2026-12-15T10:00:00Z',
+      'deletion_requested_at': null,
+      'users': [
+        {'id': 7, 'name': 'Owner', 'email': 's@x.in'},
+      ],
+      'companies': [
+        {'id': 3, 'name': 'Shree', 'gstin': '24AAAAA0000A1Z5'},
+      ],
+      'vouchers_count': 42,
+    });
+    expect(s.id, 5);
+    expect(s.planName, 'Free');
+    expect(s.isSuspended, isTrue);
+    expect(s.companiesCount, 2);
+    expect(s.createdAt, isNotNull);
+    expect(s.deletionRequestedAt, isNull);
+    expect(s.users, hasLength(1));
+    expect(s.companies.first['gstin'], '24AAAAA0000A1Z5');
+    expect(s.vouchersCount, 42);
+  });
+
+  test('Plan parses price, default and limits', () {
+    final p = const Plan({'id': 1, 'name': 'Free', 'price': '0.00', 'is_default': true, 'limits': <String, dynamic>{}});
+    expect(p.isDefault, isTrue);
+    expect(p.price, '0.00');
+    expect(p.limits, isEmpty);
+  });
+}
