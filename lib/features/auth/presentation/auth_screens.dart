@@ -25,10 +25,16 @@ class _AuthScaffold extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Icon(Icons.receipt_long, size: 56, color: Theme.of(context).colorScheme.primary),
-                const SizedBox(height: 8),
-                Text(Env.appName, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge),
-                const SizedBox(height: 4),
+                Center(
+                  child: Image.asset(
+                    'assets/branding/logo_full.png',
+                    height: 72,
+                    semanticLabel: Env.appName,
+                    errorBuilder: (_, _, _) =>
+                        Text(Env.appName, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge),
+                  ),
+                ),
+                const SizedBox(height: 12),
                 Text(title, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium),
                 const SizedBox(height: 24),
                 child,
