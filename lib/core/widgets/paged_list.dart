@@ -4,6 +4,9 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme.dart';
+import 'ui.dart';
+
 import '../money/money.dart';
 import '../network/paged.dart';
 import 'states.dart';
@@ -188,20 +191,24 @@ class _PagedListViewState<T> extends State<PagedListView<T>> {
         return widget.itemBuilder(c, _items[i]);
       }
 
-      body = widget.separated
-          ? ListView.separated(
-              controller: _scroll,
-              physics: const AlwaysScrollableScrollPhysics(),
-              itemCount: count,
-              separatorBuilder: (_, i) => i < _items.length - 1 ? const Divider(height: 1) : const SizedBox.shrink(),
-              itemBuilder: builder,
-            )
-          : ListView.builder(
-              controller: _scroll,
-              physics: const AlwaysScrollableScrollPhysics(),
-              itemCount: count,
-              itemBuilder: builder,
-            );
+      // Each row is an outlined card (APP-UI-01), like the report rows; screens that build their
+      // own cards pass separated: false.
+      body = ListView.builder(
+        controller: _scroll,
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.only(top: 4),
+        itemCount: count,
+        itemBuilder: widget.separated
+            ? (c, i) => i == _items.length
+                  ? builder(c, i)
+                  : OutlineCard(
+                      padding: EdgeInsets.zero,
+                      margin: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+                      radius: 12,
+                      child: builder(c, i),
+                    )
+            : builder,
+      );
     }
 
     return Column(
@@ -261,18 +268,23 @@ class TotalsBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final strong = theme.textTheme.labelLarge?.copyWith(
+      fontWeight: FontWeight.w800,
+      color: theme.brightness == Brightness.dark ? theme.colorScheme.primary : AristoColors.navy,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
     final parts = <Widget>[
-      Text('$count $countLabel', style: theme.textTheme.labelLarge),
+      Text('$count $countLabel', style: theme.textTheme.labelLarge?.copyWith(color: AristoColors.muted)),
       for (final e in labels.entries)
-        if (totals[e.key] != null)
-          Text(
-            '${e.value}: ${_fmt(totals[e.key])}',
-            style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
-          ),
-      for (final x in extra) Text(x, style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
+        if (totals[e.key] != null) Text('${e.value}: ${_fmt(totals[e.key])}', style: strong),
+      for (final x in extra) Text(x, style: strong),
     ];
-    return Material(
-      color: theme.colorScheme.surfaceContainerHighest,
+    // Report-style totals bar (APP-UI-01): white with a top border, navy figures; no filled block.
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        border: Border(top: BorderSide(color: theme.dividerColor.withValues(alpha: .4))),
+      ),
       child: SafeArea(
         top: false,
         child: Padding(

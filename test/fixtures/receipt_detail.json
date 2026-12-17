@@ -1,0 +1,50 @@
+{
+  "id": 2,
+  "voucher_type": "receipt",
+  "voucher_number": "RCT/26-27/0001",
+  "date": "2026-12-17",
+  "status": "posted",
+  "cash_bank_ledger": {
+    "id": 1,
+    "name": "Cash"
+  },
+  "payment_mode": "cash",
+  "reference_no": "UTR 402918",
+  "narration": "Part payment against invoice",
+  "grand_total": "3561.00",
+  "amount_in_words": "Rupees Three Thousand Five Hundred Sixty One Only",
+  "items": [
+    {
+      "ledger_id": 14,
+      "ledger_name": "GREESHA ENGINEERING",
+      "amount": "3561.00",
+      "dr_cr": null,
+      "allocations": [
+        {
+          "type": "against",
+          "bill_reference_id": 1,
+          "amount": "3540",
+          "bill_no": "INV/26-27/0001"
+        },
+        {
+          "type": "advance",
+          "amount": "21"
+        }
+      ]
+    }
+  ],
+  "entries": [
+    {
+      "ledger_id": 14,
+      "ledger_name": "GREESHA ENGINEERING",
+      "debit": "0.00",
+      "credit": "3561.00"
+    },
+    {
+      "ledger_id": 1,
+      "ledger_name": "Cash",
+      "debit": "3561.00",
+      "credit": "0.00"
+    }
+  ]
+}

@@ -5,7 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/money/money.dart';
 import '../../../core/network/json.dart';
 import '../../../core/widgets/fields.dart';
+import '../../../app/theme.dart';
 import '../../../core/widgets/paged_list.dart';
+import '../../../core/widgets/ui.dart';
 import '../../company/presentation/company_screens.dart';
 import '../data/voucher.dart';
 import '../data/voucher_repository.dart';
@@ -101,33 +103,54 @@ class _VoucherListScreenState extends ConsumerState<VoucherListScreen> {
         ),
         countLabel: widget.type.plural.toLowerCase(),
         totalLabels: const {'amount': 'Total'},
-        itemBuilder: (c, v) => ListTile(
-          title: Row(
-            children: [
-              Expanded(
-                child: Text(v.partyName ?? v.cashBankLedgerName ?? v.narration ?? '-', overflow: TextOverflow.ellipsis),
-              ),
-              Text(
-                formatInr(v.amount),
-                style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                  decoration: v.isCancelled ? TextDecoration.lineThrough : null,
+        separated: false,
+        itemBuilder: (c, v) {
+          final theme = Theme.of(c);
+          final muted = theme.textTheme.bodySmall?.copyWith(color: AristoColors.muted);
+          return OutlineCard(
+            onTap: () async {
+              await context.push('/vouchers/${widget.type.key}/${v.id}');
+              _controller.refresh();
+            },
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        v.partyName ?? v.cashBankLedgerName ?? v.narration ?? '-',
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          decoration: v.isCancelled ? TextDecoration.lineThrough : null,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      formatInr(v.amount),
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: v.isCancelled ? AristoColors.muted : AristoColors.navy,
+                        decoration: v.isCancelled ? TextDecoration.lineThrough : null,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
-          ),
-          subtitle: Row(
-            children: [
-              Expanded(child: Text('${v.number ?? ''} · ${displayDate(v.date)}')),
-              if (v.isCancelled)
-                Text('CANCELLED', style: TextStyle(color: Theme.of(c).colorScheme.error, fontSize: 12)),
-            ],
-          ),
-          onTap: () async {
-            await context.push('/vouchers/${widget.type.key}/${v.id}');
-            _controller.refresh();
-          },
-        ),
+                const SizedBox(height: 3),
+                Row(
+                  children: [
+                    Expanded(child: Text('${v.number ?? ''} · ${displayDate(v.date)}', style: muted)),
+                    if (v.isCancelled) const StatusPill('CANCELLED', color: Accents.red),
+                  ],
+                ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }

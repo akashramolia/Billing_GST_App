@@ -106,6 +106,8 @@ integration_test/
 - Accessibility: min touch target 48 dp, semantic labels, supports system font scaling to 130%.
 - Show the active **company name + FY** in the app bar of every business screen.
 
+- **Look (Akash 18 Dec, APP-UI-01):** every screen uses the Reports-menu style from `lib/core/widgets/ui.dart`: "● Section" titles, white outlined cards (radius 12–14, thin border), colour only on icons (`IconBadge` light tint), dots, thin borders, pills and text. **Never fill a whole card or tile with colour.**
+
 ## 8. Git standards
 
 - Branches: `feature/<task-id>-short-name`, `fix/<task-id>-short-name`, `docs/...`.

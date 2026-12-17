@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/ui.dart';
 import '../company/presentation/company_screens.dart';
 
 class MenuItemData {
@@ -17,7 +18,8 @@ class MenuSection {
   final List<MenuItemData> items;
 }
 
-/// Grid/list menu used by the Masters, Vouchers and Reports tabs.
+/// Menu used by the Masters and Vouchers tabs, in the Reports-menu style (APP-UI-01):
+/// "● Section" headings and outlined tiles with a coloured icon, 2 per row on phones.
 class MenuScreen extends StatelessWidget {
   const MenuScreen({super.key, required this.title, required this.sections});
   final String title;
@@ -25,52 +27,47 @@ class MenuScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final wide = MediaQuery.sizeOf(context).width > 700;
     return Scaffold(
       appBar: CompanyAppBar(title: title),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
-          for (final s in sections) ...[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-              child: Text(
-                s.title,
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(color: Theme.of(context).colorScheme.primary),
-              ),
+          for (final (n, s) in sections.indexed) ...[
+            SectionTitle(s.title, color: Accents.at(context, n), count: s.items.length),
+            TileGrid(
+              height: 62,
+              children: [
+                for (final i in s.items)
+                  MenuTile(
+                    title: i.title,
+                    subtitle: i.subtitle,
+                    icon: i.icon,
+                    color: Accents.at(context, n),
+                    onTap: () => context.push(i.route),
+                  ),
+              ],
             ),
-            if (wide)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Wrap(children: [for (final i in s.items) SizedBox(width: 340, child: _tile(context, i))]),
-              )
-            else
-              for (final i in s.items) _tile(context, i),
           ],
         ],
       ),
     );
   }
-
-  Widget _tile(BuildContext context, MenuItemData i) => ListTile(
-    leading: Icon(i.icon),
-    title: Text(i.title),
-    subtitle: i.subtitle == null ? null : Text(i.subtitle!),
-    trailing: const Icon(Icons.chevron_right),
-    onTap: () => context.push(i.route),
-  );
 }
 
 const mastersMenu = [
-  MenuSection('Masters', [
-    MenuItemData('Companies', Icons.business, '/companies'),
-    MenuItemData('Clients', Icons.people, '/clients', subtitle: 'Customers (Sundry Debtors)'),
+  MenuSection('Parties', [
+    MenuItemData('Clients', Icons.people, '/clients', subtitle: 'Sundry Debtors'),
     MenuItemData('Suppliers', Icons.local_shipping, '/suppliers', subtitle: 'Sundry Creditors'),
+  ]),
+  MenuSection('Stock', [
     MenuItemData('Products', Icons.inventory_2, '/products'),
     MenuItemData('Product categories', Icons.category, '/categories'),
-    MenuItemData('Accounting groups', Icons.account_tree, '/groups'),
-    MenuItemData('Ledgers', Icons.menu_book, '/ledgers'),
   ]),
+  MenuSection('Accounts', [
+    MenuItemData('Ledgers', Icons.menu_book, '/ledgers'),
+    MenuItemData('Accounting groups', Icons.account_tree, '/groups'),
+  ]),
+  MenuSection('Business', [MenuItemData('Companies', Icons.business, '/companies')]),
 ];
 
 const vouchersMenu = [

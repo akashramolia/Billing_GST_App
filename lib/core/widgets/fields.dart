@@ -2,6 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'ui.dart';
+
 import '../network/app_failure.dart';
 
 final DateFormat kDisplayDate = DateFormat('dd-MM-yyyy');
@@ -267,20 +269,8 @@ class SectionHeader extends StatelessWidget {
   final Widget? trailing;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(0, 16, 0, 4),
-    child: Row(
-      children: [
-        Expanded(
-          child: Text(
-            title,
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(color: Theme.of(context).colorScheme.primary),
-          ),
-        ),
-        ?trailing,
-      ],
-    ),
-  );
+  Widget build(BuildContext context) =>
+      SectionTitle(title, trailing: trailing, padding: const EdgeInsets.fromLTRB(0, 16, 0, 6));
 }
 
 /// Label/value row for detail screens.

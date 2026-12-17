@@ -9,6 +9,8 @@ import '../../../core/money/money.dart';
 import '../../../core/network/json.dart';
 import '../../../core/widgets/fields.dart';
 import '../../../core/widgets/states.dart';
+import '../../../core/widgets/ui.dart';
+import '../../../app/theme.dart';
 import '../../settings/data/company_settings.dart';
 import '../data/voucher.dart';
 import '../data/voucher_repository.dart';
@@ -276,132 +278,313 @@ class _Details extends StatelessWidget {
   const _Details({required this.v});
   final Voucher v;
 
+  /// Who the voucher is with: the party, else (receipt/payment/journal) the ledgers on its lines.
+  String get _partyTitle {
+    if (v.partyName != null && v.partyName!.isNotEmpty) return v.partyName!;
+    final names = v.lines.map((l) => l.ledgerName).whereType<String>().where((n) => n.isNotEmpty).toSet();
+    if (names.isNotEmpty && v.type != VoucherType.journal) return names.join(', ');
+    return v.cashBankLedgerName ?? v.type.label;
+  }
+
+  String? get _partyLabel => switch (v.type) {
+    VoucherType.receipt => 'Received from',
+    VoucherType.payment => 'Paid to',
+    VoucherType.sales || VoucherType.creditNote => 'Customer',
+    VoucherType.purchase || VoucherType.debitNote => 'Supplier',
+    _ => null,
+  };
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
     final inter = v.isInterState ?? (v.igst != null && v.igst! > Decimal.zero);
+    final muted = theme.textTheme.bodySmall?.copyWith(color: AristoColors.muted);
+    final money = const TextStyle(fontFeatures: [FontFeature.tabularFigures()], fontWeight: FontWeight.w600);
+    final allocations = [for (final l in v.lines) ...l.allocations];
+    final settle = v.type.isCashBank && allocations.isNotEmpty;
+    final payLine = [
+      if (v.type.isCashBank && v.cashBankLedgerName != null)
+        '${v.type == VoucherType.receipt ? 'Received in' : 'Paid from'} ${v.cashBankLedgerName}',
+      if (v.type.isCashBank &&
+          v.paymentMode != null &&
+          paymentModeLabel(v.paymentMode).toLowerCase() != (v.cashBankLedgerName ?? '').toLowerCase())
+        paymentModeLabel(v.paymentMode),
+    ].join(' · ');
+    // Tally order: debit lines first, then "To …" credit lines.
+    final postings = [
+      ...v.postings.where((p) => p.debit > Decimal.zero),
+      ...v.postings.where((p) => p.debit <= Decimal.zero),
+    ];
+
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.only(top: 12, bottom: 24),
       children: [
         if (v.isCancelled)
-          Card(
-            color: theme.colorScheme.errorContainer,
-            child: ListTile(
-              leading: const Icon(Icons.block),
-              title: const Text('CANCELLED'),
-              subtitle: v.cancelReason == null ? null : Text(v.cancelReason!),
-            ),
-          ),
-        Card(
-          child: ListTile(
-            title: Text(v.partyName ?? v.cashBankLedgerName ?? v.type.label),
-            subtitle: Text([displayDate(v.date), if (v.partyGstin != null) 'GSTIN ${v.partyGstin}'].join(' · ')),
-            trailing: Text(formatInr(v.amount), style: theme.textTheme.titleLarge),
-          ),
-        ),
-        InfoRow('Number', v.number),
-        InfoRow('Place of supply', v.placeOfSupplyName),
-        if (v.type.hasItems) InfoRow('Tax type', inter ? 'Inter-state (IGST)' : 'Intra-state (CGST + SGST)'),
-        if (v.reverseCharge) const InfoRow('Reverse charge', 'Yes'),
-        InfoRow('Due date', v.dueDate == null ? null : displayDate(v.dueDate)),
-        InfoRow('Supplier bill', v.billNo == null ? null : '${v.billNo} · ${displayDate(v.billDate)}'),
-        InfoRow('Original', v.originalNumber == null ? null : '${v.originalNumber} · ${displayDate(v.originalDate)}'),
-        InfoRow('Reason', v.reason),
-        InfoRow('Account', v.accountLedgerName),
-        InfoRow(
-          v.type == VoucherType.receipt ? 'Received into' : 'Paid from',
-          v.type.isCashBank ? v.cashBankLedgerName : null,
-        ),
-        InfoRow('Mode', v.type.isCashBank ? paymentModeLabel(v.paymentMode) : null),
-        InfoRow('Reference', v.referenceNo),
-        InfoRow('Cheque', v.chequeNo == null ? null : '${v.chequeNo} · ${displayDate(v.chequeDate)}'),
-        InfoRow('Narration', v.narration),
-        if (v.items.isNotEmpty) ...[
-          const SectionHeader('Items'),
-          for (final i in v.items)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(i.productName),
-              subtitle: Text(
-                [
-                  if (i.hsn != null) 'HSN ${i.hsn}',
-                  if (!v.financialNote) '${formatQty(i.qty)} ${i.unitCode ?? ''} × ${formatInr(i.rate)}',
-                  if (i.discountPct > Decimal.zero) 'Disc ${formatPct(i.discountPct)}',
-                  'GST ${formatPct(i.gstRate)}',
-                ].join(' · '),
-              ),
-              trailing: Text(formatInr(i.total ?? i.taxable ?? i.rate)),
-            ),
-          const Divider(),
-          _row(context, 'Taxable', v.taxable),
-          if (inter)
-            _row(context, 'IGST', v.igst)
-          else ...[
-            _row(context, 'CGST', v.cgst),
-            _row(context, 'SGST', v.sgst),
-          ],
-          if (v.roundOff != null && v.roundOff != Decimal.zero) _row(context, 'Round off', v.roundOff),
-          _row(context, 'Grand total', v.grandTotal, bold: true),
-          if (v.amountInWords != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(v.amountInWords!, style: theme.textTheme.bodySmall),
-            ),
-        ],
-        if (v.lines.isNotEmpty) ...[
-          const SectionHeader('Entries'),
-          for (final l in v.lines)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(l.ledgerName ?? '-'),
-              subtitle: l.allocations.isEmpty
-                  ? (l.narration == null ? null : Text(l.narration!))
-                  : Text(
-                      l.allocations
-                          .map(
-                            (a) => a.type == 'against'
-                                ? 'Against ${a.billNo ?? 'bill'} ${formatInr(a.amount)}'
-                                : '${a.type == 'advance' ? 'Advance' : 'On account'} ${formatInr(a.amount)}',
-                          )
-                          .join(', '),
-                    ),
-              trailing: Text(
-                '${formatInr(l.amount)}${v.type == VoucherType.journal ? (l.isDebit ? ' Dr' : ' Cr') : ''}',
-              ),
-            ),
-        ],
-        if (v.postings.isNotEmpty) ...[
-          const SectionHeader('Ledger postings'),
-          for (final p in v.postings)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 2),
-              child: Row(
-                children: [
-                  Expanded(child: Text(p.debit > Decimal.zero ? p.ledgerName : '    To ${p.ledgerName}')),
-                  SizedBox(
-                    width: 100,
-                    child: Text(
-                      p.debit > Decimal.zero ? formatInr(p.debit, symbol: false) : '',
-                      textAlign: TextAlign.end,
-                    ),
+          OutlineCard(
+            borderColor: Accents.red.withValues(alpha: .45),
+            child: Row(
+              children: [
+                const Icon(Icons.block, color: Accents.red, size: 20),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    v.cancelReason == null ? 'Cancelled' : 'Cancelled · ${v.cancelReason}',
+                    style: const TextStyle(color: Accents.red, fontWeight: FontWeight.w600),
                   ),
-                  SizedBox(
-                    width: 100,
-                    child: Text(
-                      p.credit > Decimal.zero ? formatInr(p.credit, symbol: false) : '',
-                      textAlign: TextAlign.end,
+                ),
+              ],
+            ),
+          ),
+        // Header: type + number + date, who, amount (outlined; colour only on text and the pill).
+        OutlineCard(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  StatusPill(v.type.label.toUpperCase(), color: v.isCancelled ? Accents.red : primary),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(v.number ?? '', style: muted)),
+                  Text(displayDate(v.date), style: muted),
+                ],
+              ),
+              const SizedBox(height: 12),
+              if (_partyLabel != null) Text(_partyLabel!, style: muted),
+              Text(_partyTitle, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+              if (v.partyGstin != null) Text('GSTIN ${v.partyGstin}', style: muted),
+              const SizedBox(height: 10),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  formatInr(v.amount),
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: theme.brightness == Brightness.dark ? primary : AristoColors.navy,
+                    decoration: v.isCancelled ? TextDecoration.lineThrough : null,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+              if (payLine.isNotEmpty) Text(payLine, style: theme.textTheme.bodyMedium),
+              if (v.amountInWords != null) ...[const SizedBox(height: 4), Text(v.amountInWords!, style: muted)],
+            ],
+          ),
+        ),
+        if (settle) ...[
+          SectionTitle('Settled against', color: Accents.green, count: allocations.length),
+          OutlineCard(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+            child: Column(
+              children: [
+                for (final (i, a) in allocations.indexed) ...[
+                  if (i > 0) Divider(height: 1, color: outlineColor(context)),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    child: Row(
+                      children: [
+                        IconBadge(
+                          a.type == 'against' ? Icons.receipt_long : Icons.savings_outlined,
+                          color: a.type == 'against' ? Accents.green : AristoColors.orange,
+                          size: 28,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            a.type == 'against'
+                                ? 'Bill ${a.billNo ?? ''}'
+                                : (a.type == 'advance' ? 'Advance' : 'On account'),
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                        Text(formatInr(a.amount), style: money),
+                      ],
                     ),
                   ),
                 ],
-              ),
+              ],
             ),
+          ),
+        ],
+        if (v.items.isNotEmpty) ...[
+          SectionTitle('Items', count: v.items.length),
+          OutlineCard(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            child: Column(
+              children: [
+                for (final (n, i) in v.items.indexed) ...[
+                  if (n > 0) Divider(height: 1, color: outlineColor(context)),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(i.productName, style: const TextStyle(fontWeight: FontWeight.w600)),
+                              Text(
+                                [
+                                  if (i.hsn != null) 'HSN ${i.hsn}',
+                                  if (!v.financialNote)
+                                    '${formatQty(i.qty)} ${i.unitCode ?? ''} × ${formatInr(i.rate)}',
+                                  if (i.discountPct > Decimal.zero) 'Disc ${formatPct(i.discountPct)}',
+                                  'GST ${formatPct(i.gstRate)}',
+                                ].join(' · '),
+                                style: muted,
+                              ),
+                            ],
+                          ),
+                        ),
+                        Text(formatInr(i.total ?? i.taxable ?? i.rate), style: money),
+                      ],
+                    ),
+                  ),
+                ],
+                Divider(height: 1, color: outlineColor(context)),
+                const SizedBox(height: 6),
+                _row(context, 'Taxable', v.taxable),
+                if (inter)
+                  _row(context, 'IGST', v.igst)
+                else ...[
+                  _row(context, 'CGST', v.cgst),
+                  _row(context, 'SGST', v.sgst),
+                ],
+                if (v.roundOff != null && v.roundOff != Decimal.zero) _row(context, 'Round off', v.roundOff),
+                _row(context, 'Grand total', v.grandTotal, bold: true),
+                const SizedBox(height: 4),
+              ],
+            ),
+          ),
+        ],
+        if ((v.lines.isNotEmpty && !settle && v.type.isCashBank) || v.type == VoucherType.journal) ...[
+          SectionTitle('Entries', count: v.lines.length),
+          OutlineCard(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+            child: Column(
+              children: [
+                for (final (n, l) in v.lines.indexed) ...[
+                  if (n > 0) Divider(height: 1, color: outlineColor(context)),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(l.ledgerName ?? '-', style: const TextStyle(fontWeight: FontWeight.w600)),
+                              if (l.narration != null) Text(l.narration!, style: muted),
+                            ],
+                          ),
+                        ),
+                        Text(
+                          '${formatInr(l.amount)}${v.type == VoucherType.journal ? (l.isDebit ? ' Dr' : ' Cr') : ''}',
+                          style: money,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+        const SectionTitle('Details', color: Accents.purple),
+        OutlineCard(
+          padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+          child: Column(
+            children: [
+              InfoRow('Number', v.number),
+              InfoRow('Date', displayDate(v.date)),
+              InfoRow('Place of supply', v.placeOfSupplyName),
+              if (v.type.hasItems) InfoRow('Tax type', inter ? 'Inter-state (IGST)' : 'Intra-state (CGST + SGST)'),
+              if (v.reverseCharge) const InfoRow('Reverse charge', 'Yes'),
+              InfoRow('Due date', v.dueDate == null ? null : displayDate(v.dueDate)),
+              InfoRow('Supplier bill', v.billNo == null ? null : '${v.billNo} · ${displayDate(v.billDate)}'),
+              InfoRow(
+                'Original',
+                v.originalNumber == null ? null : '${v.originalNumber} · ${displayDate(v.originalDate)}',
+              ),
+              InfoRow('Reason', v.reason),
+              InfoRow('Account', v.accountLedgerName),
+              InfoRow('Mode', v.type.isCashBank ? paymentModeLabel(v.paymentMode) : null),
+              InfoRow('Reference', v.referenceNo),
+              InfoRow('Cheque', v.chequeNo == null ? null : '${v.chequeNo} · ${displayDate(v.chequeDate)}'),
+              InfoRow('Narration', v.narration),
+            ],
+          ),
+        ),
+        if (v.postings.isNotEmpty) ...[
+          const SectionTitle('Ledger postings', color: AristoColors.orange),
+          OutlineCard(
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    Expanded(child: Text('PARTICULARS', style: _head(context))),
+                    SizedBox(
+                      width: 92,
+                      child: Text('DEBIT', textAlign: TextAlign.end, style: _head(context)),
+                    ),
+                    SizedBox(
+                      width: 92,
+                      child: Text('CREDIT', textAlign: TextAlign.end, style: _head(context)),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                for (final p in postings)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            p.debit > Decimal.zero ? p.ledgerName : 'To ${p.ledgerName}',
+                            style: TextStyle(
+                              color: p.debit > Decimal.zero ? null : AristoColors.muted,
+                              fontWeight: p.debit > Decimal.zero ? FontWeight.w600 : null,
+                            ),
+                          ),
+                        ),
+                        SizedBox(
+                          width: 92,
+                          child: Text(
+                            p.debit > Decimal.zero ? formatInr(p.debit, symbol: false) : '',
+                            textAlign: TextAlign.end,
+                            style: money,
+                          ),
+                        ),
+                        SizedBox(
+                          width: 92,
+                          child: Text(
+                            p.credit > Decimal.zero ? formatInr(p.credit, symbol: false) : '',
+                            textAlign: TextAlign.end,
+                            style: money,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ],
       ],
     );
   }
 
+  TextStyle? _head(BuildContext context) =>
+      Theme.of(context).textTheme.labelSmall
+          ?.copyWith(color: AristoColors.muted, fontWeight: FontWeight.w700, letterSpacing: .4);
+
   Widget _row(BuildContext context, String label, Decimal? value, {bool bold = false}) {
-    final style = bold ? Theme.of(context).textTheme.titleMedium : null;
+    final style = bold ? Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800) : null;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(
