@@ -63,7 +63,16 @@ class SelectCompanyScreen extends ConsumerWidget {
                       title: Text(c.name),
                       subtitle: Text(c.gstin ?? c.stateName ?? ''),
                       trailing: const Icon(Icons.chevron_right),
-                      onTap: () => ref.read(appContextProvider.notifier).selectCompany(c),
+                      onTap: () async {
+                        await ref.read(appContextProvider.notifier).selectCompany(c);
+                        final ctx = ref.read(appContextProvider);
+                        if (ctx.hasError && context.mounted) {
+                          // e.g. the list was stale: reload it and say why nothing opened.
+                          ref.invalidate(companiesProvider);
+                          ref.invalidate(appContextProvider);
+                          showError(context, ctx.error!);
+                        }
+                      },
                     ),
                 ],
               ),

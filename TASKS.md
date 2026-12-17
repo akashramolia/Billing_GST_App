@@ -239,6 +239,7 @@ Admin marks an app version "update required"; that version then shows only the U
 | APP-NEW-03 | Upload / replace / remove payment QR image in Invoice design; printed on invoices | P0 | 🟨 | 90 % | `POST/DELETE /invoice-qr`, `invoice_qr_url` |
 | APP-NEW-04 | Bug: default invoice design not used for View / Share / copies | P0 | 🟨 | 90 % | App now sends the company default `format` |
 | APP-NEW-05 | Totals in every list and grid + rule (RULES §2.9) | P0 | 🟨 | 90 % | `meta.totals`; `TotalsBar` |
+| APP-NEW-07 | Bug: after logout/impersonation the old account's company list stayed cached (tap did nothing until app restart) | P0 | 🟨 | 90 % | companiesProvider now rebuilds per user |
 | APP-NEW-06 | Group admin role: role-aware admin area, Group admins page (super only), owner shown on subscribers | P0 | 🟨 | 90 % | `admin_role`, `/admin/admins` |
 
 ## Post-launch / later (P2) — see `docs/modules/19_future_roadmap.md`
