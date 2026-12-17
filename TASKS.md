@@ -37,8 +37,8 @@ Update this table whenever task statuses change.
 | OWN-01 | Confirm P0/P1 split in this file | ⬜ |
 | OWN-02 | App/bundle ID: `billing.aristo.org` (confirmed 15 Dec) | ✅ |
 | OWN-03 | App icon, splash, brand colours | ⬜ |
-| OWN-04 | Privacy policy + terms URLs, support email | ⬜ |
-| OWN-05 | Play Console + App Store Connect access / who uploads; Apple developer team ID | ⬜ |
+| OWN-04 | Privacy policy + terms URLs, support email | ✅ live on web: /billing/privacy, /billing/terms, /billing/delete-account; info.aristo.org@gmail.com |
+| OWN-05 | Play Console + App Store Connect access / who uploads; Apple developer team ID | 🟨 Akash asked for Play upload by pipeline (17 Dec); upload key, GitHub secrets and Play service account are his to add |
 | OWN-06 | Store listing text + screenshots approval | ⬜ |
 | OWN-07 | Cancel semantics (Tally way) and negative stock (company setting, default off) | ✅ confirmed 15 Dec |
 
@@ -48,7 +48,7 @@ Update this table whenever task statuses change.
 |---|---|---|---|---|---|
 | APP-DOC-01 | Write rules, standards, architecture, security, testing, module docs, tasks, AI index, CLAUDE.md | P0 | ✅ | 100 % | PR #1 |
 | APP-DOC-02 | Align `docs/API_CONTRACT.md` with web repo `docs/modules/22-rest-api.md` | P0 | ✅ | 100 % | Aligned 15 Dec with web PR #1; re-check if that PR changes |
-| APP-DOC-03 | Store listing texts, Data Safety form, Apple privacy labels | P0 | ⬜ | 0 % | Needs OWN-04 |
+| APP-DOC-03 | Store listing texts, Data Safety form, Apple privacy labels | P0 | 🟨 | 60 % | Play listing text, icon, feature graphic, screenshots drafted 17 Dec (kept outside the repo); Apple labels left |
 
 ## INF — Project setup & infrastructure
 
@@ -60,7 +60,7 @@ Update this table whenever task statuses change.
 | APP-INF-04 | GitHub Actions CI: format, analyze, tests | P0 | ✅ | 100 % | |
 | APP-INF-05 | Theme (M3 light/dark), app shell, router + guards, l10n setup | P0 | 🟨 | 90 % | l10n (ARB files) deferred; en_IN formatting in place |
 | APP-INF-06 | Shared widgets: MoneyField, QtyField, searchable picker, date/range picker, paginated list, empty/error states | P0 | ✅ | 100 % | |
-| APP-INF-07 | Android signing (Play App Signing), iOS signing & capabilities | P0 | ⬜ | 0 % | Needs OWN-05 |
+| APP-INF-07 | Android signing (Play App Signing), iOS signing & capabilities | P0 | 🟨 | 40 % | Android: Gradle reads `android/key.properties`; CI signs from secrets; upload key not made yet. iOS left |
 | APP-INF-08 | App icon & splash | P0 | 🟨 | 70 % | Icon + login logo from the Aristo app logo (16 Dec); native splash left |
 
 ## CORE — Shared logic
@@ -199,7 +199,7 @@ Update this table whenever task statuses change.
 | APP-TST-02 | Contract tests for each repository | P0 | ⬜ | 0 % | |
 | APP-TST-03 | Widget tests for key forms | P0 | 🟨 | 30 % | Login form test; more forms in phase 7 |
 | APP-TST-04 | E2E critical journeys on staging | P0 | 🟨 | 60 % | Live API test passes (data layer); device UI run left |
-| APP-REL-01 | Android release build + internal testing track | P0 | ⬜ | 0 % | |
+| APP-REL-01 | Android release build + internal testing track | P0 | 🟨 | 50 % | `play-store-release.yml`: tag containing `release-production` → signed AAB → Play internal testing. First upload by hand in Play Console |
 | APP-REL-02 | iOS build + TestFlight | P0 | ⬜ | 0 % | |
 | APP-REL-03 | Store submission (both) | P0 | ⬜ | 0 % | |
 
@@ -235,6 +235,7 @@ Offline SQLite sync · thermal/Bluetooth printer · barcode · e-Invoice / e-Way
 multi-user roles · paid plans · contra voucher · stock journal.
 
 ## Notes log
+- 2026-12-17: Play Store release pipeline (Akash). `.github/workflows/play-store-release.yml` runs on any tag containing `release-production` (e.g. `v1.0.0-release-production`): analyze, test, signed AAB (fails on a debug signature), release notes, upload to the internal testing track. versionCode = minutes since 2020-01-01, versionName = x.y.z from the tag or pubspec. Reusable for other apps: `.claude/skills/play-store-release/SKILL.md`.
 - 2026-12-16: APP-SAL-10 Tally sales XML export added to the sales invoices list (Akash asked for the web feature in the app). Uses `GET /exports/tally-sales`; save uses `file_picker`'s save dialog (already a dependency), share uses `share_plus`.
 - 2026-12-15: Phase 7 started. `test/live/live_api_test.dart` runs the app's data layer against the live API
   (login, company, settings, numbering, masters, purchase/sales with calculate + idempotent replay, negative
