@@ -1,0 +1,173 @@
+name: Play Store release
+
+# Builds a signed Android App Bundle and uploads it to Google Play.
+# Runs when you push a tag that contains "release-production", for example:
+#   git tag v1.0.0-release-production && git push origin v1.0.0-release-production
+# Can also be run by hand from the Actions tab (Run workflow), with or without uploading.
+#
+# Generic template: to reuse it in another Flutter app, copy this file and change only the
+# "App settings" block below. Full guide: .claude/skills/play-store-release/SKILL.md
+#
+# Repository secrets it needs (Settings > Secrets and variables > Actions):
+#   ANDROID_KEYSTORE_BASE64    upload keystore, base64 encoded (base64 -w0 upload-keystore.jks)
+#   ANDROID_KEYSTORE_PASSWORD  keystore password
+#   ANDROID_KEY_ALIAS          optional, defaults to "upload"
+#   ANDROID_KEY_PASSWORD       optional, defaults to the keystore password
+#   PLAY_SERVICE_ACCOUNT_JSON  JSON key of a Google Cloud service account invited in Play Console
+# Optional repository variables:
+#   PLAY_TRACK           internal (default), alpha, beta or production
+#   PLAY_RELEASE_STATUS  completed (default). Use draft until the app's first release has been
+#                        rolled out from Play Console, because Google refuses other releases on a draft app.
+
+on:
+  push:
+    tags:
+      - '*release-production*'
+      - '**/*release-production*'
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: Upload to Google Play (untick to only build the bundle)
+        type: boolean
+        default: true
+      track:
+        description: Play track (empty = repository variable PLAY_TRACK or internal)
+        type: string
+        default: ''
+
+concurrency:
+  group: play-store-release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  # ---- App settings (the only part to change for another app) ----
+  PACKAGE_NAME: billing.aristo.org
+  FLUTTER_VERSION: 3.50.3
+  JAVA_VERSION: '17'
+  BUILD_ARGS: --dart-define=FLAVOR=prod
+  # ----------------------------------------------------------------
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # tags and history, for release notes
+
+      - name: Check secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          UPLOAD: ${{ github.event_name == 'push' || inputs.upload }}
+        run: |
+          missing=""
+          [ -n "$KEYSTORE_BASE64" ] || missing="$missing ANDROID_KEYSTORE_BASE64"
+          [ -n "$KEYSTORE_PASSWORD" ] || missing="$missing ANDROID_KEYSTORE_PASSWORD"
+          if [ "$UPLOAD" = "true" ] && [ -z "$PLAY_JSON" ]; then missing="$missing PLAY_SERVICE_ACCOUNT_JSON"; fi
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secrets:$missing. See the comment at the top of this workflow."
+            exit 1
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+
+      - name: Set up release signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > android/app/upload-keystore.jks
+          {
+            echo "storeFile=upload-keystore.jks"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=${KEY_ALIAS:-upload}"
+            echo "keyPassword=${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
+          } > android/key.properties
+
+      - name: Work out version
+        id: version
+        run: |
+          # versionCode = minutes since 1 Jan 2020: always higher than the last upload, no file to bump.
+          code=$(( ( $(date -u +%s) - 1577836800 ) / 60 ))
+          # versionName = x.y.z from the tag (v1.2.3-release-production -> 1.2.3), else pubspec.yaml.
+          name=$(echo "${GITHUB_REF_NAME}" | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n1 || true)
+          if [ -z "$name" ]; then
+            name=$(grep -E '^version:' pubspec.yaml | sed -E 's/version:[[:space:]]*([^+]+).*/\1/')
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "Version $name ($code)"
+
+      - name: Build App Bundle
+        run: >
+          flutter build appbundle --release ${{ env.BUILD_ARGS }}
+          --build-name=${{ steps.version.outputs.name }}
+          --build-number=${{ steps.version.outputs.code }}
+
+      - name: Check the bundle is signed with the upload key
+        run: |
+          aab=build/app/outputs/bundle/release/app-release.aab
+          signer=$(keytool -printcert -jarfile "$aab" | grep -m1 'Owner:' || true)
+          echo "Signed by: $signer"
+          if [ -z "$signer" ] || echo "$signer" | grep -q 'Android Debug'; then
+            echo "::error::The bundle is not signed with the upload key."
+            exit 1
+          fi
+
+      - name: Write release notes
+        run: |
+          mkdir -p whatsnew
+          prev=$(git describe --tags --abbrev=0 --match '*release-production*' HEAD^ 2>/dev/null || true)
+          notes=""
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            notes=$(git tag -l --format='%(contents)' "${GITHUB_REF_NAME}" | sed '/^-----BEGIN/,$d')
+          fi
+          if [ -z "$(echo "$notes" | tr -d '[:space:]')" ]; then
+            range=${prev:+$prev..HEAD}
+            notes=$(git log --no-merges --pretty='- %s' ${range:--n 10} | head -n 15)
+          fi
+          [ -n "$notes" ] || notes="Bug fixes and improvements."
+          printf '%s' "$notes" | head -c 500 > whatsnew/whatsnew-en-US
+          cat whatsnew/whatsnew-en-US
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: play-store-bundle-${{ steps.version.outputs.name }}-${{ steps.version.outputs.code }}
+          path: build/app/outputs/bundle/release/app-release.aab
+
+      - name: Upload to Google Play
+        if: github.event_name == 'push' || inputs.upload
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: ${{ env.PACKAGE_NAME }}
+          releaseFiles: build/app/outputs/bundle/release/app-release.aab
+          track: ${{ inputs.track || vars.PLAY_TRACK || 'internal' }}
+          status: ${{ vars.PLAY_RELEASE_STATUS || 'completed' }}
+          releaseName: ${{ steps.version.outputs.name }} (${{ steps.version.outputs.code }})
+          whatsNewDirectory: whatsnew
+
+      - name: Remove signing files
+        if: always()
+        run: rm -f android/app/upload-keystore.jks android/key.properties
