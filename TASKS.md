@@ -174,6 +174,7 @@ Update this table whenever task statuses change.
 | APP-RPT-02 | Reports menu (billing + accounting) | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
 | APP-RPT-03 | ★ billing reports wired (sales register variants, monthly summary, GST rate-wise, current stock, purchase register, customer/supplier outstanding) | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
 | APP-RPT-04 | Quantity reports, stock register, P&L summary | P1 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
+| APP-RPT-05 | Reports redesign (Akash 17 Dec, sample approved): menu with search, pinned reports and section tiles; report screen with period sheet (presets + from/to), summary card from `meta.summary`, row cards (title, main amount, details, figures, share bar), Dr/Cr books, grouped rows for TB/P&L/BS, search, sort, tablet table with navy totals row, totals bar with PDF / Excel, export sheet (PDF, Excel, share PDF) | P0 | 🟨 | 90 % | Web PR 20 adds `meta.summary`; logic in `report_view.dart` with unit tests; verify on device |
 | APP-ACR-01 | ★ accounting reports wired (day book, cash, bank, ledger book, TB, P&L, BS, receivable/payable, GST input/output) | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7); `15_accounting_reports.md` |
 | APP-ACR-02 | TB / P&L / BS special two-column layouts | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
 | APP-ACR-03 | Registers (voucher, journal, payment, receipt, CN, DN), group summary, bill-wise, cash flow | P1 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
@@ -247,6 +248,7 @@ Offline SQLite sync · thermal/Bluetooth printer · barcode · e-Invoice / e-Way
 multi-user roles · paid plans · contra voucher · stock journal.
 
 ## Notes log
+- 2026-12-17: APP-RPT-05 reports redesign. The server now sends `meta.summary` (headline figures) and `meta.row_count`; the app falls back to the main column total when a server has no summary. Pinned reports are kept on the device (`shared_preferences` key `pinned_reports`).
 - 2026-12-16: APP-SAL-10 Tally sales XML export added to the sales invoices list (Akash asked for the web feature in the app). Uses `GET /exports/tally-sales`; save uses `file_picker`'s save dialog (already a dependency), share uses `share_plus`.
 - 2026-12-15: Phase 7 started. `test/live/live_api_test.dart` runs the app's data layer against the live API
   (login, company, settings, numbering, masters, purchase/sales with calculate + idempotent replay, negative

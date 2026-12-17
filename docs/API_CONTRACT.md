@@ -108,7 +108,7 @@ Accounting: `day-book`, `cash-book`, `bank-book`, `ledger`, `group-summary`, `tr
 `gst-input`, `gst-output`, `cash-flow`.
 Filters: `from, to, fy, group_by, party_id, product_id, category_id, ledger_id, group_id, monthly, export=pdf|xlsx`.
 
-Report JSON proposal: `{ data: { columns: [{key,label,type}], rows: [...], totals: {...} }, meta }`
+Report JSON (live): `{ data: rows[], meta: { title, columns: [{key,label,type}], totals: {...}, summary: [{key,label,value,type,sub?}], row_count, filters } }`. `summary` (web PR 20) = up to 4 headline figures; first is the main one.
 so one generic report screen renders all reports.
 
 ## 5. Requested / open items
