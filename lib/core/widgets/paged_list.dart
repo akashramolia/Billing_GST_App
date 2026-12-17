@@ -4,6 +4,8 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme.dart';
+
 import '../money/money.dart';
 import '../network/paged.dart';
 import 'states.dart';
@@ -198,6 +200,7 @@ class _PagedListViewState<T> extends State<PagedListView<T>> {
             )
           : ListView.builder(
               controller: _scroll,
+              padding: const EdgeInsets.only(top: 4),
               physics: const AlwaysScrollableScrollPhysics(),
               itemCount: count,
               itemBuilder: builder,
@@ -261,18 +264,23 @@ class TotalsBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final strong = theme.textTheme.labelLarge?.copyWith(
+      fontWeight: FontWeight.w800,
+      color: theme.brightness == Brightness.dark ? theme.colorScheme.primary : AristoColors.navy,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
     final parts = <Widget>[
-      Text('$count $countLabel', style: theme.textTheme.labelLarge),
+      Text('$count $countLabel', style: theme.textTheme.labelLarge?.copyWith(color: AristoColors.muted)),
       for (final e in labels.entries)
-        if (totals[e.key] != null)
-          Text(
-            '${e.value}: ${_fmt(totals[e.key])}',
-            style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
-          ),
-      for (final x in extra) Text(x, style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
+        if (totals[e.key] != null) Text('${e.value}: ${_fmt(totals[e.key])}', style: strong),
+      for (final x in extra) Text(x, style: strong),
     ];
-    return Material(
-      color: theme.colorScheme.surfaceContainerHighest,
+    // Report-style totals bar (APP-UI-01): white with a top border, navy figures; no filled block.
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        border: Border(top: BorderSide(color: theme.dividerColor.withValues(alpha: .4))),
+      ),
       child: SafeArea(
         top: false,
         child: Padding(
