@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
+import 'ui.dart';
 
 import '../money/money.dart';
 import '../network/paged.dart';
@@ -190,21 +191,24 @@ class _PagedListViewState<T> extends State<PagedListView<T>> {
         return widget.itemBuilder(c, _items[i]);
       }
 
-      body = widget.separated
-          ? ListView.separated(
-              controller: _scroll,
-              physics: const AlwaysScrollableScrollPhysics(),
-              itemCount: count,
-              separatorBuilder: (_, i) => i < _items.length - 1 ? const Divider(height: 1) : const SizedBox.shrink(),
-              itemBuilder: builder,
-            )
-          : ListView.builder(
-              controller: _scroll,
-              padding: const EdgeInsets.only(top: 4),
-              physics: const AlwaysScrollableScrollPhysics(),
-              itemCount: count,
-              itemBuilder: builder,
-            );
+      // Each row is an outlined card (APP-UI-01), like the report rows; screens that build their
+      // own cards pass separated: false.
+      body = ListView.builder(
+        controller: _scroll,
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.only(top: 4),
+        itemCount: count,
+        itemBuilder: widget.separated
+            ? (c, i) => i == _items.length
+                  ? builder(c, i)
+                  : OutlineCard(
+                      padding: EdgeInsets.zero,
+                      margin: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+                      radius: 12,
+                      child: builder(c, i),
+                    )
+            : builder,
+      );
     }
 
     return Column(
