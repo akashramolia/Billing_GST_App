@@ -56,7 +56,7 @@ const kReports = <ReportDef>[
     key: 'sales-register',
     title: 'Sales register',
     section: kBillingSection,
-    groupBy: [('date', 'Date-wise'), ('day', 'Daily'), ('month', 'Monthly'), ('year', 'Yearly')],
+    groupBy: [('none', 'Date-wise'), ('day', 'Daily'), ('month', 'Monthly'), ('year', 'Yearly')],
     filters: [ReportFilter.dateRange, ReportFilter.customer],
     columns: [
       ReportColumn('date', 'Date', ColType.date),
