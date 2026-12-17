@@ -1,7 +1,10 @@
+import 'package:decimal/decimal.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../money/money.dart';
 import '../network/paged.dart';
 import 'states.dart';
 
@@ -27,6 +30,8 @@ class PagedListView<T> extends StatefulWidget {
     this.header,
     this.separated = true,
     this.footerBuilder,
+    this.totalLabels = const {},
+    this.countLabel = 'records',
   });
 
   final PageFetcher<T> fetch;
@@ -42,8 +47,15 @@ class PagedListView<T> extends StatefulWidget {
   final Widget? header;
   final bool separated;
 
-  /// Optional summary built from the last loaded page (e.g. total count).
-  final Widget Function(BuildContext context, int total)? footerBuilder;
+  /// Optional custom summary; replaces the default [TotalsBar].
+  final Widget Function(BuildContext context, int total, Map<String, dynamic> totals)? footerBuilder;
+
+  /// RULE (Akash, 17 Dec): every list shows a total bar. Keys of `meta.totals` to show, with labels
+  /// (e.g. {'amount': 'Total'}); money values are formatted as ₹. Unlisted keys are hidden.
+  final Map<String, String> totalLabels;
+
+  /// Word after the record count, e.g. "invoices".
+  final String countLabel;
 
   @override
   State<PagedListView<T>> createState() => _PagedListViewState<T>();
@@ -56,6 +68,7 @@ class _PagedListViewState<T> extends State<PagedListView<T>> {
   Timer? _debounce;
   int _page = 0;
   int _total = 0;
+  Map<String, dynamic> _totals = const {};
   bool _hasMore = true;
   bool _loading = false;
   Object? _error;
@@ -122,6 +135,7 @@ class _PagedListViewState<T> extends State<PagedListView<T>> {
         _page = result.currentPage;
         _hasMore = result.hasMore;
         _total = result.total;
+        _totals = result.totals;
         _loading = false;
       });
     } catch (e) {
@@ -218,8 +232,69 @@ class _PagedListViewState<T> extends State<PagedListView<T>> {
         Expanded(
           child: RefreshIndicator(onRefresh: _reload, child: body),
         ),
-        if (widget.footerBuilder != null && _items.isNotEmpty) widget.footerBuilder!(context, _total),
+        if (_items.isNotEmpty)
+          widget.footerBuilder?.call(context, _total, _totals) ??
+              TotalsBar(count: _total, countLabel: widget.countLabel, totals: _totals, labels: widget.totalLabels),
       ],
     );
+  }
+}
+
+/// Bottom bar with the record count and the server's totals (whole filtered result).
+class TotalsBar extends StatelessWidget {
+  const TotalsBar({
+    super.key,
+    required this.count,
+    this.countLabel = 'records',
+    this.totals = const {},
+    this.labels = const {},
+    this.extra = const [],
+  });
+
+  /// Pre-formatted totals for local lists, e.g. ['Total: ₹ 1,200.00'].
+  final List<String> extra;
+  final int count;
+  final String countLabel;
+  final Map<String, dynamic> totals;
+  final Map<String, String> labels;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final parts = <Widget>[
+      Text('$count $countLabel', style: theme.textTheme.labelLarge),
+      for (final e in labels.entries)
+        if (totals[e.key] != null)
+          Text(
+            '${e.value}: ${_fmt(totals[e.key])}',
+            style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+          ),
+      for (final x in extra) Text(x, style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
+    ];
+    return Material(
+      color: theme.colorScheme.surfaceContainerHighest,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Wrap(alignment: WrapAlignment.spaceBetween, spacing: 16, runSpacing: 4, children: parts),
+        ),
+      ),
+    );
+  }
+
+  static String _fmt(Object? v) {
+    if (v is Map) {
+      // {amount, type: Dr/Cr}
+      final amt = Decimal.tryParse('${v['amount'] ?? v['balance'] ?? 0}') ?? Decimal.zero;
+      final side = v['type'] ?? v['balance_type'];
+      return '${formatInr(amt)}${side == null ? '' : ' $side'}';
+    }
+    final s = '$v';
+    if (s.contains('.')) {
+      final d = Decimal.tryParse(s);
+      if (d != null) return formatInr(d);
+    }
+    return s;
   }
 }

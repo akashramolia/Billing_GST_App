@@ -149,3 +149,12 @@ subscribers for "Switch subscriber".
 - `GET /app/version-check?platform=&version=` (no auth) → `{data: {update_required, latest_version, store_url, message}}`. Called at startup and on resume; network errors never block.
 - Any API call from a version marked "update required" → **426** `{code: "UPDATE_REQUIRED", message, store_url, latest_version}` → app shows only the Update page.
 - Admin: `GET/POST /admin/app-versions`, `PUT/DELETE /admin/app-versions/{id}` with `{platform, version, update_required, store_url?, message?}`.
+
+## Batch 17 Dec (proposed to web; adjust when web confirms)
+
+- `GET /companies/{c}/ledgers/{id}/balance?fy=&as_of=` → `{balance, balance_type}`; ledger/client/supplier list rows carry `balance`, `balance_type`.
+- `DELETE` on each voucher type's path → 204 (409/422 with message when refused).
+- `POST /companies/{c}/invoice-qr` (multipart `qr`), `DELETE /companies/{c}/invoice-qr`; settings return `invoice_qr_url`.
+- PDF: app sends `format` = company `invoice_template` for View/Share/copies; Print may choose another.
+- Lists return `meta.totals` over the whole filtered result: vouchers `{amount}`, ledgers `{debit, credit}`, products `{stock_value}`, admin accounts `{companies, users}`.
+- Group admin: `/auth/me.admin_role` = `super|group`; `GET/POST /admin/admins`, `PUT /admin/admins/{id}` (super only); subscriber rows `admin: {id, name}`.

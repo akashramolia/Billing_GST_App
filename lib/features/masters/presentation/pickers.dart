@@ -34,6 +34,17 @@ Future<AccountGroup?> pickGroup(BuildContext context, WidgetRef ref, {int? exclu
   return picked?.$1;
 }
 
+/// Helper text "Balance: ₹ 1,200.00 Dr" for a picked ledger (null while loading / none picked).
+String? ledgerBalanceHelper(WidgetRef ref, int? ledgerId) {
+  if (ledgerId == null) return null;
+  final b = ref.watch(ledgerBalanceProvider(ledgerId));
+  return b.when(
+    data: (v) => 'Current balance: ${formatInr(v.amount)} ${v.side}',
+    loading: () => 'Current balance: …',
+    error: (_, _) => null,
+  );
+}
+
 String ledgerSubtitle(Ledger l) => [
   l.groupName,
   if (l.balance != null) '${formatInr(l.balance!.amount)} ${l.balance!.side}',
@@ -62,7 +73,12 @@ Future<Ledger?> pickParty(BuildContext context, WidgetRef ref, {required bool cu
     title: customer ? 'Select client' : 'Select supplier',
     search: searchFromPaged(repo.list),
     label: (l) => l.name,
-    subtitle: (l) => [l.gstin, l.stateName, l.city].whereType<String>().join(' · '),
+    subtitle: (l) => [
+      l.gstin,
+      l.stateName,
+      l.city,
+      if (l.balance != null) '${formatInr(l.balance!.amount)} ${l.balance!.side}',
+    ].whereType<String>().join(' · '),
     createLabel: customer ? 'Add new client' : 'Add new supplier',
     onCreate: () => context.push<Ledger>(customer ? '/clients/new' : '/suppliers/new'),
   );

@@ -57,6 +57,12 @@ class _LedgerListScreenState extends ConsumerState<LedgerListScreen> {
       body: PagedListView<Ledger>(
         controller: _controller,
         fetch: repo.list,
+        countLabel: switch (widget.mode) {
+          LedgerMode.ledger => 'ledgers',
+          LedgerMode.client => 'clients',
+          LedgerMode.supplier => 'suppliers',
+        },
+        totalLabels: const {'debit': 'Dr', 'credit': 'Cr'},
         filters: {if (widget.groupId != null) 'group_id': widget.groupId},
         searchHint: isParty ? 'Search name, GSTIN or mobile' : 'Search ledgers',
         emptyMessage: 'No ${widget.mode.label.toLowerCase()}s yet',
@@ -252,30 +258,41 @@ class _PartyHistory extends ConsumerWidget {
         if (rows.isEmpty) {
           return EmptyView(message: mode == LedgerMode.client ? 'No sales yet' : 'No purchases yet');
         }
-        return ListView.separated(
-          itemCount: rows.length,
-          separatorBuilder: (_, _) => const Divider(height: 1),
-          itemBuilder: (c, i) {
-            final r = rows[i];
-            final cancelled = r.str('status') == 'cancelled';
-            return ListTile(
-              title: Text(
-                '${voucherTypeLabel(r.strOrNull('type') ?? r.strOrNull('voucher_type'))} ${r.str('voucher_number')}',
-              ),
-              subtitle: Text(displayDate(r.dateOrNull('date')) + (cancelled ? ' · CANCELLED' : '')),
-              trailing: Text(
-                formatInr(r.dec('grand_total')),
-                style: TextStyle(decoration: cancelled ? TextDecoration.lineThrough : null),
-              ),
-              onTap: () => context.push(
-                '/vouchers/${voucherRouteKey(r.strOrNull('type') ?? r.strOrNull('voucher_type'))}/${r.intOf('id')}',
-              ),
-            );
-          },
+        final active = rows.where((r) => r.str('status') != 'cancelled');
+        return Column(
+          children: [
+            Expanded(child: _historyList(rows)),
+            TotalsBar(
+              count: rows.length,
+              countLabel: 'vouchers',
+              extra: ['Total: ${formatInr(sum(active.map((r) => r.dec('grand_total'))))}'],
+            ),
+          ],
         );
       },
     );
   }
+
+  Widget _historyList(List<Map<String, dynamic>> rows) => ListView.separated(
+    itemCount: rows.length,
+    separatorBuilder: (_, _) => const Divider(height: 1),
+    itemBuilder: (c, i) {
+      final r = rows[i];
+      final cancelled = r.str('status') == 'cancelled';
+      return ListTile(
+        title: Text(
+          '${voucherTypeLabel(r.strOrNull('type') ?? r.strOrNull('voucher_type'))} ${r.str('voucher_number')}',
+        ),
+        subtitle: Text(displayDate(r.dateOrNull('date')) + (cancelled ? ' · CANCELLED' : '')),
+        trailing: Text(
+          formatInr(r.dec('grand_total')),
+          style: TextStyle(decoration: cancelled ? TextDecoration.lineThrough : null),
+        ),
+        onTap: () =>
+            c.push('/vouchers/${voucherRouteKey(r.strOrNull('type') ?? r.strOrNull('voucher_type'))}/${r.intOf('id')}'),
+      );
+    },
+  );
 }
 
 class _PartyOutstanding extends ConsumerWidget {

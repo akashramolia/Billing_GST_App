@@ -45,6 +45,9 @@ class VoucherRepository {
   Future<Voucher> cancel(VoucherType type, int id, String reason) async =>
       Voucher.fromJson(await _api.postData('${_base(type)}/$id/cancel', data: {'reason': reason}), type);
 
+  /// Permanently deletes the voucher (Akash, 17 Dec): postings and stock are removed by the server.
+  Future<void> delete(VoucherType type, int id) => _api.delete('${_base(type)}/$id');
+
   /// Pre-filled, unsaved copy.
   Future<Voucher> duplicate(VoucherType type, int id) async {
     final v = Voucher.fromJson(await _api.postData('${_base(type)}/$id/duplicate'), type);

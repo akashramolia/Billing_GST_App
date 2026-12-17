@@ -324,6 +324,7 @@ class _LedgerVoucherFormState extends ConsumerState<LedgerVoucherForm> {
           }
         }),
         serverError: _errors['cash_bank_ledger_id'],
+        helper: ledgerBalanceHelper(ref, _v.cashBankLedgerId),
       ),
       AppDropdown<String>(
         label: 'Payment mode',
@@ -405,6 +406,7 @@ class _LedgerVoucherFormState extends ConsumerState<LedgerVoucherForm> {
                     },
                     onChanged: (_) {},
                     serverError: _errors['lines.$i.ledger_id'],
+                    helper: ledgerBalanceHelper(ref, line.ledgerId),
                   ),
                 ),
                 IconButton(

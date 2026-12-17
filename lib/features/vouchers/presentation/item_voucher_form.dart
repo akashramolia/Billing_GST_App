@@ -350,8 +350,10 @@ class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
               }
             },
             serverError: _errors['party_ledger_id'],
-            helper: [if (_v.partyGstin != null) 'GSTIN ${_v.partyGstin}' else if (_v.partyName != null) 'Unregistered']
-                .join(),
+            helper: [
+              if (_v.partyGstin != null) 'GSTIN ${_v.partyGstin}' else if (_v.partyName != null) 'Unregistered',
+              ?ledgerBalanceHelper(ref, _v.partyLedgerId),
+            ].join(' · '),
           ),
           if (t == VoucherType.sales && _v.partyLedgerId == null) ...[
             AppTextField(
@@ -417,6 +419,7 @@ class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
                     itemLabel: (id) => ledgers.where((l) => l.id == id).firstOrNull?.name ?? _v.accountLedgerName ?? '',
                     onChanged: (id) => setState(() => _v.accountLedgerId = id),
                     serverError: _errors['main_ledger_id'],
+                    helper: ledgerBalanceHelper(ref, _v.accountLedgerId),
                   );
                 },
               ),

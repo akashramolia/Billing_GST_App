@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/context/app_context.dart';
@@ -10,6 +12,9 @@ class CompanySettings {
   final Map<String, dynamic> raw;
 
   bool get roundOff => raw.boolOf('round_off', true);
+
+  /// Uploaded payment QR image printed on invoices (Akash, 17 Dec).
+  String? get invoiceQrUrl => raw.strOrNull('invoice_qr_url');
   bool get allowNegativeStock => raw.boolOf('allow_negative_stock');
   bool get ratesIncludeTax => raw.boolOf('rates_include_tax');
   String get registrationType => raw.str('gst_registration_type', 'regular');
@@ -41,6 +46,21 @@ class CompanySettingsController extends AsyncNotifier<CompanySettings> {
     final scope = ref.read(companyScopeProvider);
     final updated = await ref.read(apiClientProvider).putData(scope.path('/settings'), data: changes);
     state = AsyncData(CompanySettings(updated.isEmpty ? {...?state.value?.raw, ...changes} : updated));
+  }
+
+  /// `POST /companies/{c}/invoice-qr` (multipart `qr`), then reload settings.
+  Future<void> uploadQr(File file) async {
+    final scope = ref.read(companyScopeProvider);
+    await ref.read(apiClientProvider).upload(scope.path('/invoice-qr'), 'qr', file);
+    ref.invalidateSelf();
+    await future;
+  }
+
+  Future<void> removeQr() async {
+    final scope = ref.read(companyScopeProvider);
+    await ref.read(apiClientProvider).delete(scope.path('/invoice-qr'));
+    ref.invalidateSelf();
+    await future;
   }
 }
 
