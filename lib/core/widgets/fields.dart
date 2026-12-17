@@ -227,6 +227,7 @@ class AppDropdown<T> extends StatelessWidget {
     required this.onChanged,
     this.required = false,
     this.serverError,
+    this.helper,
   });
 
   final String label;
@@ -236,6 +237,7 @@ class AppDropdown<T> extends StatelessWidget {
   final ValueChanged<T?>? onChanged;
   final bool required;
   final String? serverError;
+  final String? helper;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -252,7 +254,7 @@ class AppDropdown<T> extends StatelessWidget {
           ),
       ],
       onChanged: onChanged,
-      decoration: InputDecoration(labelText: required ? '$label *' : label, errorText: serverError),
+      decoration: InputDecoration(labelText: required ? '$label *' : label, errorText: serverError, helperText: helper),
       validator: (v) => required && v == null ? '$label is required' : null,
     ),
   );

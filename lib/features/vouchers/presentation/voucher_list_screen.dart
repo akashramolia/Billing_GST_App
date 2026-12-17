@@ -99,12 +99,8 @@ class _VoucherListScreenState extends ConsumerState<VoucherListScreen> {
             ],
           ),
         ),
-        footerBuilder: (c, total) => Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(8),
-          color: Theme.of(c).colorScheme.surfaceContainerHighest,
-          child: Text('$total ${widget.type.plural.toLowerCase()}', textAlign: TextAlign.center),
-        ),
+        countLabel: widget.type.plural.toLowerCase(),
+        totalLabels: const {'amount': 'Total'},
         itemBuilder: (c, v) => ListTile(
           title: Row(
             children: [

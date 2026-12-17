@@ -22,7 +22,23 @@ class Subscriber {
   DateTime? get deletionRequestedAt => raw.dateOrNull('deletion_requested_at');
   List<Map<String, dynamic>> get users => raw.listOfMaps('users');
   List<Map<String, dynamic>> get companies => raw.listOfMaps('companies');
+
+  /// Group admin who owns this subscriber (null = created by the super admin / self sign-up).
+  String? get adminName => raw.mapOrNull('admin')?.strOrNull('name');
   int? get vouchersCount => raw.intOrNull('vouchers_count') ?? raw.intOrNull('vouchers');
+}
+
+/// A group admin (super admin only manages these).
+class GroupAdmin {
+  const GroupAdmin(this.raw);
+  final Map<String, dynamic> raw;
+  int get id => raw.intOf('id');
+  String get name => raw.str('name');
+  String get email => raw.str('email');
+  String? get mobile => raw.strOrNull('mobile');
+  bool get isActive => raw.containsKey('is_active') ? raw.boolOf('is_active') : true;
+  int get accountsCount => raw.intOf('accounts_count');
+  DateTime? get createdAt => raw.dateOrNull('created_at');
 }
 
 class Plan {
@@ -87,6 +103,19 @@ class AdminRepository {
 
   Future<List<Plan>> plans() async => (await _api.getList('/admin/plans')).map(Plan.new).toList();
 
+  Future<Paged<GroupAdmin>> admins(ListQuery q) async {
+    final body = await _api.get('/admin/admins', query: q.toParams());
+    return Paged.fromJson(body is Map ? body.cast<String, dynamic>() : {'data': body}, GroupAdmin.new);
+  }
+
+  Future<GroupAdmin> saveAdmin(int? id, Map<String, dynamic> body) async => GroupAdmin(
+    id == null ? await _api.postData('/admin/admins', data: body) : await _api.putData('/admin/admins/$id', data: body),
+  );
+
+  /// Super admin: move a subscriber to a group admin (null = back to the super admin).
+  Future<void> assignAdmin(int accountId, int? adminId) =>
+      _api.putData('/admin/accounts/$accountId/admin', data: {'admin_id': adminId});
+
   Future<List<AppVersionRow>> appVersions() async =>
       (await _api.getList('/admin/app-versions')).map(AppVersionRow.new).toList();
 
@@ -116,3 +145,9 @@ final subscriberProvider = FutureProvider.autoDispose.family<Subscriber, int>(
 final appVersionsProvider = FutureProvider.autoDispose<List<AppVersionRow>>(
   (ref) => ref.watch(adminRepositoryProvider).appVersions(),
 );
+
+/// Active group admins for pickers (super admin only).
+final groupAdminsProvider = FutureProvider.autoDispose<List<GroupAdmin>>((ref) async {
+  final page = await ref.watch(adminRepositoryProvider).admins(const ListQuery(perPage: 100));
+  return page.items.where((a) => a.isActive).toList();
+});

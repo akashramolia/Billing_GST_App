@@ -152,6 +152,7 @@ class _LineEditorState extends ConsumerState<_LineEditor> {
                   return l.name;
                 },
                 onChanged: (_) => setState(() {}),
+                helper: ledgerBalanceHelper(ref, _item.ledgerId),
               )
             else
               PickerField<String>(

@@ -434,7 +434,7 @@ class Voucher {
           if (type == VoucherType.sales || type == VoucherType.creditNote)
             'place_of_supply_state_id': placeOfSupplyStateId,
           'reverse_charge': reverseCharge,
-          if (type == VoucherType.sales) ...{'credit_days': creditDays, 'template': template},
+          if (type == VoucherType.sales) ...{'credit_days': creditDays, 'template': ?template},
           if (type == VoucherType.sales && partyLedgerId == null) ...{
             'billing_name': billingName,
             'billing_mobile': billingMobile,

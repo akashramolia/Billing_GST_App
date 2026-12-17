@@ -7,6 +7,7 @@ import '../../admin/presentation/admin_screens.dart' show showSwitchSubscriber, 
 import '../../../core/auth/token_store.dart';
 import '../../../core/context/app_context.dart';
 import '../../../core/widgets/fields.dart';
+import '../../../core/widgets/paged_list.dart' show TotalsBar;
 import '../../../core/widgets/states.dart';
 import '../data/company.dart';
 import '../data/company_repository.dart';
@@ -108,6 +109,9 @@ class CompanyListScreen extends ConsumerWidget {
     final active = ref.watch(appContextProvider).value?.company?.id;
     return Scaffold(
       appBar: AppBar(title: const Text('Companies')),
+      bottomNavigationBar: companies.value == null
+          ? null
+          : TotalsBar(count: companies.value!.length, countLabel: 'companies'),
       floatingActionButton: FloatingActionButton(
         onPressed: () => context.push('/companies/new'),
         child: const Icon(Icons.add),

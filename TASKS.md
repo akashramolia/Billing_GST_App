@@ -230,6 +230,17 @@ Admin marks an app version "update required"; that version then shows only the U
 | APP-UPD-02 | Blocking "Update app" page (store link, message, check again) | P0 | 🟨 | 90 % | Play Store link by default |
 | APP-UPD-03 | Admin: App versions page (add, mark/unmark update required, edit, delete) | P0 | 🟨 | 90 % | `/admin/app-versions` |
 
+## Batch 17 Dec (Akash)
+
+| ID | Task | Pri | Status | Progress | Notes |
+|---|---|---|---|---|---|
+| APP-NEW-01 | Show the current ledger balance when a ledger is picked (party, cash/bank, sales ledger, journal lines) + balances in pickers | P0 | 🟨 | 90 % | `GET /ledgers/{id}/balance` |
+| APP-NEW-02 | Delete option for every voucher type (with confirmation; cancel stays) | P0 | 🟨 | 90 % | `DELETE` per-type path; RULES §3.2 changed |
+| APP-NEW-03 | Upload / replace / remove payment QR image in Invoice design; printed on invoices | P0 | 🟨 | 90 % | `POST/DELETE /invoice-qr`, `invoice_qr_url` |
+| APP-NEW-04 | Bug: default invoice design not used for View / Share / copies | P0 | 🟨 | 90 % | App now sends the company default `format` |
+| APP-NEW-05 | Totals in every list and grid + rule (RULES §2.9) | P0 | 🟨 | 90 % | `meta.totals`; `TotalsBar` |
+| APP-NEW-06 | Group admin role: role-aware admin area, Group admins page (super only), owner shown on subscribers | P0 | 🟨 | 90 % | `admin_role`, `/admin/admins` |
+
 ## Post-launch / later (P2) — see `docs/modules/19_future_roadmap.md`
 Offline SQLite sync · thermal/Bluetooth printer · barcode · e-Invoice / e-Way Bill · GSTR-1 ·
 multi-user roles · paid plans · contra voucher · stock journal.

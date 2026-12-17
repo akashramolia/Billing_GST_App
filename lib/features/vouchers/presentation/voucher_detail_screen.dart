@@ -79,6 +79,13 @@ Future<void> _withPdf(
   if (file != null && context.mounted) await then(file);
 }
 
+/// Design for View / Share / copies: the invoice's own picked design, else the company default
+/// (Settings → Invoice design). Only Print offers a different design.
+String? _defaultFormat(WidgetRef ref, Voucher v) {
+  if (v.type != VoucherType.sales) return null;
+  return v.template ?? ref.read(companySettingsProvider).value?.invoiceTemplate;
+}
+
 String _shareText(WidgetRef ref, Voucher v) {
   final settings = ref.read(companySettingsProvider).value;
   final tpl = settings?.whatsappTemplate;
@@ -109,7 +116,7 @@ class _ShareBar extends ConsumerWidget {
             for (final t in templates)
               ListTile(
                 title: Text(t.name),
-                trailing: t.key == (voucher.template ?? 'classic') ? const Icon(Icons.check) : null,
+                trailing: t.key == (_defaultFormat(ref, voucher) ?? 'classic') ? const Icon(Icons.check) : null,
                 onTap: () => Navigator.pop(c, t.key),
               ),
           ],
@@ -121,6 +128,7 @@ class _ShareBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final v = voucher;
+    ref.watch(companySettingsProvider); // loads the default design used below
     final files = ref.read(fileServiceProvider);
     return SafeArea(
       child: Padding(
@@ -137,12 +145,18 @@ class _ShareBar extends ConsumerWidget {
                     builder: (_) => PdfViewScreen(file: f, title: '${v.type.label} ${v.number ?? ''}'),
                   ),
                 );
-              }, format: v.template),
+              }, format: _defaultFormat(ref, v)),
             ),
             TextButton.icon(
               icon: const Icon(Icons.share),
               label: const Text('Share'),
-              onPressed: () => _withPdf(context, ref, v, (f) => files.share(f, text: _shareText(ref, v))),
+              onPressed: () => _withPdf(
+                context,
+                ref,
+                v,
+                (f) => files.share(f, text: _shareText(ref, v)),
+                format: _defaultFormat(ref, v),
+              ),
             ),
             TextButton.icon(
               icon: const Icon(Icons.print),
@@ -150,7 +164,7 @@ class _ShareBar extends ConsumerWidget {
               onPressed: () async {
                 final format = await _chooseFormat(context, ref);
                 if (!context.mounted) return;
-                await _withPdf(context, ref, v, (f) => files.printPdf(f), format: format ?? v.template);
+                await _withPdf(context, ref, v, (f) => files.printPdf(f), format: format ?? _defaultFormat(ref, v));
               },
             ),
           ],
@@ -167,6 +181,7 @@ class _ActionsMenu extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final v = voucher;
+    ref.watch(companySettingsProvider);
     final repo = ref.read(voucherRepositoryProvider);
     return PopupMenuButton<String>(
       onSelected: (action) async {
@@ -194,7 +209,7 @@ class _ActionsMenu extends ConsumerWidget {
                 ref,
                 v,
                 (f) => ref.read(fileServiceProvider).printPdf(f),
-                format: v.template,
+                format: _defaultFormat(ref, v),
                 copy: copy,
               );
             }
@@ -215,6 +230,23 @@ class _ActionsMenu extends ConsumerWidget {
             if (reason == null || !context.mounted) return;
             final done = await runWithProgress(context, () => repo.cancel(v.type, v.id!, reason), success: 'Cancelled');
             if (done != null) ref.invalidate(voucherProvider((v.type, v.id!)));
+          case 'delete':
+            final ok = await confirmDialog(
+              context,
+              title: 'Delete ${v.type.label.toLowerCase()} ${v.number ?? ''}?',
+              message:
+                  'This permanently removes the voucher, its accounting entries and stock movements. '
+                  'This cannot be undone. To keep a record instead, use "Cancel voucher".',
+              confirmLabel: 'Delete',
+              destructive: true,
+            );
+            if (!ok || !context.mounted) return;
+            final deleted = await runWithProgress(
+              context,
+              () => repo.delete(v.type, v.id!).then((_) => true),
+              success: 'Deleted',
+            );
+            if (deleted == true && context.mounted) context.pop(true);
         }
       },
       itemBuilder: (_) => [
@@ -231,6 +263,10 @@ class _ActionsMenu extends ConsumerWidget {
             child: Text(v.type == VoucherType.sales ? 'Record receipt' : 'Record payment'),
           ),
         if (!v.isCancelled) const PopupMenuItem(value: 'cancel', child: Text('Cancel voucher')),
+        PopupMenuItem(
+          value: 'delete',
+          child: Text('Delete voucher', style: TextStyle(color: Theme.of(context).colorScheme.error)),
+        ),
       ],
     );
   }

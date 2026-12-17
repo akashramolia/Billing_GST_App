@@ -42,6 +42,8 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen> {
       body: PagedListView<Product>(
         controller: _controller,
         fetch: ref.read(productRepositoryProvider).list,
+        countLabel: 'products',
+        totalLabels: const {'stock_value': 'Stock value'},
         searchHint: 'Search name, code or HSN',
         filters: {'category_id': _categoryId, if (_lowStock) 'low_stock': 1},
         emptyMessage: 'No products yet',
@@ -564,34 +566,17 @@ class ProductDetailScreen extends ConsumerWidget {
                         ? unwrapList(body)
                         : (data is Map ? data.cast<String, dynamic>().listOfMaps('entries') : <Map<String, dynamic>>[]);
                     if (rows.isEmpty) return const EmptyView(message: 'No stock movements yet');
-                    return ListView.separated(
-                      itemCount: rows.length,
-                      separatorBuilder: (_, _) => const Divider(height: 1),
-                      itemBuilder: (c, i) {
-                        final r = rows[i];
-                        final inQty = r.dec('qty_in');
-                        final outQty = r.dec('qty_out');
-                        final type = r.strOrNull('voucher_type');
-                        return ListTile(
-                          title: Text('${voucherTypeLabel(type)} ${r.str('voucher_number')}'),
-                          subtitle: Text('${displayDate(r.dateOrNull('date'))} · ${r.str('party_name')}'),
-                          trailing: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Text(
-                                inQty > Decimal.zero ? '+${formatQty(inQty)}' : '-${formatQty(outQty)}',
-                                style: TextStyle(color: inQty > Decimal.zero ? Colors.green.shade700 : null),
-                              ),
-                              if (r.decOrNull('balance_qty') != null)
-                                Text('Bal ${formatQty(r.dec('balance_qty'))}', style: Theme.of(c).textTheme.bodySmall),
-                            ],
-                          ),
-                          onTap: r.intOrNull('voucher_id') == null
-                              ? null
-                              : () => context.push('/vouchers/${voucherRouteKey(type)}/${r.intOf('voucher_id')}'),
-                        );
-                      },
+                    final totalIn = sum(rows.map((r) => r.dec('qty_in')));
+                    final totalOut = sum(rows.map((r) => r.dec('qty_out')));
+                    return Column(
+                      children: [
+                        Expanded(child: _stockList(context, rows)),
+                        TotalsBar(
+                          count: rows.length,
+                          countLabel: 'movements',
+                          extra: ['In: ${formatQty(totalIn)}', 'Out: ${formatQty(totalOut)}'],
+                        ),
+                      ],
                     );
                   },
                 ),
@@ -601,6 +586,36 @@ class ProductDetailScreen extends ConsumerWidget {
       ),
     );
   }
+
+  Widget _stockList(BuildContext context, List<Map<String, dynamic>> rows) => ListView.separated(
+    itemCount: rows.length,
+    separatorBuilder: (_, _) => const Divider(height: 1),
+    itemBuilder: (c, i) {
+      final r = rows[i];
+      final inQty = r.dec('qty_in');
+      final outQty = r.dec('qty_out');
+      final type = r.strOrNull('voucher_type');
+      return ListTile(
+        title: Text('${voucherTypeLabel(type)} ${r.str('voucher_number')}'),
+        subtitle: Text('${displayDate(r.dateOrNull('date'))} · ${r.str('party_name')}'),
+        trailing: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text(
+              inQty > Decimal.zero ? '+${formatQty(inQty)}' : '-${formatQty(outQty)}',
+              style: TextStyle(color: inQty > Decimal.zero ? Colors.green.shade700 : null),
+            ),
+            if (r.decOrNull('balance_qty') != null)
+              Text('Bal ${formatQty(r.dec('balance_qty'))}', style: Theme.of(c).textTheme.bodySmall),
+          ],
+        ),
+        onTap: r.intOrNull('voucher_id') == null
+            ? null
+            : () => context.push('/vouchers/${voucherRouteKey(type)}/${r.intOf('voucher_id')}'),
+      );
+    },
+  );
 }
 
 /// Category list with add/rename/delete (APP-PRD-03).
@@ -627,6 +642,9 @@ class CategoryListScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       appBar: const CompanyAppBar(title: 'Product categories'),
+      bottomNavigationBar: ref.watch(categoriesProvider).value == null
+          ? null
+          : TotalsBar(count: ref.watch(categoriesProvider).value!.length, countLabel: 'categories'),
       floatingActionButton: FloatingActionButton(onPressed: () => _edit(context, ref), child: const Icon(Icons.add)),
       body: AsyncView<List<Category>>(
         value: ref.watch(categoriesProvider),

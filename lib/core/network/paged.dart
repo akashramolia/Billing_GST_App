@@ -6,6 +6,7 @@ class Paged<T> {
     required this.lastPage,
     required this.total,
     required this.perPage,
+    this.totals = const {},
   });
 
   final List<T> items;
@@ -13,6 +14,9 @@ class Paged<T> {
   final int lastPage;
   final int total;
   final int perPage;
+
+  /// `meta.totals`: sums over the whole filtered result (not just this page), e.g. {amount: "1234.00"}.
+  final Map<String, dynamic> totals;
 
   bool get hasMore => currentPage < lastPage;
 
@@ -29,6 +33,7 @@ class Paged<T> {
       lastPage: asInt(meta['last_page'], 1),
       total: asInt(meta['total'], data.length),
       perPage: asInt(meta['per_page'], data.length),
+      totals: (meta['totals'] as Map?)?.cast<String, dynamic>() ?? const {},
     );
   }
 }

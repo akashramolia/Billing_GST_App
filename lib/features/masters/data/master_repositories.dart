@@ -69,6 +69,12 @@ class LedgerExtras {
     return body is Map ? body.cast<String, dynamic>() : {'data': body};
   }
 
+  /// Current balance (`GET /ledgers/{id}/balance`), up to [asOf] when given.
+  Future<DrCr> balance(int ledgerId, {String? asOf}) async {
+    final data = await _api.getData(_scope.path('/ledgers/$ledgerId/balance'), query: {'as_of': asOf});
+    return DrCr.fromJson(data, 'balance', 'balance_type');
+  }
+
   Future<List<Map<String, dynamic>>> outstandingBills(int ledgerId) =>
       _api.getList(_scope.path('/ledgers/$ledgerId/outstanding-bills'));
 
@@ -93,4 +99,9 @@ class LedgerExtras {
 
 final ledgerExtrasProvider = Provider(
   (ref) => LedgerExtras(ref.watch(apiClientProvider), ref.watch(companyScopeProvider)),
+);
+
+/// Balance shown under a ledger field once a ledger is picked (Akash, 17 Dec).
+final ledgerBalanceProvider = FutureProvider.autoDispose.family<DrCr, int>(
+  (ref, ledgerId) => ref.watch(ledgerExtrasProvider).balance(ledgerId),
 );
