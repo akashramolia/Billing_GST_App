@@ -71,10 +71,7 @@ class LedgerExtras {
 
   /// Current balance (`GET /ledgers/{id}/balance`), up to [asOf] when given.
   Future<DrCr> balance(int ledgerId, {String? asOf}) async {
-    final data = await _api.getData(
-      _scope.path('/ledgers/$ledgerId/balance'),
-      query: {'fy': _scope.fy.label, 'as_of': asOf},
-    );
+    final data = await _api.getData(_scope.path('/ledgers/$ledgerId/balance'), query: {'as_of': asOf});
     return DrCr.fromJson(data, 'balance', 'balance_type');
   }
 

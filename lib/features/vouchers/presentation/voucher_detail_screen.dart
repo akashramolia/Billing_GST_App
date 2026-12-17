@@ -79,11 +79,11 @@ Future<void> _withPdf(
   if (file != null && context.mounted) await then(file);
 }
 
-/// Design for View / Share / copies: the company's default invoice design (Settings → Invoice design).
-/// Only Print offers a different design. Fixes "default design saved but not applied".
+/// Design for View / Share / copies: the invoice's own picked design, else the company default
+/// (Settings → Invoice design). Only Print offers a different design.
 String? _defaultFormat(WidgetRef ref, Voucher v) {
   if (v.type != VoucherType.sales) return null;
-  return ref.read(companySettingsProvider).value?.invoiceTemplate ?? v.template;
+  return v.template ?? ref.read(companySettingsProvider).value?.invoiceTemplate;
 }
 
 String _shareText(WidgetRef ref, Voucher v) {

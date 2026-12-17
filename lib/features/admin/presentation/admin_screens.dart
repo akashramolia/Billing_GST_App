@@ -379,6 +379,15 @@ class SubscriberDetailScreen extends ConsumerWidget {
               InfoRow('Mobile', s.mobile),
               InfoRow('Plan', s.planName),
               InfoRow('Group admin', s.adminName),
+              if (ref.watch(sessionProvider).value?.isSuperAdmin ?? false)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    icon: const Icon(Icons.supervisor_account_outlined),
+                    label: const Text('Change group admin'),
+                    onPressed: () => _assignAdmin(context, ref, s),
+                  ),
+                ),
               InfoRow('Joined', displayDate(s.createdAt)),
               InfoRow('Companies', '${s.companiesCount}'),
               InfoRow('Users', '${s.usersCount}'),
@@ -449,6 +458,43 @@ class SubscriberDetailScreen extends ConsumerWidget {
     );
   }
 
+  Future<void> _assignAdmin(BuildContext context, WidgetRef ref, Subscriber s) async {
+    final admins = await runWithProgress(context, () => ref.read(groupAdminsProvider.future));
+    if (admins == null || !context.mounted) return;
+    final picked = await showModalBottomSheet<(int?,)>(
+      context: context,
+      showDragHandle: true,
+      builder: (c) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            const ListTile(title: Text('Managed by')),
+            ListTile(
+              leading: const Icon(Icons.admin_panel_settings_outlined),
+              title: const Text('No group admin (super admin only)'),
+              onTap: () => Navigator.pop(c, (null,)),
+            ),
+            for (final a in admins)
+              ListTile(
+                leading: const Icon(Icons.person_outline),
+                title: Text(a.name),
+                subtitle: Text(a.email),
+                trailing: a.name == s.adminName ? const Icon(Icons.check) : null,
+                onTap: () => Navigator.pop(c, (a.id,)),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (picked == null || !context.mounted) return;
+    await runWithProgress(
+      context,
+      () => ref.read(adminRepositoryProvider).assignAdmin(s.id, picked.$1),
+      success: 'Group admin updated',
+    );
+    ref.invalidate(subscriberProvider(s.id));
+  }
+
   Future<void> _suspend(BuildContext context, WidgetRef ref, Subscriber s) async {
     final reason = await promptText(
       context,
@@ -498,6 +544,7 @@ class _AddSubscriberScreenState extends ConsumerState<AddSubscriberScreen> {
   final _password = TextEditingController();
   final _errors = ServerErrors();
   int? _planId;
+  int? _adminId;
   bool _saving = false;
 
   @override
@@ -520,6 +567,7 @@ class _AddSubscriberScreenState extends ConsumerState<AddSubscriberScreen> {
         if (_mobile.text.trim().isNotEmpty) 'mobile': _mobile.text.trim(),
         if (_password.text.isNotEmpty) 'password': _password.text,
         'plan_id': ?_planId,
+        'admin_id': ?_adminId,
       });
       ref.invalidate(adminStatsProvider);
       if (!mounted) return;
@@ -539,7 +587,10 @@ class _AddSubscriberScreenState extends ConsumerState<AddSubscriberScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final plans = ref.watch(adminPlansProvider).value ?? const <Plan>[];
+    final superAdmin = ref.watch(sessionProvider).value?.isSuperAdmin ?? false;
+    // Group admins can't pick a plan or owner: the server uses the default plan and the group admin.
+    final plans = superAdmin ? (ref.watch(adminPlansProvider).value ?? const <Plan>[]) : const <Plan>[];
+    final admins = superAdmin ? (ref.watch(groupAdminsProvider).value ?? const <GroupAdmin>[]) : const <GroupAdmin>[];
     return Scaffold(
       appBar: AppBar(title: const Text('Add subscriber')),
       body: Form(
@@ -594,6 +645,15 @@ class _AddSubscriberScreenState extends ConsumerState<AddSubscriberScreen> {
                 itemLabel: (id) => plans.firstWhere((p) => p.id == id).name,
                 serverError: _errors['plan_id'],
                 onChanged: (v) => setState(() => _planId = v),
+              ),
+            if (admins.isNotEmpty)
+              AppDropdown<int>(
+                label: 'Group admin (optional)',
+                value: _adminId,
+                items: [for (final a in admins) a.id],
+                itemLabel: (id) => admins.firstWhere((a) => a.id == id).name,
+                serverError: _errors['admin_id'],
+                onChanged: (v) => setState(() => _adminId = v),
               ),
             const SizedBox(height: 8),
             const Text('The owner\'s email is marked verified. They can log in on the web panel and in the app.'),
@@ -864,6 +924,7 @@ class _GroupAdminsScreenState extends ConsumerState<GroupAdminsScreen> {
         fetch: repo.admins,
         searchHint: 'Search name or email',
         countLabel: 'group admins',
+        totalLabels: const {'accounts': 'Subscribers'},
         emptyMessage: 'No group admins yet. They can add and manage their own subscribers.',
         itemBuilder: (c, a) => ListTile(
           leading: CircleAvatar(child: Text(a.name.isEmpty ? '?' : a.name[0].toUpperCase())),

@@ -112,6 +112,10 @@ class AdminRepository {
     id == null ? await _api.postData('/admin/admins', data: body) : await _api.putData('/admin/admins/$id', data: body),
   );
 
+  /// Super admin: move a subscriber to a group admin (null = back to the super admin).
+  Future<void> assignAdmin(int accountId, int? adminId) =>
+      _api.putData('/admin/accounts/$accountId/admin', data: {'admin_id': adminId});
+
   Future<List<AppVersionRow>> appVersions() async =>
       (await _api.getList('/admin/app-versions')).map(AppVersionRow.new).toList();
 
@@ -141,3 +145,9 @@ final subscriberProvider = FutureProvider.autoDispose.family<Subscriber, int>(
 final appVersionsProvider = FutureProvider.autoDispose<List<AppVersionRow>>(
   (ref) => ref.watch(adminRepositoryProvider).appVersions(),
 );
+
+/// Active group admins for pickers (super admin only).
+final groupAdminsProvider = FutureProvider.autoDispose<List<GroupAdmin>>((ref) async {
+  final page = await ref.watch(adminRepositoryProvider).admins(const ListQuery(perPage: 100));
+  return page.items.where((a) => a.isActive).toList();
+});

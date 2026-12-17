@@ -87,7 +87,8 @@ class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
 
   Future<void> _initNew() async {
     final settings = await ref.read(companySettingsProvider.future);
-    _v.template = settings.invoiceTemplate;
+    // Null = the company's default design (Settings → Invoice design), applied by the server.
+    _v.template = null;
     final fy = ref.read(companyScopeProvider).fy;
     if (!fy.contains(_v.date)) _v.date = fy.endDate.isBefore(DateTime.now()) ? fy.endDate : fy.startDate;
     // Default sales / purchase ledger.
@@ -436,12 +437,15 @@ class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
                 Builder(
                   builder: (c) {
                     final templates = ref.watch(invoiceTemplatesProvider).value ?? kDefaultInvoiceTemplates;
+                    const useDefault = '_default';
                     return AppDropdown<String>(
                       label: 'Invoice design',
-                      value: _v.template,
-                      items: [for (final x in templates) x.key],
-                      itemLabel: (k) => templates.where((x) => x.key == k).firstOrNull?.name ?? k,
-                      onChanged: (k) => setState(() => _v.template = k),
+                      value: _v.template ?? useDefault,
+                      items: [useDefault, for (final x in templates) x.key],
+                      itemLabel: (k) => k == useDefault
+                          ? 'Company default'
+                          : templates.where((x) => x.key == k).firstOrNull?.name ?? k,
+                      onChanged: (k) => setState(() => _v.template = k == useDefault ? null : k),
                     );
                   },
                 ),
