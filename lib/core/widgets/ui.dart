@@ -206,3 +206,218 @@ class StatusPill extends StatelessWidget {
     ),
   );
 }
+
+/// "● Title" and an outlined card of label/value rows (detail screens, APP-UI-03).
+/// Rows with no value are left out, and the whole section hides when none has one.
+class InfoSection extends StatelessWidget {
+  const InfoSection(this.title, {super.key, required this.rows, this.color, this.trailing});
+  final String title;
+  final List<(String, String?)> rows;
+  final Color? color;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = [
+      for (final r in rows)
+        if (r.$2 != null && r.$2!.trim().isNotEmpty) r,
+    ];
+    if (shown.isEmpty) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    final label = theme.textTheme.bodyMedium?.copyWith(color: AristoColors.muted);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionTitle(title, color: color, trailing: trailing),
+        OutlineCard(
+          padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+          child: Column(
+            children: [
+              for (final (label0, value) in shown)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 5),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(width: 132, child: Text(label0, style: label)),
+                      Expanded(child: Text(value!, style: theme.textTheme.bodyMedium)),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// "● Title" and an outlined card holding [children] separated by thin lines
+/// (settings menus, link lists, form groups).
+class CardSection extends StatelessWidget {
+  const CardSection(
+    this.title, {
+    super.key,
+    required this.children,
+    this.color,
+    this.trailing,
+    this.padding,
+    this.count,
+  });
+  final String? title;
+  final int? count;
+  final List<Widget> children;
+  final Color? color;
+  final Widget? trailing;
+  final EdgeInsetsGeometry? padding;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (title != null) SectionTitle(title!, color: color, trailing: trailing, count: count),
+      OutlineCard(
+        padding: padding ?? EdgeInsets.zero,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, c) in children.indexed) ...[
+              if (i > 0 && padding == null) Divider(height: 1, color: outlineColor(context)),
+              c,
+            ],
+          ],
+        ),
+      ),
+    ],
+  );
+}
+
+/// Tappable row with a coloured icon badge, title, optional subtitle and a chevron.
+class NavRow extends StatelessWidget {
+  const NavRow({
+    super.key,
+    required this.icon,
+    required this.title,
+    this.subtitle,
+    this.color,
+    this.onTap,
+    this.trailing,
+    this.destructive = false,
+  });
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final Color? color;
+  final VoidCallback? onTap;
+  final Widget? trailing;
+  final bool destructive;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final c = destructive ? Accents.red : (color ?? theme.colorScheme.primary);
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        child: Row(
+          children: [
+            IconBadge(icon, color: c, size: 34),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    title,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: destructive ? Accents.red : null,
+                    ),
+                  ),
+                  if (subtitle != null && subtitle!.isNotEmpty)
+                    Text(subtitle!, style: theme.textTheme.bodySmall?.copyWith(color: AristoColors.muted)),
+                ],
+              ),
+            ),
+            trailing ??
+                (onTap == null ? const SizedBox.shrink() : const Icon(Icons.chevron_right, color: AristoColors.muted)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Top card of a detail screen: type pill, name, short lines and an optional big figure.
+class DetailHeader extends StatelessWidget {
+  const DetailHeader({
+    super.key,
+    required this.pill,
+    required this.title,
+    this.pillColor,
+    this.meta,
+    this.lines = const [],
+    this.figure,
+    this.figureLabel,
+    this.figureColor,
+    this.badges = const [],
+  });
+  final String pill;
+  final Color? pillColor;
+  final String title;
+
+  /// Small text at the right of the pill (e.g. group or code).
+  final String? meta;
+  final List<String> lines;
+  final String? figure;
+  final String? figureLabel;
+  final Color? figureColor;
+  final List<Widget> badges;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
+    final muted = theme.textTheme.bodySmall?.copyWith(color: AristoColors.muted);
+    return OutlineCard(
+      margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              StatusPill(pill.toUpperCase(), color: pillColor ?? primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(meta ?? '', style: muted, maxLines: 1, overflow: TextOverflow.ellipsis),
+              ),
+              for (final b in badges) Padding(padding: const EdgeInsets.only(left: 6), child: b),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+          for (final l in lines) Text(l, style: muted),
+          if (figure != null) ...[
+            const SizedBox(height: 10),
+            if (figureLabel != null) Text(figureLabel!, style: muted),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                figure!,
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: figureColor ?? (theme.brightness == Brightness.dark ? primary : AristoColors.navy),
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
