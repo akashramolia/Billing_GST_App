@@ -86,6 +86,7 @@ Update this table whenever task statuses change.
 | APP-AUTH-07 | Delete account (Apple requirement) | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7); Needs DEP-07 |
 | APP-AUTH-08 | Plan screen (limits from API) | P1 | ⬜ | 0 % | |
 | APP-AUTH-09 | App lock with biometrics | P2 | ⬜ | 0 % | |
+| APP-AUTH-10 | Password self-service (Akash 18 Dec): "Change password" right in Settings → Account and in the admin Account tab; show/hide toggle; new must differ from current; "Forgot current password?" emails a reset link to the signed-in email. Mobile is required at sign-up and must be unique (server message shown under the field) | P0 | 🟨 | 90 % | Needs web PR (mobile unique, password-changed email); verify on device |
 
 ## COM — Company & context (`02_company.md`)
 
@@ -251,6 +252,7 @@ Offline SQLite sync · thermal/Bluetooth printer · barcode · e-Invoice / e-Way
 multi-user roles · paid plans · contra voucher · stock journal.
 
 ## Notes log
+- 2026-12-18: APP-AUTH-10 password self-service + mobile required/unique at sign-up (server rule).
 - 2026-12-18: APP-UI-01/02 theme and receipt view (Akash approved samples). New screens should use `core/widgets/ui.dart`; do not fill cards with colour.
 - 2026-12-18: APP-RPT-06 report fixes. Server PDF/Excel no longer print summary boxes and name the party/ledger filter in the header; the app's own summary card stays.
 - 2026-12-17: APP-RPT-05 reports redesign. The server now sends `meta.summary` (headline figures) and `meta.row_count`; the app falls back to the main column total when a server has no summary. Pinned reports are kept on the device (`shared_preferences` key `pinned_reports`).

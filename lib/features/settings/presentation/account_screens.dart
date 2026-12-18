@@ -174,12 +174,16 @@ class ChangePasswordScreen extends ConsumerStatefulWidget {
   ConsumerState<ChangePasswordScreen> createState() => _ChangePasswordScreenState();
 }
 
+/// Change password (PUT /auth/password). The server signs out every other device and emails the owner.
+/// "Forgot current password?" emails a reset link to the signed-in email (POST /auth/forgot-password).
 class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
   final _form = GlobalKey<FormState>();
   final _current = TextEditingController();
   final _next = TextEditingController();
   final _confirm = TextEditingController();
   final _errors = ServerErrors();
+  bool _show = false;
+  bool _busy = false;
 
   @override
   void dispose() {
@@ -192,10 +196,11 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
   Future<void> _save() async {
     _errors.clear();
     if (!_form.currentState!.validate()) return;
+    setState(() => _busy = true);
     try {
       await ref.read(authRepositoryProvider).changePassword(_current.text, _next.text);
       if (mounted) {
-        showSnack(context, 'Password changed');
+        showSnack(context, 'Password changed. Other devices were logged out.');
         context.pop();
       }
     } catch (e) {
@@ -204,8 +209,33 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
         setState(() {});
         showSnack(context, m, error: true);
       }
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
+
+  Future<void> _sendResetLink() async {
+    final email = ref.read(sessionProvider).value?.email ?? '';
+    if (email.isEmpty) return;
+    final ok = await confirmDialog(
+      context,
+      title: 'Forgot current password?',
+      message: 'We will email a link to $email. Open it to set a new password.',
+      confirmLabel: 'Send link',
+    );
+    if (!ok || !mounted) return;
+    await runWithProgress(
+      context,
+      () => ref.read(authRepositoryProvider).forgotPassword(email),
+      success: 'Reset link sent to $email',
+    );
+  }
+
+  Widget get _eye => IconButton(
+    tooltip: _show ? 'Hide passwords' : 'Show passwords',
+    icon: Icon(_show ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+    onPressed: () => setState(() => _show = !_show),
+  );
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -219,26 +249,40 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
             controller: _current,
             label: 'Current password',
             required: true,
-            obscureText: true,
+            obscureText: !_show,
+            suffixIcon: _eye,
+            autofillHints: const [AutofillHints.password],
             serverError: _errors['current_password'],
           ),
           AppTextField(
             controller: _next,
             label: 'New password',
             required: true,
-            obscureText: true,
-            validator: Validators.password,
+            obscureText: !_show,
+            suffixIcon: _eye,
+            autofillHints: const [AutofillHints.newPassword],
+            validator: (v) => v == _current.text && v != null && v.isNotEmpty
+                ? 'Must be different from the current password'
+                : Validators.password(v),
             serverError: _errors['password'],
           ),
           AppTextField(
             controller: _confirm,
             label: 'Confirm new password',
             required: true,
-            obscureText: true,
+            obscureText: !_show,
+            suffixIcon: _eye,
             validator: (v) => v != _next.text ? 'Passwords do not match' : null,
           ),
+          const SizedBox(height: 4),
+          Text(
+            'Other phones and tablets will be logged out. You will get a confirmation email.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
           const SizedBox(height: 16),
-          FilledButton(onPressed: _save, child: const Text('Change password')),
+          FilledButton(onPressed: _busy ? null : _save, child: const Text('Change password')),
+          const SizedBox(height: 8),
+          TextButton(onPressed: _busy ? null : _sendResetLink, child: const Text('Forgot current password?')),
         ],
       ),
     ),

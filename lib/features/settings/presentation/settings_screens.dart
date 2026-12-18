@@ -64,6 +64,7 @@ class SettingsScreen extends ConsumerWidget {
           tile(Icons.backup, 'Backup & export', '/settings/backup'),
           header('Account'),
           tile(Icons.person, 'Profile & account', '/settings/profile', user?.email),
+          tile(Icons.password, 'Change password', '/settings/password', 'Or email yourself a reset link'),
           tile(Icons.business_center, 'Manage companies', '/companies'),
           header('App'),
           ListTile(
