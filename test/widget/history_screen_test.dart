@@ -29,7 +29,7 @@ void main() {
     expect(e.changes, hasLength(3));
     expect(e.changes[2].from, isNull);
 
-    // Before T-142 the server sent only event/user/at.
+    // Before T-140 the server sent only event/user/at.
     final old = HistoryEntry.fromJson({'event': 'cancelled', 'user': 'Ravi', 'at': '2026-12-17T09:00:00Z'});
     expect(old.label, 'Cancelled');
     expect(old.changes, isEmpty);
