@@ -3,7 +3,7 @@ import 'package:decimal/decimal.dart';
 import '../../../core/money/money.dart';
 import '../../../core/network/json.dart';
 
-/// Tally / Miracle P&L and Balance Sheet (APP-RPT-10, web T-140).
+/// Tally / Miracle P&L and Balance Sheet (APP-RPT-10, web T-142).
 /// The server builds the statement (`meta.statement`); the app only lays it out.
 
 /// Options sent with `profit-loss`, `pl-summary` and `balance-sheet`.
