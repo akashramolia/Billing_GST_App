@@ -18,8 +18,10 @@ import '../../masters/data/models.dart';
 import '../../masters/presentation/pickers.dart';
 import '../../masters/presentation/statement_view.dart';
 import '../../vouchers/presentation/pdf_view_screen.dart';
+import '../data/final_statement.dart';
 import '../data/report_catalog.dart';
 import '../data/report_repository.dart';
+import 'final_statement_view.dart';
 import 'report_view.dart';
 
 export 'report_view.dart' show formatCell;
@@ -249,6 +251,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
   String? _groupBy;
   String? _tab;
   bool _monthly = false;
+  StatementOptions _st = const StatementOptions();
   final Map<ReportFilter, (int, String)> _picked = {};
   Future<ReportResult>? _future;
 
@@ -300,8 +303,25 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
     if (_groupBy != null) 'group_by': _groupBy,
     if (_tab != null) 'side': _tab,
     if (_monthly) 'monthly': 1,
+    if (def.statement) ..._st.toParams(),
     for (final e in _picked.entries) _filterParam[e.key]!: e.value.$1,
   };
+
+  Future<void> _statementOptions() async {
+    final next = await showModalBottomSheet<StatementOptions>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _StatementOptionsSheet(
+        initial: _st,
+        balanceSheet: def.key == 'balance-sheet',
+        summary: def.key == 'pl-summary',
+      ),
+    );
+    if (next == null) return;
+    _st = next;
+    _run();
+  }
 
   void _run() {
     final future = ref.read(reportRepositoryProvider).run(def, _params);
@@ -567,7 +587,28 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
                       },
                     ),
                   ),
-                if (def.groupBy.isEmpty && hasDates)
+                if (def.statement) ...[
+                  for (final f in const [('tally', 'Tally'), ('miracle', 'Miracle')])
+                    _chip(
+                      ChoiceChip(
+                        label: Text(f.$2),
+                        selected: _st.style == f.$1,
+                        onSelected: (_) {
+                          if (_st.style == f.$1) return;
+                          _st = _st.withStyle(f.$1);
+                          _run();
+                        },
+                      ),
+                    ),
+                  _chip(
+                    ActionChip(
+                      avatar: const Icon(Icons.tune, size: 16),
+                      label: const Text('Options'),
+                      onPressed: _statementOptions,
+                    ),
+                  ),
+                ],
+                if (def.groupBy.isEmpty && hasDates && !def.statement)
                   _chip(
                     FilterChip(
                       label: const Text('Monthly'),
@@ -622,6 +663,103 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Tally / Miracle options (APP-RPT-10): same switches as the web report page.
+class _StatementOptionsSheet extends StatefulWidget {
+  const _StatementOptionsSheet({required this.initial, required this.balanceSheet, required this.summary});
+  final StatementOptions initial;
+  final bool balanceSheet;
+  final bool summary;
+
+  @override
+  State<_StatementOptionsSheet> createState() => _StatementOptionsSheetState();
+}
+
+class _StatementOptionsSheetState extends State<_StatementOptionsSheet> {
+  late StatementOptions o = widget.initial;
+
+  Widget _segment(String label, String value, Map<String, String> options, StatementOptions Function(String) set) =>
+      Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: Theme.of(context).textTheme.labelLarge),
+            const SizedBox(height: 6),
+            SegmentedButton<String>(
+              showSelectedIcon: false,
+              segments: [for (final e in options.entries) ButtonSegment(value: e.key, label: Text(e.value))],
+              selected: {value},
+              onSelectionChanged: (s) => setState(() => o = set(s.first)),
+            ),
+          ],
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              '${o.miracle ? 'Miracle' : 'Tally'} format options',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 12),
+            if (!widget.summary)
+              _segment('View', o.detail, const {
+                'detailed': 'Detailed',
+                'condensed': 'Condensed',
+              }, (v) => o.copyWith(detail: v)),
+            _segment('Layout', o.layout, const {
+              'horizontal': 'Horizontal (T)',
+              'vertical': 'Vertical',
+            }, (v) => o.copyWith(layout: v)),
+            _segment('Amounts in', o.scale, StatementOptions.scales, (v) => o.copyWith(scale: v)),
+            if (!o.miracle && o.detail == 'detailed' && !widget.summary)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Expand all levels'),
+                value: o.expand,
+                onChanged: (v) => setState(() => o = o.copyWith(expand: v)),
+              ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Show percentages'),
+              value: o.percent,
+              onChanged: (v) => setState(() => o = o.copyWith(percent: v)),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Show zero balances'),
+              value: o.showZero,
+              onChanged: (v) => setState(() => o = o.copyWith(showZero: v)),
+            ),
+            if (!widget.balanceSheet)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Show gross profit (trading)'),
+                value: o.grossProfit,
+                onChanged: (v) => setState(() => o = o.copyWith(grossProfit: v)),
+              ),
+            if (o.miracle)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Transfer profit to capital'),
+                value: o.profitToCapital,
+                onChanged: (v) => setState(() => o = o.copyWith(profitToCapital: v)),
+              ),
+            const SizedBox(height: 8),
+            FilledButton(onPressed: () => Navigator.pop(context, o), child: const Text('Apply')),
+          ],
+        ),
       ),
     );
   }
@@ -910,7 +1048,21 @@ class _ReportBody extends StatelessWidget {
     ];
 
     Widget content;
-    if (rows.isEmpty) {
+    final statement = result.statement;
+    if (statement != null) {
+      content = ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.only(bottom: 12),
+        children: [
+          if (tiles.isNotEmpty) _SummaryCard(tiles: tiles),
+          FinalStatementView(
+            statement: statement,
+            onLedger: (id, name) =>
+                context.push('/reports/ledger?ledger_id=$id&ledger_id_name=${Uri.encodeComponent(name)}'),
+          ),
+        ],
+      );
+    } else if (rows.isEmpty) {
       content = ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
