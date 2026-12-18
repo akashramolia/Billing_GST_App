@@ -10,6 +10,7 @@ import '../../../core/widgets/fields.dart';
 import '../../../core/widgets/paged_list.dart';
 import '../../../core/widgets/states.dart';
 import '../../company/presentation/company_screens.dart' show confirmLogout;
+import '../../settings/presentation/account_screens.dart' show ChangePasswordScreen;
 import '../../settings/presentation/settings_screens.dart' show showThemePicker;
 import '../data/admin_repository.dart';
 
@@ -49,7 +50,13 @@ final adminRoutes = <RouteBase>[
         routes: [GoRoute(path: '/admin/plans', builder: (_, _) => const PlansScreen())],
       ),
       StatefulShellBranch(
-        routes: [GoRoute(path: '/admin/account', builder: (_, _) => const AdminAccountScreen())],
+        routes: [
+          GoRoute(
+            path: '/admin/account',
+            builder: (_, _) => const AdminAccountScreen(),
+            routes: [GoRoute(path: 'password', builder: (_, _) => const ChangePasswordScreen())],
+          ),
+        ],
       ),
     ],
   ),
@@ -1157,6 +1164,11 @@ class AdminAccountScreen extends ConsumerWidget {
             leading: const Icon(Icons.palette_outlined),
             title: const Text('Theme'),
             onTap: () => showThemePicker(context, ref),
+          ),
+          ListTile(
+            leading: const Icon(Icons.password),
+            title: const Text('Change password'),
+            onTap: () => context.push('/admin/account/password'),
           ),
           ListTile(
             leading: Icon(Icons.logout, color: Theme.of(context).colorScheme.error),

@@ -93,6 +93,13 @@ class SettingsScreen extends ConsumerWidget {
             color: Accents.purple,
             children: [
               tile(Icons.person_outline, 'Profile & account', '/settings/profile', Accents.purple, user?.email),
+              tile(
+                Icons.password,
+                'Change password',
+                '/settings/password',
+                Accents.purple,
+                'Or email yourself a reset link',
+              ),
               tile(Icons.business_center_outlined, 'Manage companies', '/companies', primary),
             ],
           ),
