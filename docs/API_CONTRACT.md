@@ -76,6 +76,7 @@ Status codes used by the app: 200, 201, 204, 401 (logout), 403 (plan limit / for
 | Journals | `/journals` CRUD + cancel |
 | Credit / Debit notes | `/credit-notes`, `/debit-notes` CRUD + cancel + pdf |
 | Reports | `GET /reports` (list with filter metadata), `GET /reports/{key}?from=&to=&month=&ledger_id=&group_id=&party_id=&product_id=&category_id=&export=pdf|xlsx` |
+| P&L / Balance Sheet formats (T-142) | `profit-loss`, `pl-summary`, `balance-sheet` take `style=tally\|miracle`, `detail=detailed\|condensed`, `layout=horizontal\|vertical`, `scale=none\|thousands\|lakhs\|crores`, `expand`, `percent`, `show_zero`, `gross_profit`, `profit_to_capital` (0/1). `meta.statement` = `{kind, format, options, left_title, right_title, amount_label, scale_label, sections:[{title, left:[block], right:[block], left_total, right_total}]}`, block = `{name, kind, amount, percent?, total_label?, lines:[{name, amount, percent?, level, ledger_id?, is_group?}]}`. Web repo `docs/modules/22-rest-api.md` is the source of truth |
 | All vouchers | `GET /vouchers?type=` (combined list, Day Book style) |
 | Share link | `POST /{voucher-resource}/{id}/share-link` → temporary public PDF URL (for WhatsApp text share) |
 | Settings | `GET/PUT /settings` (numbering series, invoice format, round-off, GST config, terms) |

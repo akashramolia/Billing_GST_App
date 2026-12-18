@@ -6,6 +6,7 @@ import '../../../core/context/app_context.dart';
 import '../../../core/files/file_service.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/json.dart';
+import 'final_statement.dart';
 import 'report_catalog.dart';
 
 /// One headline figure from `meta.summary` (the first one is the main figure).
@@ -31,8 +32,17 @@ class SummaryTile {
 }
 
 class ReportResult {
-  const ReportResult({required this.rows, required this.totals, required this.columns, this.summary = const []});
+  const ReportResult({
+    required this.rows,
+    required this.totals,
+    required this.columns,
+    this.summary = const [],
+    this.statement,
+  });
   final List<Map<String, dynamic>> rows;
+
+  /// Tally / Miracle P&L or Balance Sheet (`meta.statement`), when the report is one.
+  final FinalStatement? statement;
   final Map<String, dynamic> totals;
   final List<ReportColumn> columns;
   final List<SummaryTile> summary;
@@ -62,7 +72,13 @@ class ReportRepository {
     final columns = _columns(def, meta, rows);
     rows = _flatten(rows);
     final summary = [for (final t in meta.listOfMaps('summary')) SummaryTile.fromJson(t)];
-    return ReportResult(rows: rows, totals: totals, columns: columns, summary: summary);
+    return ReportResult(
+      rows: rows,
+      totals: totals,
+      columns: columns,
+      summary: summary,
+      statement: FinalStatement.fromJson(meta.mapOrNull('statement')),
+    );
   }
 
   /// Expands nested `children` (TB/P&L/BS groups) into indented rows.
