@@ -8,6 +8,7 @@ import '../../../core/network/api_client.dart';
 import '../../../core/network/json.dart';
 import '../../../core/widgets/fields.dart';
 import '../../../core/widgets/states.dart';
+import '../../../core/widgets/ui.dart';
 import '../../company/presentation/company_screens.dart';
 
 const _importTypes = [
@@ -106,82 +107,106 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     return Scaffold(
       appBar: const CompanyAppBar(title: 'Import from Excel'),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.only(bottom: 24),
         children: [
-          AppDropdown<String>(
-            label: 'What to import',
-            value: _type,
-            items: [for (final t in _importTypes) t.$1],
-            itemLabel: (k) => _importTypes.firstWhere((t) => t.$1 == k).$2,
-            onChanged: (v) => setState(() {
-              _type = v ?? _type;
-              _import = null;
-            }),
-          ),
-          AppDropdown<String>(
-            label: 'If a record with the same name exists',
-            value: _existing,
-            items: const ['skip', 'update'],
-            itemLabel: (v) => v == 'skip' ? 'Skip it' : 'Update it',
-            onChanged: (v) => setState(() => _existing = v ?? _existing),
-          ),
-          RadioGroup<String>(
-            groupValue: _mode,
-            onChanged: (v) => setState(() => _mode = v ?? _mode),
-            child: const Column(
-              children: [
-                RadioListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: 'valid_only',
-                  title: Text('Import valid rows only'),
+          CardSection(
+            'What to import',
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
+            children: [
+              AppDropdown<String>(
+                label: 'What to import',
+                value: _type,
+                items: [for (final t in _importTypes) t.$1],
+                itemLabel: (k) => _importTypes.firstWhere((t) => t.$1 == k).$2,
+                onChanged: (v) => setState(() {
+                  _type = v ?? _type;
+                  _import = null;
+                }),
+              ),
+              AppDropdown<String>(
+                label: 'If a record with the same name exists',
+                value: _existing,
+                items: const ['skip', 'update'],
+                itemLabel: (v) => v == 'skip' ? 'Skip it' : 'Update it',
+                onChanged: (v) => setState(() => _existing = v ?? _existing),
+              ),
+              RadioGroup<String>(
+                groupValue: _mode,
+                onChanged: (v) => setState(() => _mode = v ?? _mode),
+                child: const Column(
+                  children: [
+                    RadioListTile(
+                      contentPadding: EdgeInsets.zero,
+                      value: 'valid_only',
+                      title: Text('Import valid rows only'),
+                    ),
+                    RadioListTile(
+                      contentPadding: EdgeInsets.zero,
+                      value: 'all_or_nothing',
+                      title: Text('All or nothing (stop if any row has an error)'),
+                    ),
+                  ],
                 ),
-                RadioListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: 'all_or_nothing',
-                  title: Text('All or nothing (stop if any row has an error)'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    icon: const Icon(Icons.download),
+                    label: const Text('1. Get template'),
+                    onPressed: _downloadTemplate,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: FilledButton.icon(
+                    icon: const Icon(Icons.upload_file),
+                    label: const Text('2. Upload file'),
+                    onPressed: _busy ? null : _upload,
+                  ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  icon: const Icon(Icons.download),
-                  label: const Text('1. Get template'),
-                  onPressed: _downloadTemplate,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: FilledButton.icon(
-                  icon: const Icon(Icons.upload_file),
-                  label: const Text('2. Upload file'),
-                  onPressed: _busy ? null : _upload,
-                ),
-              ),
-            ],
-          ),
           if (_busy) const Padding(padding: EdgeInsets.all(24), child: LoadingView()),
           if (imp != null) ...[
-            const SectionHeader('Preview'),
-            InfoRow('Status', status),
-            InfoRow('Rows', '${imp.intOf('total')}'),
-            InfoRow('Valid', '${imp.intOf('valid')}'),
-            if (imp.intOrNull('existing') != null) InfoRow('Already exist', '${imp.intOf('existing')}'),
-            InfoRow('With errors', '${errors.isEmpty ? imp.intOf('invalid') : errors.length}'),
-            if (imp.intOrNull('imported') != null) InfoRow('Imported', '${imp.intOf('imported')}'),
-            for (final e in errors.take(100))
-              ListTile(
-                dense: true,
-                leading: const Icon(Icons.error_outline, color: Colors.red),
-                title: Text('Row ${e.str('row')}${e.strOrNull('column') == null ? '' : ' · ${e.str('column')}'}'),
-                subtitle: Text(e.str('message')),
+            InfoSection(
+              'Preview',
+              color: Accents.green,
+              rows: [
+                ('Status', status),
+                ('Rows', '${imp.intOf('total')}'),
+                ('Valid', '${imp.intOf('valid')}'),
+                if (imp.intOrNull('existing') != null) ('Already exist', '${imp.intOf('existing')}'),
+                ('With errors', '${errors.isEmpty ? imp.intOf('invalid') : errors.length}'),
+                if (imp.intOrNull('imported') != null) ('Imported', '${imp.intOf('imported')}'),
+              ],
+            ),
+            if (errors.isNotEmpty)
+              CardSection(
+                'Errors',
+                color: Accents.red,
+                count: errors.length,
+                children: [
+                  for (final e in errors.take(100))
+                    NavRow(
+                      icon: Icons.error_outline,
+                      color: Accents.red,
+                      title: 'Row ${e.str('row')}${e.strOrNull('column') == null ? '' : ' · ${e.str('column')}'}',
+                      subtitle: e.str('message'),
+                    ),
+                ],
               ),
-            if (status == null || status == 'parsed' || status == 'ready' || status == 'validated') ...[
-              FilledButton(onPressed: _commit, child: const Text('3. Import')),
-            ],
+            if (status == null || status == 'parsed' || status == 'ready' || status == 'validated')
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                child: FilledButton(onPressed: _commit, child: const Text('3. Import')),
+              ),
           ],
         ],
       ),

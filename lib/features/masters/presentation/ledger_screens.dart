@@ -7,6 +7,9 @@ import '../../../core/network/json.dart';
 import '../../../core/widgets/fields.dart';
 import '../../../core/widgets/paged_list.dart';
 import '../../../core/widgets/states.dart';
+import '../../../core/widgets/ui.dart';
+import '../../../app/theme.dart';
+import '../../history/presentation/history_screen.dart';
 import '../../company/presentation/company_screens.dart';
 import '../data/master_repositories.dart';
 import '../data/models.dart';
@@ -92,7 +95,8 @@ class _LedgerListScreenState extends ConsumerState<LedgerListScreen> {
   }
 }
 
-/// Detail: info + (party) history/outstanding + statement.
+/// Detail: Info · (party) Outstanding · Statement tabs; Sales/Purchases, History and Delete in the ⋮ menu
+/// (APP-HIS-01, APP-UI-03: no History tab, Reports-menu look).
 class LedgerDetailScreen extends ConsumerStatefulWidget {
   const LedgerDetailScreen({super.key, required this.mode, required this.id});
   final LedgerMode mode;
@@ -111,6 +115,8 @@ class _LedgerDetailScreenState extends ConsumerState<LedgerDetailScreen> {
     _future = ledgerRepoFor(ref, widget.mode).get(widget.id);
   }
 
+  String get _txLabel => widget.mode == LedgerMode.client ? 'Sales invoices' : 'Purchases';
+
   Future<void> _delete(Ledger l) async {
     final ok = await confirmDialog(
       context,
@@ -126,6 +132,24 @@ class _LedgerDetailScreenState extends ConsumerState<LedgerDetailScreen> {
       success: 'Deleted',
     );
     if (done == true && mounted) context.pop();
+  }
+
+  Future<void> _menu(String action, Ledger l) async {
+    switch (action) {
+      case 'transactions':
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => Scaffold(
+              appBar: AppBar(title: Text('$_txLabel · ${l.name}')),
+              body: _PartyHistory(mode: widget.mode, id: l.id),
+            ),
+          ),
+        );
+      case 'history':
+        await openHistory(context, title: l.name, path: '${_base(widget.mode)}/${l.id}/audit');
+      case 'delete':
+        await _delete(l);
+    }
   }
 
   @override
@@ -147,7 +171,6 @@ class _LedgerDetailScreenState extends ConsumerState<LedgerDetailScreen> {
         final l = snap.data!;
         final tabs = [
           const Tab(text: 'Info'),
-          if (isParty) const Tab(text: 'History'),
           if (isParty) const Tab(text: 'Outstanding'),
           const Tab(text: 'Statement'),
         ];
@@ -156,10 +179,11 @@ class _LedgerDetailScreenState extends ConsumerState<LedgerDetailScreen> {
           child: Scaffold(
             appBar: AppBar(
               title: Text(l.name),
-              bottom: TabBar(tabs: tabs, isScrollable: tabs.length > 3),
+              bottom: TabBar(tabs: tabs),
               actions: [
                 if (!l.isSystem)
                   IconButton(
+                    tooltip: 'Edit',
                     icon: const Icon(Icons.edit),
                     onPressed: () async {
                       final saved = await context.push<Ledger>('${_base(widget.mode)}/${l.id}/edit');
@@ -168,19 +192,25 @@ class _LedgerDetailScreenState extends ConsumerState<LedgerDetailScreen> {
                       }
                     },
                   ),
-                if (l.canDelete)
-                  IconButton(icon: const Icon(Icons.delete_outline), onPressed: () => _delete(l))
-                else
-                  const Tooltip(
-                    message: 'Used in transactions — cannot be deleted',
-                    child: Padding(padding: EdgeInsets.all(12), child: Icon(Icons.lock_outline)),
-                  ),
+                PopupMenuButton<String>(
+                  onSelected: (a) => _menu(a, l),
+                  itemBuilder: (_) => [
+                    if (isParty) PopupMenuItem(value: 'transactions', child: Text(_txLabel)),
+                    const PopupMenuItem(value: 'history', child: Text('History')),
+                    if (l.canDelete)
+                      PopupMenuItem(
+                        value: 'delete',
+                        child: Text('Delete', style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                      )
+                    else if (!l.isSystem)
+                      const PopupMenuItem(enabled: false, child: Text('Used in transactions, cannot be deleted')),
+                  ],
+                ),
               ],
             ),
             body: TabBarView(
               children: [
                 _info(l),
-                if (isParty) _PartyHistory(mode: widget.mode, id: l.id),
                 if (isParty) _PartyOutstanding(mode: widget.mode, id: l.id),
                 StatementView(ledgerId: l.id),
               ],
@@ -191,54 +221,92 @@ class _LedgerDetailScreenState extends ConsumerState<LedgerDetailScreen> {
     );
   }
 
-  Widget _info(Ledger l) => ListView(
-    padding: const EdgeInsets.all(16),
-    children: [
-      if (l.balance != null)
-        Card(
-          child: ListTile(
-            title: const Text('Current balance'),
-            trailing: Text(
-              '${formatInr(l.balance!.amount)} ${l.balance!.side}',
-              style: Theme.of(context).textTheme.titleMedium,
+  Widget _info(Ledger l) {
+    final pillColor = switch (widget.mode) {
+      LedgerMode.client => Accents.green,
+      LedgerMode.supplier => AristoColors.orange,
+      LedgerMode.ledger => Theme.of(context).colorScheme.primary,
+    };
+    final place = [l.city, l.stateName].whereType<String>().where((x) => x.isNotEmpty).join(', ');
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 24),
+      children: [
+        DetailHeader(
+          pill: widget.mode.label,
+          pillColor: pillColor,
+          meta: l.groupName,
+          title: l.name,
+          lines: [
+            if (widget.mode != LedgerMode.ledger) l.gstin == null ? 'Unregistered' : 'GSTIN ${l.gstin}',
+            if (place.isNotEmpty) place,
+          ],
+          figure: l.balance == null ? null : '${formatInr(l.balance!.amount)} ${l.balance!.side}',
+          figureLabel: 'Current balance',
+          figureColor: l.balance == null || l.balance!.isDebit ? null : Accents.green,
+          badges: [
+            if (!l.isActive) const StatusPill('INACTIVE', color: Accents.red),
+            if (l.isSystem) const StatusPill('SYSTEM', color: AristoColors.muted),
+          ],
+        ),
+        InfoSection(
+          'Contact',
+          color: Accents.green,
+          rows: [
+            ('Mobile', l.mobile),
+            ('Email', l.email),
+            ('Address', l.address),
+            ('City', l.city),
+            (
+              'State',
+              l.stateName == null ? null : (l.stateCode == null ? l.stateName : '${l.stateName} (${l.stateCode})'),
             ),
-          ),
+            ('Pincode', l.pincode),
+          ],
         ),
-      InfoRow('Group', l.groupName),
-      if (l.opening != null) InfoRow('Opening', '${formatInr(l.opening!.amount)} ${l.opening!.side}'),
-      InfoRow('GSTIN', l.gstin),
-      InfoRow('PAN', l.pan),
-      InfoRow('Address', l.address),
-      InfoRow('City', l.city),
-      InfoRow('State', l.stateName == null ? null : '${l.stateName} (${l.stateCode ?? ''})'),
-      InfoRow('Pincode', l.pincode),
-      InfoRow('Mobile', l.mobile),
-      InfoRow('Email', l.email),
-      InfoRow('Credit limit', l.creditLimit == null ? null : formatInr(l.creditLimit)),
-      InfoRow('Credit days', l.creditDays?.toString()),
-      InfoRow('Bank', l.bankName),
-      InfoRow('Account no.', l.accountNo),
-      InfoRow('IFSC', l.ifsc),
-      if (widget.mode == LedgerMode.client)
-        Padding(
-          padding: const EdgeInsets.only(top: 16),
-          child: FilledButton.icon(
-            icon: const Icon(Icons.receipt_long),
-            label: const Text('New sales invoice'),
-            onPressed: () => context.push('/vouchers/sales/new?party_id=${l.id}'),
-          ),
+        InfoSection(
+          'Tax & credit',
+          color: Accents.purple,
+          rows: [
+            ('Group', l.groupName),
+            ('GSTIN', l.gstin),
+            ('PAN', l.pan),
+            ('Opening', l.opening == null ? null : '${formatInr(l.opening!.amount)} ${l.opening!.side}'),
+            ('Credit limit', l.creditLimit == null ? null : formatInr(l.creditLimit)),
+            ('Credit days', l.creditDays?.toString()),
+            if (widget.mode != LedgerMode.ledger) ('Bill-by-bill', l.billByBill ? 'Yes' : 'No'),
+          ],
         ),
-      if (widget.mode == LedgerMode.supplier)
-        Padding(
-          padding: const EdgeInsets.only(top: 16),
-          child: FilledButton.icon(
-            icon: const Icon(Icons.shopping_cart),
-            label: const Text('New purchase'),
-            onPressed: () => context.push('/vouchers/purchase/new?party_id=${l.id}'),
-          ),
+        InfoSection(
+          'Bank',
+          color: AristoColors.orange,
+          rows: [('Bank', l.bankName), ('Account no.', l.accountNo), ('IFSC', l.ifsc)],
         ),
-    ],
-  );
+        if (widget.mode != LedgerMode.ledger) ...[
+          const SectionTitle('Quick actions', color: Accents.teal),
+          TileGrid(
+            children: [
+              MenuTile(
+                title: widget.mode == LedgerMode.client ? 'New sales invoice' : 'New purchase',
+                icon: widget.mode == LedgerMode.client ? Icons.receipt_long : Icons.shopping_cart_outlined,
+                color: Theme.of(context).colorScheme.primary,
+                onTap: () => context.push(
+                  '/vouchers/${widget.mode == LedgerMode.client ? 'sales' : 'purchase'}/new?party_id=${l.id}',
+                ),
+              ),
+              MenuTile(
+                title: widget.mode == LedgerMode.client ? 'Record receipt' : 'Record payment',
+                icon: Icons.payments_outlined,
+                color: Accents.green,
+                onTap: () => context.push(
+                  '/vouchers/${widget.mode == LedgerMode.client ? 'receipt' : 'payment'}/new?party_id=${l.id}',
+                ),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
 }
 
 class _PartyHistory extends ConsumerWidget {

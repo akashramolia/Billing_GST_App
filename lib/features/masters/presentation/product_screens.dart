@@ -10,6 +10,9 @@ import '../../../core/validators/validators.dart';
 import '../../../core/widgets/fields.dart';
 import '../../../core/widgets/paged_list.dart';
 import '../../../core/widgets/states.dart';
+import '../../../core/widgets/ui.dart';
+import '../../../app/theme.dart';
+import '../../history/presentation/history_screen.dart';
 import '../../company/presentation/company_screens.dart';
 import '../data/master_repositories.dart';
 import '../data/models.dart';
@@ -471,10 +474,27 @@ final _stockLedgerProvider = FutureProvider.autoDispose.family<Map<String, dynam
   (ref, id) => ref.watch(ledgerExtrasProvider).productStockLedger(id),
 );
 
-/// Product detail with stock movements (APP-PRD-04).
+/// Product detail with stock movements (APP-PRD-04); History and Delete in the ⋮ menu (APP-HIS-01, APP-UI-03).
 class ProductDetailScreen extends ConsumerWidget {
   const ProductDetailScreen({super.key, required this.id});
   final int id;
+
+  Future<void> _delete(BuildContext context, WidgetRef ref, Product p) async {
+    final ok = await confirmDialog(
+      context,
+      title: 'Delete product?',
+      message: 'Delete "${p.name}"?',
+      confirmLabel: 'Delete',
+      destructive: true,
+    );
+    if (!ok || !context.mounted) return;
+    final done = await runWithProgress(
+      context,
+      () => ref.read(productRepositoryProvider).delete(p.id).then((_) => true),
+      success: 'Product deleted',
+    );
+    if (done == true && context.mounted) context.pop();
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -497,6 +517,7 @@ class ProductDetailScreen extends ConsumerWidget {
                   ),
             actions: [
               IconButton(
+                tooltip: 'Edit',
                 icon: const Icon(Icons.edit),
                 onPressed: () async {
                   if (await context.push<Product>('/products/${p.id}/edit') != null) {
@@ -504,58 +525,34 @@ class ProductDetailScreen extends ConsumerWidget {
                   }
                 },
               ),
-              if (p.canDelete)
-                IconButton(
-                  icon: const Icon(Icons.delete_outline),
-                  onPressed: () async {
-                    final ok = await confirmDialog(
-                      context,
-                      title: 'Delete product?',
-                      message: 'Delete "${p.name}"?',
-                      confirmLabel: 'Delete',
-                      destructive: true,
-                    );
-                    if (!ok || !context.mounted) return;
-                    final done = await runWithProgress(
-                      context,
-                      () => ref.read(productRepositoryProvider).delete(p.id).then((_) => true),
-                      success: 'Product deleted',
-                    );
-                    if (done == true && context.mounted) context.pop();
-                  },
-                ),
+              PopupMenuButton<String>(
+                onSelected: (a) async {
+                  switch (a) {
+                    case 'history':
+                      await openHistory(context, title: p.name, path: '/products/${p.id}/audit');
+                    case 'stock':
+                      await context.push('/reports/stock-register?product_id=${p.id}');
+                    case 'delete':
+                      await _delete(context, ref, p);
+                  }
+                },
+                itemBuilder: (_) => [
+                  const PopupMenuItem(value: 'history', child: Text('History')),
+                  if (!p.isService) const PopupMenuItem(value: 'stock', child: Text('Stock register report')),
+                  if (p.canDelete)
+                    PopupMenuItem(
+                      value: 'delete',
+                      child: Text('Delete', style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                    )
+                  else
+                    const PopupMenuItem(enabled: false, child: Text('Used in vouchers, cannot be deleted')),
+                ],
+              ),
             ],
           ),
           body: TabBarView(
             children: [
-              ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  if (!p.isService)
-                    Card(
-                      child: ListTile(
-                        title: const Text('Current stock'),
-                        subtitle: p.stockValue == null ? null : Text('Value ${formatInr(p.stockValue)} (FIFO)'),
-                        trailing: Text(
-                          '${formatQty(p.currentStock)} ${p.unitCode ?? ''}',
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(color: p.isLowStock ? Theme.of(context).colorScheme.error : null),
-                        ),
-                      ),
-                    ),
-                  InfoRow('Type', p.isService ? 'Service' : 'Goods'),
-                  InfoRow('Code', p.code),
-                  InfoRow('Category', p.categoryName),
-                  InfoRow('Unit', p.unitCode),
-                  InfoRow(p.isService ? 'SAC' : 'HSN', p.hsn),
-                  InfoRow('GST rate', formatPct(p.gstRate)),
-                  InfoRow('Purchase rate', p.purchaseRate == null ? null : formatInr(p.purchaseRate)),
-                  InfoRow('Sales rate', p.salesRate == null ? null : formatInr(p.salesRate)),
-                  InfoRow('Rates include GST', p.ratesIncludeTax ? 'Yes' : 'No'),
-                  if (!p.isService) InfoRow('Min stock alert', p.minStock == null ? null : formatQty(p.minStock)),
-                  InfoRow('Status', p.isActive ? 'Active' : 'Inactive'),
-                ],
-              ),
+              _info(context, p),
               if (!p.isService)
                 AsyncView<Map<String, dynamic>>(
                   value: ref.watch(_stockLedgerProvider(id)),
@@ -584,6 +581,67 @@ class ProductDetailScreen extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _info(BuildContext context, Product p) {
+    final unit = p.unitCode ?? '';
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 24),
+      children: [
+        DetailHeader(
+          pill: p.isService ? 'Service' : 'Goods',
+          pillColor: p.isService ? Accents.purple : Accents.teal,
+          meta: [p.code, p.categoryName].whereType<String>().where((x) => x.isNotEmpty).join(' · '),
+          title: p.name,
+          lines: [if (p.description != null && p.description!.isNotEmpty) p.description!],
+          figure: p.isService
+              ? (p.salesRate == null ? null : formatInr(p.salesRate))
+              : '${formatQty(p.currentStock)} $unit',
+          figureLabel: p.isService ? 'Sales rate' : 'Current stock',
+          figureColor: !p.isService && p.isLowStock ? Accents.red : null,
+          badges: [
+            if (!p.isService && p.isLowStock) const StatusPill('LOW STOCK', color: Accents.red),
+            if (!p.isActive) const StatusPill('INACTIVE', color: Accents.red),
+          ],
+        ),
+        if (!p.isService)
+          InfoSection(
+            'Stock',
+            color: Accents.green,
+            rows: [
+              ('Stock value', p.stockValue == null ? null : '${formatInr(p.stockValue)} (FIFO)'),
+              ('Unit', p.unitCode),
+              ('Min stock alert', p.minStock == null ? null : '${formatQty(p.minStock)} $unit'),
+              (
+                'Opening',
+                p.openingQty == null
+                    ? null
+                    : '${formatQty(p.openingQty)} $unit'
+                          '${p.openingRate == null ? '' : ' @ ${formatInr(p.openingRate)}'}',
+              ),
+            ],
+          ),
+        InfoSection(
+          'Rates',
+          color: Accents.purple,
+          rows: [
+            ('Sales rate', p.salesRate == null ? null : formatInr(p.salesRate)),
+            ('Purchase rate', p.purchaseRate == null ? null : formatInr(p.purchaseRate)),
+            ('Rates include GST', p.ratesIncludeTax ? 'Yes' : 'No'),
+          ],
+        ),
+        InfoSection(
+          'Tax',
+          color: AristoColors.orange,
+          rows: [
+            (p.isService ? 'SAC' : 'HSN', p.hsn),
+            ('GST rate', formatPct(p.gstRate)),
+            ('Barcode', p.barcode),
+            ('Status', p.isActive ? 'Active' : 'Inactive'),
+          ],
+        ),
+      ],
     );
   }
 

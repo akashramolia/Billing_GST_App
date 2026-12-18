@@ -56,5 +56,11 @@ void main() {
     expect(find.text('Advance'), findsOneWidget);
     expect(find.text('To GREESHA ENGINEERING'), findsOneWidget);
     expect(find.text('-'), findsNothing);
+
+    // APP-HIS-01: no History tab; History is an item of the ⋮ menu.
+    expect(find.byType(TabBar), findsNothing);
+    await t.tap(find.byType(PopupMenuButton<String>));
+    await t.pumpAndSettle();
+    expect(find.text('History'), findsOneWidget);
   });
 }

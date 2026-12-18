@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/files/file_service.dart';
 import '../../../core/lookups/lookups.dart';
 import '../../../core/money/money.dart';
-import '../../../core/network/json.dart';
 import '../../../core/widgets/fields.dart';
 import '../../../core/widgets/states.dart';
 import '../../../core/widgets/ui.dart';
@@ -14,9 +13,10 @@ import '../../../app/theme.dart';
 import '../../settings/data/company_settings.dart';
 import '../data/voucher.dart';
 import '../data/voucher_repository.dart';
+import '../../history/presentation/history_screen.dart';
 import 'pdf_view_screen.dart';
 
-/// Voucher view with Edit · PDF · Share · Print · Duplicate · Cancel (APP-SAL-04..07 etc.).
+/// Voucher view with Edit · PDF · Share · Print, and History · Duplicate · Cancel in the ⋮ menu (APP-SAL-04..07, APP-HIS-01).
 class VoucherDetailScreen extends ConsumerWidget {
   const VoucherDetailScreen({super.key, required this.type, required this.id});
   final VoucherType type;
@@ -29,38 +29,24 @@ class VoucherDetailScreen extends ConsumerWidget {
     return AsyncView<Voucher>(
       value: value,
       onRetry: () => ref.invalidate(voucherProvider(key)),
-      builder: (v) => DefaultTabController(
-        length: 2,
-        child: Scaffold(
-          appBar: AppBar(
-            title: Text('${type.label} ${v.number ?? ''}'),
-            bottom: const TabBar(
-              tabs: [
-                Tab(text: 'Details'),
-                Tab(text: 'History'),
-              ],
-            ),
-            actions: [
-              if (!v.isCancelled)
-                IconButton(
-                  tooltip: 'Edit',
-                  icon: const Icon(Icons.edit),
-                  onPressed: () async {
-                    final changed = await context.push<bool>('/vouchers/${type.key}/$id/edit');
-                    if (changed == true) ref.invalidate(voucherProvider(key));
-                  },
-                ),
-              _ActionsMenu(voucher: v),
-            ],
-          ),
-          body: TabBarView(
-            children: [
-              _Details(v: v),
-              _History(id: id),
-            ],
-          ),
-          bottomNavigationBar: v.isCancelled ? null : _ShareBar(voucher: v),
+      builder: (v) => Scaffold(
+        appBar: AppBar(
+          title: Text('${type.label} ${v.number ?? ''}'),
+          actions: [
+            if (!v.isCancelled)
+              IconButton(
+                tooltip: 'Edit',
+                icon: const Icon(Icons.edit),
+                onPressed: () async {
+                  final changed = await context.push<bool>('/vouchers/${type.key}/$id/edit');
+                  if (changed == true) ref.invalidate(voucherProvider(key));
+                },
+              ),
+            _ActionsMenu(voucher: v),
+          ],
         ),
+        body: _Details(v: v),
+        bottomNavigationBar: v.isCancelled ? null : _ShareBar(voucher: v),
       ),
     );
   }
@@ -188,6 +174,8 @@ class _ActionsMenu extends ConsumerWidget {
     return PopupMenuButton<String>(
       onSelected: (action) async {
         switch (action) {
+          case 'history':
+            await openHistory(context, title: '${v.type.label} ${v.number ?? ''}', path: '/vouchers/${v.id}/history');
           case 'duplicate':
             final copy = await runWithProgress(context, () => repo.duplicate(v.type, v.id!));
             if (copy != null && context.mounted) context.push('/vouchers/${v.type.key}/new', extra: copy);
@@ -252,6 +240,7 @@ class _ActionsMenu extends ConsumerWidget {
         }
       },
       itemBuilder: (_) => [
+        const PopupMenuItem(value: 'history', child: Text('History')),
         const PopupMenuItem(value: 'duplicate', child: Text('Duplicate')),
         if (v.type.hasShareLink && !v.isCancelled)
           const PopupMenuItem(value: 'link', child: Text('Share link (WhatsApp)')),
@@ -595,44 +584,4 @@ class _Details extends StatelessWidget {
       ),
     );
   }
-}
-
-final _historyProvider = FutureProvider.autoDispose.family<List<Map<String, dynamic>>, int>(
-  (ref, id) => ref.watch(voucherRepositoryProvider).history(id),
-);
-
-class _History extends ConsumerWidget {
-  const _History({required this.id});
-  final int id;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) => AsyncView<List<Map<String, dynamic>>>(
-    value: ref.watch(_historyProvider(id)),
-    onRetry: () => ref.invalidate(_historyProvider(id)),
-    builder: (rows) => rows.isEmpty
-        ? const EmptyView(message: 'No history')
-        : ListView.separated(
-            itemCount: rows.length,
-            separatorBuilder: (_, _) => const Divider(height: 1),
-            itemBuilder: (c, i) {
-              final r = rows[i];
-              final when = r.dateOrNull('created_at')?.toLocal();
-              return ListTile(
-                leading: Icon(switch (r.str('event', r.str('action'))) {
-                  'created' => Icons.add_circle_outline,
-                  'updated' => Icons.edit,
-                  'cancelled' => Icons.block,
-                  _ => Icons.history,
-                }),
-                title: Text(r.str('event', r.str('action')).toUpperCase()),
-                subtitle: Text(
-                  [
-                    r.strOrNull('user_name') ?? r.mapOrNull('user')?.strOrNull('name'),
-                    if (when != null) '${displayDate(when)} ${TimeOfDay.fromDateTime(when).format(c)}',
-                  ].whereType<String>().join(' · '),
-                ),
-              );
-            },
-          ),
-  );
 }
