@@ -10,3 +10,6 @@ Same structure as Client Master (`06_clients.md`) with these differences:
 
 Fields: Firm Name * · Address · State * · State Code (auto) · GSTIN · PAN · Mobile · Email ·
 Pincode · Opening Balance + Dr/Cr · Credit Days.
+
+## History (APP-HIS-01)
+Same as clients: ⋮ → Purchases, History (`GET /suppliers/{id}/audit`), Delete.

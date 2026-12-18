@@ -34,3 +34,6 @@ filters where meaningful, PDF + Excel export.
 - Trial Balance shows a red banner if Dr ≠ Cr (should never happen; indicates server bug).
 - Post-launch registers reuse the voucher-register layout with a type filter, so they are cheap
   to add once the generic screen exists.
+
+## Tally and Miracle formats (APP-RPT-10, web T-142)
+P&L, P&L summary and Balance Sheet show a two-sided statement from `meta.statement`. Chips pick **Tally** (default) or **Miracle**; **Options** sets Detailed/Condensed, Horizontal (T)/Vertical, amounts in rupees/thousands/lakhs/crores, expand all levels (Tally), percentages, zero balances, gross profit (trading part) and transfer profit to capital (Miracle). Tablets in horizontal layout show the sides next to each other; phones stack them. Tally prints group totals in the outer column and ledgers in the inner one; Miracle prints the amount before the name and the group total under the amounts. Tapping a ledger opens its ledger report. PDF/Excel exports send the same options.

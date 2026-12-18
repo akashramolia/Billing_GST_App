@@ -16,6 +16,7 @@ import '../../../core/network/api_client.dart';
 import '../../../core/network/json.dart';
 import '../../../core/widgets/fields.dart';
 import '../../../core/widgets/states.dart';
+import '../../../core/widgets/ui.dart';
 import '../../company/data/company.dart';
 import '../../company/data/company_repository.dart';
 import '../../company/presentation/company_screens.dart';
@@ -31,68 +32,111 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(sessionProvider).value;
-    Widget tile(IconData i, String t, String route, [String? sub]) => ListTile(
-      leading: Icon(i),
-      title: Text(t),
-      subtitle: sub == null ? null : Text(sub),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: () => context.push(route),
-    );
-    Widget header(String t) => Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-      child: Text(
-        t,
-        style: Theme.of(context).textTheme.titleSmall?.copyWith(color: Theme.of(context).colorScheme.primary),
-      ),
-    );
+    final primary = Theme.of(context).colorScheme.primary;
+    NavRow tile(IconData i, String t, String route, Color c, [String? sub]) =>
+        NavRow(icon: i, title: t, subtitle: sub, color: c, onTap: () => context.push(route));
     return Scaffold(
       appBar: const CompanyAppBar(title: 'Settings'),
       body: ListView(
+        padding: const EdgeInsets.only(bottom: 24),
         children: [
-          header('Company'),
-          tile(
-            Icons.business,
-            'Company details',
-            '/companies/${ref.watch(appContextProvider).value?.company?.id}/edit',
+          CardSection(
+            'Company',
+            children: [
+              tile(
+                Icons.business_outlined,
+                'Company details',
+                '/companies/${ref.watch(appContextProvider).value?.company?.id}/edit',
+                primary,
+                'Name, GSTIN, address, logo',
+              ),
+              tile(
+                Icons.calendar_month_outlined,
+                'Financial years',
+                '/settings/financial-years',
+                Accents.green,
+                'April to March, lock old years',
+              ),
+              tile(Icons.format_list_numbered, 'Invoice & voucher numbering', '/settings/numbering', Accents.purple),
+              tile(
+                Icons.receipt_outlined,
+                'Invoice design & printing',
+                '/settings/invoice',
+                AristoColors.orange,
+                'Classic, Modern or Compact',
+              ),
+              tile(
+                Icons.percent,
+                'GST & stock settings',
+                '/settings/gst',
+                Accents.teal,
+                'Round off, negative stock, default ledgers',
+              ),
+            ],
           ),
-          tile(Icons.calendar_month, 'Financial years', '/settings/financial-years', 'April to March, lock old years'),
-          tile(Icons.format_list_numbered, 'Invoice & voucher numbering', '/settings/numbering'),
-          tile(Icons.receipt, 'Invoice design & printing', '/settings/invoice', 'Classic, Modern or Compact'),
-          tile(Icons.percent, 'GST & stock settings', '/settings/gst', 'Round off, negative stock, default ledgers'),
-          header('Data'),
-          tile(Icons.upload_file, 'Import from Excel', '/settings/import', 'Clients, suppliers, products, ledgers'),
-          tile(Icons.backup, 'Backup & export', '/settings/backup'),
-          header('Account'),
-          tile(Icons.person, 'Profile & account', '/settings/profile', user?.email),
-          tile(Icons.password, 'Change password', '/settings/password', 'Or email yourself a reset link'),
-          tile(Icons.business_center, 'Manage companies', '/companies'),
-          header('App'),
-          ListTile(
-            leading: const Icon(Icons.palette_outlined),
-            title: const Text('Theme'),
-            subtitle: Text(ref.watch(themeProvider).label),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => showThemePicker(context, ref),
+          CardSection(
+            'Data',
+            color: Accents.green,
+            children: [
+              tile(
+                Icons.upload_file_outlined,
+                'Import from Excel',
+                '/settings/import',
+                Accents.green,
+                'Clients, suppliers, products, ledgers',
+              ),
+              tile(Icons.backup_outlined, 'Backup & export', '/settings/backup', Accents.teal, 'Download company data'),
+            ],
           ),
-          ListTile(
-            leading: const Icon(Icons.info_outline),
-            title: const Text('About'),
-            onTap: () => showAboutDialog(
-              context: context,
-              applicationName: Env.appName,
-              applicationVersion: '0.1.0',
-              applicationLegalese:
-                  'GST billing and accounting for Indian businesses.\nSupport: info.aristo.org@gmail.com',
-            ),
+          CardSection(
+            'Account',
+            color: Accents.purple,
+            children: [
+              tile(Icons.person_outline, 'Profile & account', '/settings/profile', Accents.purple, user?.email),
+              tile(
+                Icons.password,
+                'Change password',
+                '/settings/password',
+                Accents.purple,
+                'Or email yourself a reset link',
+              ),
+              tile(Icons.business_center_outlined, 'Manage companies', '/companies', primary),
+            ],
           ),
-          const Divider(),
-          ListTile(
-            leading: Icon(Icons.logout, color: Theme.of(context).colorScheme.error),
-            title: Text('Log out', style: TextStyle(color: Theme.of(context).colorScheme.error)),
-            subtitle: user?.email == null ? null : Text(user!.email),
-            onTap: () => confirmLogout(context, ref),
+          CardSection(
+            'App',
+            color: AristoColors.orange,
+            children: [
+              NavRow(
+                icon: Icons.palette_outlined,
+                title: 'Theme',
+                subtitle: ref.watch(themeProvider).label,
+                color: AristoColors.orange,
+                onTap: () => showThemePicker(context, ref),
+              ),
+              NavRow(
+                icon: Icons.info_outline,
+                title: 'About',
+                subtitle: '${Env.appName} 0.1.0',
+                color: Accents.teal,
+                onTap: () => showAboutDialog(
+                  context: context,
+                  applicationName: Env.appName,
+                  applicationVersion: '0.1.0',
+                  applicationLegalese:
+                      'GST billing and accounting for Indian businesses.\nSupport: info.aristo.org@gmail.com',
+                ),
+              ),
+              NavRow(
+                icon: Icons.logout,
+                title: 'Log out',
+                subtitle: user?.email,
+                destructive: true,
+                trailing: const SizedBox.shrink(),
+                onTap: () => confirmLogout(context, ref),
+              ),
+            ],
           ),
-          const SizedBox(height: 24),
         ],
       ),
     );
@@ -138,33 +182,45 @@ class FinancialYearsScreen extends ConsumerWidget {
         },
       ),
       body: ListView(
+        padding: const EdgeInsets.only(bottom: 96),
         children: [
-          for (final y in ctx!.years)
-            ListTile(
-              leading: Icon(y.id == ctx.fy?.id ? Icons.radio_button_checked : Icons.radio_button_unchecked),
-              title: Text('FY ${y.label}${y.isLocked ? '  🔒' : ''}'),
-              subtitle: Text('${displayDate(y.startDate)} to ${displayDate(y.endDate)}'),
-              onTap: () => ref.read(appContextProvider.notifier).selectFy(y),
-              trailing: TextButton(
-                child: Text(y.isLocked ? 'Unlock' : 'Lock'),
-                onPressed: () async {
-                  final ok = await confirmDialog(
-                    context,
-                    title: '${y.isLocked ? 'Unlock' : 'Lock'} FY ${y.label}?',
-                    message: y.isLocked
-                        ? 'Vouchers in this year can be created, edited and cancelled again.'
-                        : 'No voucher dated in this year can be created, edited or cancelled until unlocked.',
-                    confirmLabel: y.isLocked ? 'Unlock' : 'Lock',
-                  );
-                  if (!ok || !context.mounted) return;
-                  final done = await runWithProgress(
-                    context,
-                    () => repo.setFyLock(company.id, y.id, !y.isLocked).then((_) => true),
-                  );
-                  if (done == true) await ref.read(appContextProvider.notifier).reload();
-                },
-              ),
-            ),
+          CardSection(
+            'Financial years',
+            count: ctx!.years.length,
+            children: [
+              for (final y in ctx.years)
+                NavRow(
+                  icon: y.isLocked ? Icons.lock_outline : Icons.calendar_month_outlined,
+                  color: y.id == ctx.fy?.id ? Theme.of(context).colorScheme.primary : AristoColors.muted,
+                  title: 'FY ${y.label}',
+                  subtitle: [
+                    '${displayDate(y.startDate)} to ${displayDate(y.endDate)}',
+                    if (y.id == ctx.fy?.id) 'Working year',
+                    if (y.isLocked) 'Locked',
+                  ].join(' · '),
+                  onTap: () => ref.read(appContextProvider.notifier).selectFy(y),
+                  trailing: TextButton(
+                    child: Text(y.isLocked ? 'Unlock' : 'Lock'),
+                    onPressed: () async {
+                      final ok = await confirmDialog(
+                        context,
+                        title: '${y.isLocked ? 'Unlock' : 'Lock'} FY ${y.label}?',
+                        message: y.isLocked
+                            ? 'Vouchers in this year can be created, edited and cancelled again.'
+                            : 'No voucher dated in this year can be created, edited or cancelled until unlocked.',
+                        confirmLabel: y.isLocked ? 'Unlock' : 'Lock',
+                      );
+                      if (!ok || !context.mounted) return;
+                      final done = await runWithProgress(
+                        context,
+                        () => repo.setFyLock(company.id, y.id, !y.isLocked).then((_) => true),
+                      );
+                      if (done == true) await ref.read(appContextProvider.notifier).reload();
+                    },
+                  ),
+                ),
+            ],
+          ),
         ],
       ),
     );
@@ -219,20 +275,31 @@ class NumberingScreen extends ConsumerWidget {
       value: ref.watch(_seriesProvider),
       onRetry: () => ref.invalidate(_seriesProvider),
       builder: (list) => ListView(
+        padding: const EdgeInsets.only(bottom: 96),
         children: [
-          const Padding(
-            padding: EdgeInsets.all(16),
-            child: Text('Numbers are unique per company and financial year and are given by the server when you save.'),
-          ),
-          for (final s in list)
-            ListTile(
-              title: Text(
-                '${VoucherType.fromKey(s.type)?.label ?? s.type} · ${s.name}${s.isDefault ? ' (default)' : ''}',
-              ),
-              subtitle: Text('Next: ${s.preview}'),
-              trailing: const Icon(Icons.edit),
-              onTap: () => _edit(context, ref, s),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+            child: Text(
+              'Numbers are unique per company and financial year and are given by the server when you save.',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AristoColors.muted),
             ),
+          ),
+          CardSection(
+            'Series',
+            count: list.length,
+            color: Accents.purple,
+            children: [
+              for (final (i, s) in list.indexed)
+                NavRow(
+                  icon: Icons.format_list_numbered,
+                  color: Accents.at(context, i),
+                  title: '${VoucherType.fromKey(s.type)?.label ?? s.type} · ${s.name}',
+                  subtitle: 'Next: ${s.preview}${s.isDefault ? ' · default' : ''}',
+                  trailing: const Icon(Icons.edit_outlined, size: 20, color: AristoColors.muted),
+                  onTap: () => _edit(context, ref, s),
+                ),
+            ],
+          ),
         ],
       ),
     ),
@@ -426,52 +493,88 @@ class _InvoiceSettingsScreenState extends ConsumerState<InvoiceSettingsScreen> {
             _showDiscount = s.showDiscount;
             _showHsn = s.showHsn;
           }
+          const pad = EdgeInsets.fromLTRB(14, 8, 14, 8);
           return ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.only(bottom: 24),
             children: [
-              const SectionHeader('Default design'),
-              RadioGroup<String>(
-                groupValue: _template,
-                onChanged: (v) => setState(() => _template = v),
-                child: Column(
-                  children: [
-                    for (final t in templates)
-                      RadioListTile<String>(
-                        contentPadding: EdgeInsets.zero,
-                        value: t.key,
-                        title: Text(t.name),
-                        secondary: t.previewUrl == null
-                            ? null
-                            : Image.network(t.previewUrl!, width: 48, errorBuilder: (_, _, _) => const SizedBox()),
-                      ),
-                  ],
-                ),
+              CardSection(
+                'Default design',
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                children: [
+                  RadioGroup<String>(
+                    groupValue: _template,
+                    onChanged: (v) => setState(() => _template = v),
+                    child: Column(
+                      children: [
+                        for (final t in templates)
+                          RadioListTile<String>(
+                            contentPadding: EdgeInsets.zero,
+                            value: t.key,
+                            title: Text(t.name),
+                            secondary: t.previewUrl == null
+                                ? null
+                                : Image.network(t.previewUrl!, width: 48, errorBuilder: (_, _, _) => const SizedBox()),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Show discount column'),
-                value: _showDiscount,
-                onChanged: (v) => setState(() => _showDiscount = v),
+              CardSection(
+                'Columns',
+                color: Accents.green,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                children: [
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Show discount column'),
+                    value: _showDiscount,
+                    onChanged: (v) => setState(() => _showDiscount = v),
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Show HSN column'),
+                    value: _showHsn,
+                    onChanged: (v) => setState(() => _showHsn = v),
+                  ),
+                ],
               ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Show HSN column'),
-                value: _showHsn,
-                onChanged: (v) => setState(() => _showHsn = v),
+              CardSection(
+                'Payment details',
+                color: AristoColors.orange,
+                padding: pad,
+                children: [
+                  AppTextField(controller: _upi, label: 'UPI ID (printed as QR on invoice)'),
+                  _QrUploadTile(url: s.invoiceQrUrl),
+                  AppTextField(controller: _bank, label: 'Bank details (printed on invoice)', maxLines: 3),
+                ],
               ),
-              AppTextField(controller: _upi, label: 'UPI ID (printed as QR on invoice)'),
-              _QrUploadTile(url: s.invoiceQrUrl),
-              AppTextField(controller: _bank, label: 'Bank details (printed on invoice)', maxLines: 3),
-              AppTextField(controller: _signatory, label: 'Authorised signatory', capitalizeWords: true),
-              AppTextField(controller: _terms, label: 'Terms & conditions', maxLines: 4),
-              AppTextField(
-                controller: _whatsapp,
-                label: 'WhatsApp message',
-                maxLines: 3,
-                hint: 'Use {party}, {number}, {date}, {amount}',
+              CardSection(
+                'Printing',
+                color: Accents.purple,
+                padding: pad,
+                children: [
+                  AppTextField(controller: _signatory, label: 'Authorised signatory', capitalizeWords: true),
+                  AppTextField(controller: _terms, label: 'Terms & conditions', maxLines: 4),
+                ],
               ),
-              const SizedBox(height: 16),
-              FilledButton(onPressed: _save, child: const Text('Save')),
+              CardSection(
+                'WhatsApp',
+                color: Accents.teal,
+                padding: pad,
+                children: [
+                  AppTextField(
+                    controller: _whatsapp,
+                    label: 'WhatsApp message',
+                    maxLines: 3,
+                    hint: 'Use {party}, {number}, {date}, {amount}',
+                  ),
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                child: FilledButton(onPressed: _save, child: const Text('Save')),
+              ),
             ],
           );
         },
@@ -504,10 +607,10 @@ class _QrUploadTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final token = ref.read(tokenStoreProvider).current;
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 8),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: EdgeInsets.zero,
         child: Row(
           children: [
             Container(
@@ -611,67 +714,95 @@ class _GstSettingsScreenState extends ConsumerState<GstSettingsScreen> {
             _salesLedger = s.defaultSalesLedgerId;
             _purchaseLedger = s.defaultPurchaseLedgerId;
           }
+          const pad = EdgeInsets.fromLTRB(14, 10, 14, 4);
           return ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.only(bottom: 24),
             children: [
-              AppDropdown<String>(
-                label: 'GST registration',
-                value: _regType,
-                items: const ['regular', 'unregistered'],
-                itemLabel: (v) => v == 'regular' ? 'Regular (GSTIN)' : 'Unregistered (Bill of Supply, no tax)',
-                onChanged: (v) => setState(() => _regType = v ?? _regType),
+              CardSection(
+                'GST',
+                padding: pad,
+                children: [
+                  AppDropdown<String>(
+                    label: 'GST registration',
+                    value: _regType,
+                    items: const ['regular', 'unregistered'],
+                    itemLabel: (v) => v == 'regular' ? 'Regular (GSTIN)' : 'Unregistered (Bill of Supply, no tax)',
+                    onChanged: (v) => setState(() => _regType = v ?? _regType),
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('New products: rates include GST'),
+                    value: _inclusive,
+                    onChanged: (v) => setState(() => _inclusive = v),
+                  ),
+                ],
               ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Round off invoice totals'),
-                subtitle: const Text('To the nearest rupee'),
-                value: _roundOff,
-                onChanged: (v) => setState(() => _roundOff = v),
+              CardSection(
+                'Invoice & stock',
+                color: Accents.green,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                children: [
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Round off invoice totals'),
+                    subtitle: const Text('To the nearest rupee'),
+                    value: _roundOff,
+                    onChanged: (v) => setState(() => _roundOff = v),
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Allow negative stock'),
+                    subtitle: const Text('Off: a sale cannot exceed the stock on hand'),
+                    value: _negative,
+                    onChanged: (v) => setState(() => _negative = v),
+                  ),
+                ],
               ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Allow negative stock'),
-                subtitle: const Text('Off: a sale cannot exceed the stock on hand'),
-                value: _negative,
-                onChanged: (v) => setState(() => _negative = v),
+              CardSection(
+                'Default ledgers',
+                color: AristoColors.orange,
+                padding: pad,
+                children: [
+                  AppDropdown<int>(
+                    label: 'Default sales ledger',
+                    value: _salesLedger,
+                    items: [for (final l in sales) l.id],
+                    itemLabel: (id) => sales.where((l) => l.id == id).firstOrNull?.name ?? '',
+                    onChanged: (v) => setState(() => _salesLedger = v),
+                  ),
+                  AppDropdown<int>(
+                    label: 'Default purchase ledger',
+                    value: _purchaseLedger,
+                    items: [for (final l in purchase) l.id],
+                    itemLabel: (id) => purchase.where((l) => l.id == id).firstOrNull?.name ?? '',
+                    onChanged: (v) => setState(() => _purchaseLedger = v),
+                  ),
+                ],
               ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('New products: rates include GST'),
-                value: _inclusive,
-                onChanged: (v) => setState(() => _inclusive = v),
-              ),
-              AppDropdown<int>(
-                label: 'Default sales ledger',
-                value: _salesLedger,
-                items: [for (final l in sales) l.id],
-                itemLabel: (id) => sales.where((l) => l.id == id).firstOrNull?.name ?? '',
-                onChanged: (v) => setState(() => _salesLedger = v),
-              ),
-              AppDropdown<int>(
-                label: 'Default purchase ledger',
-                value: _purchaseLedger,
-                items: [for (final l in purchase) l.id],
-                itemLabel: (id) => purchase.where((l) => l.id == id).firstOrNull?.name ?? '',
-                onChanged: (v) => setState(() => _purchaseLedger = v),
-              ),
-              const SizedBox(height: 8),
-              const Text('GST rates (0, 5, 12, 18, 28%) come from the server and update automatically.'),
-              const SizedBox(height: 16),
-              FilledButton(
-                onPressed: () => runWithProgress(
-                  context,
-                  () => ref.read(companySettingsProvider.notifier).save({
-                    'gst_registration_type': _regType,
-                    'round_off': _roundOff,
-                    'allow_negative_stock': _negative,
-                    'rates_include_tax': _inclusive,
-                    'default_sales_ledger_id': _salesLedger,
-                    'default_purchase_ledger_id': _purchaseLedger,
-                  }),
-                  success: 'Settings saved',
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                child: Text(
+                  'GST rates (0, 5, 12, 18, 28%) come from the server and update automatically.',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AristoColors.muted),
                 ),
-                child: const Text('Save'),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: FilledButton(
+                  onPressed: () => runWithProgress(
+                    context,
+                    () => ref.read(companySettingsProvider.notifier).save({
+                      'gst_registration_type': _regType,
+                      'round_off': _roundOff,
+                      'allow_negative_stock': _negative,
+                      'rates_include_tax': _inclusive,
+                      'default_sales_ledger_id': _salesLedger,
+                      'default_purchase_ledger_id': _purchaseLedger,
+                    }),
+                    success: 'Settings saved',
+                  ),
+                  child: const Text('Save'),
+                ),
               ),
             ],
           );
@@ -719,23 +850,38 @@ class BackupScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
     appBar: const CompanyAppBar(title: 'Backup & export'),
     body: ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.only(bottom: 24),
       children: [
-        const Card(
-          child: ListTile(
-            leading: Icon(Icons.cloud_done),
-            title: Text('Automatic daily backup'),
-            subtitle: Text('All your data is backed up on our server every day. To restore, contact support.'),
+        const CardSection(
+          'Automatic backup',
+          color: Accents.green,
+          children: [
+            NavRow(
+              icon: Icons.cloud_done_outlined,
+              color: Accents.green,
+              title: 'Daily backup is on',
+              subtitle: 'All your data is backed up on our server every day. To restore, contact support.',
+            ),
+          ],
+        ),
+        CardSection(
+          'Export',
+          children: [
+            NavRow(
+              icon: Icons.download_outlined,
+              title: 'Download company data (ZIP)',
+              subtitle: 'You get a download link, valid for 24 hours',
+              onTap: () => _export(context, ref),
+            ),
+          ],
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+          child: Text(
+            'Every report can also be exported to PDF or Excel from its screen.',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AristoColors.muted),
           ),
         ),
-        const SizedBox(height: 12),
-        FilledButton.icon(
-          icon: const Icon(Icons.download),
-          label: const Text('Download company data (ZIP)'),
-          onPressed: () => _export(context, ref),
-        ),
-        const SizedBox(height: 8),
-        const Text('Every report can also be exported to PDF or Excel from its screen.'),
       ],
     ),
   );
