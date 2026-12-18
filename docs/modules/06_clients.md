@@ -19,3 +19,6 @@ PAN · Mobile · Email · Pincode · Opening Balance + Dr/Cr · Credit Limit · 
 - Saving creates/updates the linked ledger under Sundry Debtors automatically (server).
 - Delete only if no transactions (else 409; offer "mark inactive" if API supports it).
 - Duplicate GSTIN within a company → server 422; show "Client with this GSTIN already exists".
+
+## History (APP-HIS-01)
+No History tab. The ⋮ menu has **Sales invoices** (this client's vouchers), **History** (who changed what, old → new, from `GET /clients/{id}/audit`) and Delete. Tabs: Info · Outstanding · Statement.

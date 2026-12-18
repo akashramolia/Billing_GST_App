@@ -25,6 +25,9 @@ class VoucherRepository {
     );
   }
 
+  /// Raw audit entries (the History screen uses historyProvider).
+  Future<List<Map<String, dynamic>>> history(int id) => _api.getList(_scope.path('/vouchers/$id/history'));
+
   Future<Voucher> get(VoucherType type, int id) async =>
       Voucher.fromJson(await _api.getData('${_base(type)}/$id'), type);
 
@@ -74,8 +77,6 @@ class VoucherRepository {
       paymentMode: v.paymentMode,
     );
   }
-
-  Future<List<Map<String, dynamic>>> history(int id) => _api.getList(_scope.path('/vouchers/$id/history'));
 
   Future<String> shareLink(VoucherType type, int id) async {
     final data = await _api.postData('${_base(type)}/$id/share-link');

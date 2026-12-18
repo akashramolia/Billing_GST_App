@@ -5,6 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/widgets/fields.dart';
 import '../../../core/widgets/search_picker.dart';
 import '../../../core/widgets/states.dart';
+import '../../../core/widgets/ui.dart';
+import '../../../app/theme.dart';
+import '../../history/presentation/history_screen.dart';
 import '../../company/presentation/company_screens.dart';
 import '../data/master_repositories.dart';
 import '../data/models.dart';
@@ -97,53 +100,81 @@ class GroupDetailScreen extends ConsumerWidget {
       builder: (roots) {
         final g = AccountGroup.flatten(roots).map((e) => e.$1).where((x) => x.id == id).firstOrNull;
         if (g == null) return const Scaffold(body: EmptyView(message: 'Group not found'));
+        Future<void> delete() async {
+          final ok = await confirmDialog(
+            context,
+            title: 'Delete group?',
+            message: 'Delete "${g.name}"?',
+            confirmLabel: 'Delete',
+            destructive: true,
+          );
+          if (!ok || !context.mounted) return;
+          final done = await runWithProgress(
+            context,
+            () => ref.read(groupRepositoryProvider).delete(g.id).then((_) => true),
+            success: 'Group deleted',
+          );
+          if (done == true && context.mounted) {
+            ref.invalidate(groupTreeProvider);
+            context.pop();
+          }
+        }
+
         return Scaffold(
           appBar: AppBar(
             title: Text(g.name),
             actions: [
               if (!g.isSystem)
                 IconButton(
+                  tooltip: 'Edit',
                   icon: const Icon(Icons.edit),
                   onPressed: () async {
                     if (await context.push<bool>('/groups/${g.id}/edit') == true) ref.invalidate(groupTreeProvider);
                   },
                 ),
-              if (g.canDelete)
-                IconButton(
-                  icon: const Icon(Icons.delete_outline),
-                  onPressed: () async {
-                    final ok = await confirmDialog(
-                      context,
-                      title: 'Delete group?',
-                      message: 'Delete "${g.name}"?',
-                      confirmLabel: 'Delete',
-                      destructive: true,
-                    );
-                    if (!ok || !context.mounted) return;
-                    final done = await runWithProgress(
-                      context,
-                      () => ref.read(groupRepositoryProvider).delete(g.id).then((_) => true),
-                      success: 'Group deleted',
-                    );
-                    if (done == true && context.mounted) {
-                      ref.invalidate(groupTreeProvider);
-                      context.pop();
-                    }
-                  },
-                ),
+              PopupMenuButton<String>(
+                onSelected: (a) async {
+                  if (a == 'history') await openHistory(context, title: g.name, path: '/groups/${g.id}/audit');
+                  if (a == 'delete') await delete();
+                },
+                itemBuilder: (_) => [
+                  const PopupMenuItem(value: 'history', child: Text('History')),
+                  if (g.canDelete)
+                    PopupMenuItem(
+                      value: 'delete',
+                      child: Text('Delete', style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                    ),
+                ],
+              ),
             ],
           ),
           body: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.only(bottom: 24),
             children: [
-              InfoRow('Nature', g.nature.label),
-              InfoRow('Under', g.parentName ?? (g.isPrimary ? 'Primary group' : null)),
-              InfoRow('Notes', g.notes),
-              if (g.isSystem) const InfoRow('Type', 'System group (cannot be renamed or deleted)'),
-              SectionHeader(
+              DetailHeader(
+                pill: g.isPrimary ? 'Primary group' : 'Group',
+                pillColor: Accents.purple,
+                meta: g.nature.label,
+                title: g.name,
+                lines: [if (g.parentName != null) 'Under ${g.parentName}'],
+                badges: [if (g.isSystem) const StatusPill('SYSTEM', color: AristoColors.muted)],
+              ),
+              InfoSection(
+                'Details',
+                color: Accents.purple,
+                rows: [
+                  ('Nature', g.nature.label),
+                  ('Under', g.parentName ?? (g.isPrimary ? 'Primary group' : null)),
+                  ('Gross profit', g.affectsGrossProfit ? 'Affects gross profit' : null),
+                  ('Notes', g.notes),
+                  ('Type', g.isSystem ? 'System group (cannot be renamed or deleted)' : null),
+                ],
+              ),
+              CardSection(
                 'Sub-groups',
+                color: Accents.green,
                 trailing: TextButton.icon(
-                  icon: const Icon(Icons.add),
+                  icon: const Icon(Icons.add, size: 18),
                   label: const Text('Add'),
                   onPressed: () async {
                     if (await context.push<bool>('/groups/new?parent=${g.id}') == true) {
@@ -151,27 +182,35 @@ class GroupDetailScreen extends ConsumerWidget {
                     }
                   },
                 ),
+                children: [
+                  if (g.children.isEmpty)
+                    const NavRow(icon: Icons.account_tree_outlined, title: 'No sub-groups', color: AristoColors.muted),
+                  for (final c in g.children)
+                    NavRow(
+                      icon: Icons.account_tree_outlined,
+                      title: c.name,
+                      color: Accents.green,
+                      onTap: () => context.push('/groups/${c.id}'),
+                    ),
+                ],
               ),
-              if (g.children.isEmpty) const Text('None'),
-              for (final c in g.children)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(c.name),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => context.push('/groups/${c.id}'),
-                ),
-              const SectionHeader('Ledgers'),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.menu_book),
-                title: const Text('View ledgers in this group'),
-                onTap: () => context.push('/ledgers?group_id=${g.id}&group_name=${Uri.encodeComponent(g.name)}'),
-              ),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.summarize),
-                title: const Text('Group summary report'),
-                onTap: () => context.push('/reports/group-summary?group_id=${g.id}'),
+              CardSection(
+                'Ledgers',
+                color: AristoColors.orange,
+                children: [
+                  NavRow(
+                    icon: Icons.menu_book_outlined,
+                    title: 'View ledgers in this group',
+                    color: AristoColors.orange,
+                    onTap: () => context.push('/ledgers?group_id=${g.id}&group_name=${Uri.encodeComponent(g.name)}'),
+                  ),
+                  NavRow(
+                    icon: Icons.summarize_outlined,
+                    title: 'Group summary report',
+                    color: Accents.teal,
+                    onTap: () => context.push('/reports/group-summary?group_id=${g.id}'),
+                  ),
+                ],
               ),
             ],
           ),

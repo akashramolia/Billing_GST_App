@@ -57,3 +57,6 @@ Sales invoices list → ⋮ menu → **Export to Tally (XML)**, same as the web 
 - Cancelled invoices: read-only, watermark "CANCELLED" on PDF, excluded from reports.
 - Editing an invoice in a locked FY → 422/409 `FY_LOCKED` message.
 - `client_uuid` per new form (idempotent save).
+
+## History (APP-HIS-01)
+The voucher view has no History tab; ⋮ → History lists created / edited / cancelled entries with user, time and each changed field and line (`GET /vouchers/{id}/history`).

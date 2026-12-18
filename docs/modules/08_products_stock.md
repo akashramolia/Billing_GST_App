@@ -21,3 +21,6 @@ Minimum Stock Alert · Rates inclusive of GST? (only if web repo supports; defau
 - Low stock = current stock ≤ minimum stock alert → dashboard alert.
 - Product used in vouchers cannot be deleted (409); can be marked inactive if API supports.
 - HSN: 4/6/8 digits (SAC for services starts with 99).
+
+## History (APP-HIS-01)
+⋮ → History (`GET /products/{id}/audit`), Stock register report, Delete.
