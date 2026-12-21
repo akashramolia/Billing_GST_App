@@ -22,7 +22,7 @@ class FinalStatementView extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 2, 16, 6),
           child: Text(
-            [st.miracle ? 'Miracle format' : 'Tally format', st.amountLabel, ?st.scaleLabel].join(' · '),
+            [st.miracle ? 'Amount-first T-format' : 'Standard T-format', st.amountLabel, ?st.scaleLabel].join(' · '),
             style: muted,
           ),
         ),

@@ -27,6 +27,9 @@ void main() {
         ),
       ),
     );
+    // APP-RPT-11: neutral format name, no other software brand.
+    expect(find.textContaining('Amount-first T-format'), findsOneWidget);
+    expect(find.textContaining('Miracle'), findsNothing);
     expect(find.text('INCOME PARTICULARS'), findsOneWidget);
     expect(find.text('EXPENSE PARTICULARS'), findsOneWidget);
     expect(find.text('Transfer To Capital A/c'), findsOneWidget);
