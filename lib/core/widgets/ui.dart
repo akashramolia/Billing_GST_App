@@ -421,3 +421,174 @@ class DetailHeader extends StatelessWidget {
     );
   }
 }
+
+/// The Reports summary card (APP-RPT-05): main figure large, up to three smaller figures under it.
+/// Used by every report and by the client/supplier Outstanding and Statement tabs (APP-UI-04).
+class SummaryCard extends StatelessWidget {
+  const SummaryCard({super.key, required this.label, required this.value, this.sub, this.rest = const []});
+  final String label;
+  final String value;
+  final String? sub;
+
+  /// (label, value) pairs shown in a row under the main figure; the first three are used.
+  final List<(String, String)> rest;
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
+    const subColor = Color(0xFFC7CCFF);
+    final more = rest.take(3).toList();
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        gradient: LinearGradient(
+          colors: [primary, AristoColors.navy],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: const TextStyle(color: subColor, fontSize: 12)),
+          const SizedBox(height: 2),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 26,
+                fontWeight: FontWeight.w800,
+                fontFeatures: [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+          if (sub != null) Text(sub!, style: const TextStyle(color: subColor, fontSize: 11)),
+          if (more.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Container(height: 1, color: Colors.white.withValues(alpha: .18)),
+            const SizedBox(height: 8),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final (l, v) in more)
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: subColor, fontSize: 10.5),
+                        ),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            v,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// One entry as an outlined card, like a report row: title and amount on top, a muted details line,
+/// and optional extra widgets (pills, a small balance) under it (APP-UI-04).
+class AmountCard extends StatelessWidget {
+  const AmountCard({
+    super.key,
+    required this.title,
+    required this.amount,
+    this.amountColor,
+    this.details = const [],
+    this.footer = const [],
+    this.onTap,
+    this.muted = false,
+  });
+  final String title;
+  final String amount;
+  final Color? amountColor;
+  final List<String> details;
+  final List<Widget> footer;
+  final VoidCallback? onTap;
+
+  /// Struck-through look for cancelled entries.
+  final bool muted;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final mutedStyle = theme.textTheme.bodySmall?.copyWith(color: AristoColors.muted);
+    final navy = theme.brightness == Brightness.dark ? theme.colorScheme.primary : AristoColors.navy;
+    final info = details.where((d) => d.isNotEmpty).join(' · ');
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+      child: Material(
+        color: theme.colorScheme.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: theme.dividerColor.withValues(alpha: .35)),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 11, 14, 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        title,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          decoration: muted ? TextDecoration.lineThrough : null,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      amount,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: amountColor ?? navy,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ),
+                if (info.isNotEmpty) ...[const SizedBox(height: 3), Text(info, style: mutedStyle)],
+                if (footer.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: footer),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -12,6 +12,7 @@ import '../../../core/network/json.dart';
 import '../../../core/widgets/fields.dart';
 import '../../../core/widgets/search_picker.dart';
 import '../../../core/widgets/states.dart';
+import '../../../core/widgets/ui.dart';
 import '../../company/presentation/company_screens.dart';
 import '../../masters/data/master_repositories.dart';
 import '../../masters/data/models.dart';
@@ -1139,79 +1140,12 @@ class _SummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final primary = Theme.of(context).colorScheme.primary;
-    const sub = Color(0xFFC7CCFF);
     final main = tiles.first;
-    final rest = tiles.skip(1).take(3).toList();
-    return Container(
-      margin: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        gradient: LinearGradient(
-          colors: [primary, AristoColors.navy],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(main.label, style: const TextStyle(color: sub, fontSize: 12)),
-          const SizedBox(height: 2),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              tileValue(main),
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 26,
-                fontWeight: FontWeight.w800,
-                fontFeatures: [FontFeature.tabularFigures()],
-              ),
-            ),
-          ),
-          if (main.sub != null) Text(main.sub!, style: const TextStyle(color: sub, fontSize: 11)),
-          if (rest.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Container(height: 1, color: Colors.white.withValues(alpha: .18)),
-            const SizedBox(height: 8),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (final t in rest)
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          t.label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: sub, fontSize: 10.5),
-                        ),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            tileValue(t).replaceFirst('₹ ', ''),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w700,
-                              fontFeatures: [FontFeature.tabularFigures()],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-          ],
-        ],
-      ),
+    return SummaryCard(
+      label: main.label,
+      value: tileValue(main),
+      sub: main.sub,
+      rest: [for (final t in tiles.skip(1).take(3)) (t.label, tileValue(t).replaceFirst('₹ ', ''))],
     );
   }
 }

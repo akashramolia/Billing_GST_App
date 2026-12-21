@@ -14,11 +14,9 @@ class AristoColors {
 
 /// Themes a user can pick. Keys are shared with the web panel and stored as `theme` on the user.
 enum AppThemeKey {
-  aristo('aristo', 'Aristo', AristoColors.blue, AristoColors.orange, Brightness.light),
-  aristoDark('aristo_dark', 'Aristo Dark', Color(0xFF8A93FF), AristoColors.orange, Brightness.dark),
-  ocean('ocean', 'Ocean', Color(0xFF0E7490), Color(0xFFF59E0B), Brightness.light),
-  emerald('emerald', 'Emerald', Color(0xFF047857), Color(0xFFEA8B0F), Brightness.light),
-  royal('royal', 'Royal', Color(0xFF6D28D9), Color(0xFFEC4899), Brightness.light);
+  // Akash 21 Dec: only light and dark. Older keys (ocean, emerald, royal) fall back to light.
+  aristo('aristo', 'Light', AristoColors.blue, AristoColors.orange, Brightness.light),
+  aristoDark('aristo_dark', 'Dark', Color(0xFF8A93FF), AristoColors.orange, Brightness.dark);
 
   const AppThemeKey(this.key, this.label, this.primary, this.accent, this.brightness);
 
