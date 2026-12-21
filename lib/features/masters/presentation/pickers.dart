@@ -91,6 +91,7 @@ Future<Product?> pickProduct(BuildContext context, WidgetRef ref) {
     search: searchFromPaged(ref.read(productRepositoryProvider).list, filters: {'active': 1}),
     label: (p) => p.name,
     subtitle: (p) => [
+      if (p.description != null && p.description!.trim().isNotEmpty) p.description!.trim(),
       if (p.hsn != null) 'HSN ${p.hsn}',
       'GST ${formatPct(p.gstRate)}',
       if (!p.isService && p.currentStock != null) 'Stock ${formatQty(p.currentStock)} ${p.unitCode ?? ''}',

@@ -11,6 +11,14 @@ import '../../masters/data/models.dart';
 import '../../masters/presentation/pickers.dart';
 import '../data/voucher.dart';
 
+/// The line's description after a product is picked: the product's own description, unless the
+/// user typed something other than the previous product's description (that text is kept).
+String descriptionAfterPick(String current, String? previousProduct, String? picked) {
+  final typed = current.trim();
+  if (typed.isEmpty || typed == (previousProduct ?? '').trim()) return picked?.trim() ?? '';
+  return current;
+}
+
 /// Bottom-sheet editor for one item line (product or, for financial notes, ledger).
 /// Returns the edited [VoucherItem], or null when cancelled.
 Future<VoucherItem?> showLineEditor(
@@ -63,6 +71,9 @@ class _LineEditorState extends ConsumerState<_LineEditor> {
     text: widget.initial == null || _item.discountPct == Decimal.zero ? '' : formatQty(_item.discountPct),
   );
   late final _desc = TextEditingController(text: _item.description ?? '');
+
+  /// Description of the product picked last, to know whether the field still holds it.
+  String? _productDescription;
   String? _error;
 
   bool get _usePurchaseRate => widget.type == VoucherType.purchase || widget.type == VoucherType.debitNote;
@@ -77,6 +88,9 @@ class _LineEditorState extends ConsumerState<_LineEditor> {
 
   void _applyProduct(Product p) {
     setState(() {
+      // Fill the product's description (Akash 21 Dec), unless the user already typed their own.
+      _desc.text = descriptionAfterPick(_desc.text, _productDescription, p.description);
+      _productDescription = p.description;
       _item.productId = p.id;
       _item.productName = p.name;
       _item.hsn = p.hsn;
@@ -233,7 +247,7 @@ class _LineEditorState extends ConsumerState<_LineEditor> {
                 ),
               ],
             ),
-            AppTextField(controller: _desc, label: 'Description (optional)'),
+            AppTextField(controller: _desc, label: 'Description (optional)', maxLines: 3),
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(12),
