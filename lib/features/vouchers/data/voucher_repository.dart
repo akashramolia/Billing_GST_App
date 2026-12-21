@@ -108,7 +108,7 @@ Map<String, dynamic> tallySalesQuery({required DateTime from, required DateTime 
 /// Same name the server sends: `Tally-Sales-{Company}-{from}-to-{to}.xml`.
 String tallySalesFileName(String company, DateTime from, DateTime to) {
   final name = company.replaceAll(RegExp(r'[^A-Za-z0-9]+'), '-').replaceAll(RegExp(r'^-+|-+$'), '');
-  return 'Tally-Sales-${name.isEmpty ? 'Company' : name}-${apiDate(from)}-to-${apiDate(to)}.xml';
+  return 'Sales-XML-${name.isEmpty ? 'Company' : name}-${apiDate(from)}-to-${apiDate(to)}.xml';
 }
 
 final voucherRepositoryProvider = Provider(

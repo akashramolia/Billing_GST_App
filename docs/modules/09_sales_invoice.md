@@ -35,15 +35,15 @@ Live preview via `GstPreviewCalculator` per `docs/GST_AND_ACCOUNTING_RULES.md`; 
   - Share → download PDF and open share sheet (WhatsApp preferred); fallback
     `POST /{id}/share-link` to send a link in a text message.
 
-## Export to Tally (XML) (APP-SAL-10)
-Sales invoices list → ⋮ menu → **Export to Tally (XML)**, same as the web panel's button.
-- Asks for **From**, **To** (default: the active financial year) and **Tally voucher type**
+## Export sales (XML) (APP-SAL-10; renamed in APP-RPT-11)
+Sales invoices list → ⋮ menu → **Export sales (XML)**, same as the web panel's button. The XML is Tally's import format, but labels don't name Tally (Akash 21 Dec).
+- Asks for **From**, **To** (default: the active financial year) and **Voucher type**
   (default `Sales`; the sales voucher type name in the user's Tally company, e.g. `Sales Online`).
   The list's From/To filters, when set, prefill the dates.
 - The app checks To ≥ From and at most 400 days; the server checks again and answers `422` with a
   message (e.g. no posted sales invoices in the period), shown as a snackbar.
 - Downloads `GET /companies/{c}/exports/tally-sales?from&to&voucher_type` to a temp file named
-  `Tally-Sales-{Company}-{from}-to-{to}.xml`, then offers **Save to phone** (system "save as") or
+  `Sales-XML-{Company}-{from}-to-{to}.xml`, then offers **Save to phone** (system "save as") or
   **Share** (email, WhatsApp, Drive…).
 - The file holds posted (not cancelled) sales invoices plus the ledgers, stock items and units they
   use; the user imports it in Tally via Gateway of Tally → Import → Transactions. The server builds
