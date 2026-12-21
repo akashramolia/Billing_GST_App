@@ -33,15 +33,16 @@ class DashboardScreen extends ConsumerWidget {
         onRetry: () => ref.invalidate(dashboardProvider),
         builder: (d) => RefreshIndicator(
           onRefresh: () => ref.refresh(dashboardProvider.future),
-          child: _DashboardBody(data: d),
+          child: DashboardBody(data: d),
         ),
       ),
     );
   }
 }
 
-class _DashboardBody extends StatelessWidget {
-  const _DashboardBody({required this.data});
+/// The dashboard's scrolling body, for a loaded `/dashboard` response.
+class DashboardBody extends StatelessWidget {
+  const DashboardBody({super.key, required this.data});
   final Map<String, dynamic> data;
 
   @override
@@ -51,6 +52,13 @@ class _DashboardBody extends StatelessWidget {
     final tiles = rawTiles is List
         ? {for (final t in rawTiles.whereType<Map>()) '${t['key']}': t['value']}
         : (data.mapOrNull('tiles') ?? data);
+    // Optional second line per tile, e.g. debit notes under Total purchase (Akash 21 Dec).
+    final subs = rawTiles is List
+        ? {
+            for (final t in rawTiles.whereType<Map>())
+              if (t['sub'] != null && '${t['sub']}'.isNotEmpty) '${t['key']}': '${t['sub']}',
+          }
+        : const <String, String>{};
     final charts = data.mapOrNull('charts') ?? const <String, dynamic>{};
     final lowStock = data.listOfMaps('low_stock');
     Decimal m(String k, [String? alt]) =>
@@ -72,6 +80,7 @@ class _DashboardBody extends StatelessWidget {
         formatInr(m('total_purchase', 'fy_purchase')),
         Icons.shopping_cart,
         '/reports/purchase-register',
+        sub: subs['total_purchase'],
       ),
       _Kpi(
         'Net GST payable',
@@ -157,7 +166,8 @@ class _DashboardBody extends StatelessWidget {
 }
 
 class _Kpi {
-  const _Kpi(this.label, this.value, this.icon, this.route, {this.alert = false});
+  const _Kpi(this.label, this.value, this.icon, this.route, {this.alert = false, this.sub});
+  final String? sub;
   final String label;
   final String value;
   final IconData icon;
@@ -197,15 +207,26 @@ class _KpiCard extends StatelessWidget {
               ),
             ],
           ),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              k.value,
-              style: theme.textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w800,
-                color: k.alert ? Accents.red : null,
-                fontFeatures: const [FontFeature.tabularFigures()],
+          // Value and its optional second line shrink together so the card never overflows.
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.bottomLeft,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    k.value,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: k.alert ? Accents.red : null,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  if (k.sub != null)
+                    Text(k.sub!, style: theme.textTheme.labelSmall?.copyWith(color: AristoColors.muted)),
+                ],
               ),
             ),
           ),
@@ -246,10 +267,14 @@ class _QuickActions extends StatelessWidget {
                   children: [
                     IconBadge(a.$2, color: a.$4, size: 34),
                     const SizedBox(height: 5),
-                    Text(
-                      a.$1,
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w600),
-                      textAlign: TextAlign.center,
+                    Flexible(
+                      child: Text(
+                        a.$1,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w600),
+                        textAlign: TextAlign.center,
+                      ),
                     ),
                   ],
                 ),

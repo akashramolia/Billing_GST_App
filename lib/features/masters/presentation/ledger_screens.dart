@@ -1,3 +1,4 @@
+import 'package:decimal/decimal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -363,6 +364,8 @@ class _PartyHistory extends ConsumerWidget {
   );
 }
 
+/// Outstanding tab: pending bills in the Reports look (APP-UI-04, Akash 21 Dec). Reads the API's
+/// `bill_no`, `bill_date`, `pending` and `meta.total_pending` (older names still accepted).
 class _PartyOutstanding extends ConsumerWidget {
   const _PartyOutstanding({required this.mode, required this.id});
   final LedgerMode mode;
@@ -374,37 +377,109 @@ class _PartyOutstanding extends ConsumerWidget {
     return AsyncView<Map<String, dynamic>>(
       value: ref.watch(_outstandingProvider(key)),
       onRetry: () => ref.invalidate(_outstandingProvider(key)),
-      builder: (result) {
-        final snap = AsyncData(result);
-        final body = snap.value;
-        final data = body['data'];
-        final map = data is Map ? data.cast<String, dynamic>() : <String, dynamic>{};
-        final bills = data is List ? unwrapList(body) : map.listOfMaps('bills');
-        final total = map.decOrNull('total') ?? sum(bills.map((b) => b.dec('pending_amount')));
-        return ListView(
-          children: [
-            ListTile(
-              title: const Text('Total outstanding', style: TextStyle(fontWeight: FontWeight.bold)),
-              trailing: Text(formatInr(total), style: Theme.of(context).textTheme.titleMedium),
-            ),
-            const Divider(height: 1),
-            if (bills.isEmpty) const Padding(padding: EdgeInsets.all(24), child: Text('No pending bills')),
-            for (final b in bills)
-              ListTile(
-                title: Text(b.str('bill_reference', b.str('voucher_number'))),
-                subtitle: Text(
-                  [
-                    displayDate(b.dateOrNull('date')),
-                    if (b.dateOrNull('due_date') != null) 'Due ${displayDate(b.dateOrNull('due_date'))}',
-                    if (b.intOrNull('overdue_days') != null && b.intOf('overdue_days') > 0)
-                      '${b.intOf('overdue_days')} days overdue',
-                  ].join(' · '),
+      builder: (body) {
+        final o = PartyOutstanding.fromBody(body);
+        final receivable = mode == LedgerMode.client;
+        return RefreshIndicator(
+          onRefresh: () => ref.refresh(_outstandingProvider(key).future),
+          child: Column(
+            children: [
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.only(top: 8, bottom: 16),
+                  children: [
+                    SummaryCard(
+                      label: receivable ? 'To receive' : 'To pay',
+                      value: formatInr(o.total),
+                      sub: o.bills.isEmpty ? 'No pending bills' : null,
+                      rest: [
+                        ('Bills', '${o.bills.length}'),
+                        ('Overdue', formatInr(o.overdueTotal).replaceFirst('₹ ', '')),
+                        ('Oldest overdue', o.maxOverdueDays == 0 ? '-' : '${o.maxOverdueDays} days'),
+                      ],
+                    ),
+                    if (o.bills.isNotEmpty) SectionTitle('Pending bills', count: o.bills.length),
+                    for (final b in o.bills)
+                      AmountCard(
+                        title: b.billNo,
+                        amount: formatInr(b.pending),
+                        amountColor: b.overdueDays > 0 ? Accents.red : null,
+                        details: [
+                          displayDate(b.date),
+                          if (b.dueDate != null) 'Due ${displayDate(b.dueDate)}',
+                          if (b.amount != null && b.amount != b.pending) 'Bill ${formatInr(b.amount!)}',
+                        ],
+                        footer: [
+                          if (b.overdueDays > 0) StatusPill('${b.overdueDays} DAYS OVERDUE', color: Accents.red),
+                        ],
+                        onTap: b.voucherId == null
+                            ? null
+                            : () => context.push('/vouchers/${receivable ? 'sales' : 'purchase'}/${b.voucherId}'),
+                      ),
+                    if (o.bills.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.all(24),
+                        child: EmptyView(message: 'No pending bills'),
+                      ),
+                  ],
                 ),
-                trailing: Text(formatInr(b.dec('pending_amount'))),
               ),
-          ],
+              if (o.bills.isNotEmpty)
+                TotalsBar(count: o.bills.length, countLabel: 'bills', extra: ['Pending: ${formatInr(o.total)}']),
+            ],
+          ),
         );
       },
     );
+  }
+}
+
+/// One pending bill of a client or supplier.
+class OutstandingBill {
+  const OutstandingBill({
+    required this.billNo,
+    required this.pending,
+    this.date,
+    this.dueDate,
+    this.amount,
+    this.overdueDays = 0,
+    this.voucherId,
+  });
+  final String billNo;
+  final Decimal pending;
+  final DateTime? date;
+  final DateTime? dueDate;
+  final Decimal? amount;
+  final int overdueDays;
+  final int? voucherId;
+
+  static OutstandingBill fromJson(Map<String, dynamic> b) => OutstandingBill(
+    billNo: b.str('bill_no', b.str('bill_reference', b.str('voucher_number', '-'))),
+    pending: b.decOrNull('pending') ?? b.decOrNull('pending_amount') ?? Decimal.zero,
+    date: b.dateOrNull('bill_date') ?? b.dateOrNull('date'),
+    dueDate: b.dateOrNull('due_date'),
+    amount: b.decOrNull('amount'),
+    overdueDays: b.intOrNull('overdue_days') ?? 0,
+    voucherId: b.intOrNull('voucher_id'),
+  );
+}
+
+/// The `/clients|suppliers/{id}/outstanding` response: bills plus the total pending.
+class PartyOutstanding {
+  const PartyOutstanding(this.bills, this.total);
+  final List<OutstandingBill> bills;
+  final Decimal total;
+
+  Decimal get overdueTotal => sum(bills.where((b) => b.overdueDays > 0).map((b) => b.pending));
+  int get maxOverdueDays => bills.fold(0, (m, b) => b.overdueDays > m ? b.overdueDays : m);
+
+  static PartyOutstanding fromBody(Map<String, dynamic> body) {
+    final data = body['data'];
+    final map = data is Map ? data.cast<String, dynamic>() : <String, dynamic>{};
+    final rows = data is List ? unwrapList(body) : map.listOfMaps('bills');
+    final bills = rows.map(OutstandingBill.fromJson).toList();
+    final meta = body.mapOrNull('meta') ?? const <String, dynamic>{};
+    final total = meta.decOrNull('total_pending') ?? map.decOrNull('total') ?? sum(bills.map((b) => b.pending));
+    return PartyOutstanding(bills, total);
   }
 }

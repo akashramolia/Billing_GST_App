@@ -559,11 +559,14 @@ class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
           onTap: () => _editLine(states, settings, i),
           title: Text(item.productName),
           subtitle: Text(
-            financial
-                ? 'GST ${formatPct(item.gstRate)}'
-                : '${formatQty(item.qty)} ${item.unitCode ?? ''} × ${formatInr(item.rate)}'
-                      '${item.discountPct > Decimal.zero ? ' − ${formatPct(item.discountPct)}' : ''}'
-                      ' · GST ${formatPct(item.gstRate)}',
+            [
+              if (item.description != null && item.description!.trim().isNotEmpty) item.description!.trim(),
+              financial
+                  ? 'GST ${formatPct(item.gstRate)}'
+                  : '${formatQty(item.qty)} ${item.unitCode ?? ''} × ${formatInr(item.rate)}'
+                        '${item.discountPct > Decimal.zero ? ' − ${formatPct(item.discountPct)}' : ''}'
+                        ' · GST ${formatPct(item.gstRate)}',
+            ].join('\n'),
           ),
           trailing: Column(
             mainAxisAlignment: MainAxisAlignment.center,
