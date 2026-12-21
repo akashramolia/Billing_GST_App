@@ -11,6 +11,13 @@ void main() {
     expect(AppThemeKey.aristoDark.key, 'aristo_dark');
   });
 
+  test('only light and dark are offered; old theme keys fall back (Akash 21 Dec)', () {
+    expect(AppThemeKey.values.map((t) => t.label), ['Light', 'Dark']);
+    for (final old in ['ocean', 'emerald', 'royal']) {
+      expect(AppThemeKey.parse(old), isNull);
+    }
+  });
+
   test('every theme builds with its brand colours', () {
     for (final t in AppThemeKey.values) {
       final theme = AppTheme.build(t);
