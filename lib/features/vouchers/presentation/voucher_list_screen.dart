@@ -133,7 +133,7 @@ class _VoucherListScreenState extends ConsumerState<VoucherListScreen> {
                       formatInr(v.amount),
                       style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w800,
-                        color: v.isCancelled ? AristoColors.muted : AristoColors.navy,
+                        color: v.isCancelled ? AristoColors.muted : AristoColors.figure(theme),
                         decoration: v.isCancelled ? TextDecoration.lineThrough : null,
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
