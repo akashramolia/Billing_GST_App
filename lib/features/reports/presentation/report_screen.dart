@@ -1211,7 +1211,7 @@ class _RowCard extends StatelessWidget {
                         drCrText(row),
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w800,
-                          color: drCrText(row).endsWith('Cr') ? const Color(0xFF15803D) : AristoColors.navy,
+                          color: drCrText(row).endsWith('Cr') ? const Color(0xFF15803D) : AristoColors.figure(theme),
                           fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
@@ -1226,7 +1226,7 @@ class _RowCard extends StatelessWidget {
                           fontWeight: FontWeight.w800,
                           color: mainValue != null && mainValue < Decimal.zero
                               ? theme.colorScheme.error
-                              : AristoColors.navy,
+                              : AristoColors.figure(theme),
                           fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
@@ -1395,7 +1395,7 @@ class _WideTable extends StatelessWidget {
           ),
         if (totals.isNotEmpty)
           DataRow(
-            color: const WidgetStatePropertyAll(AristoColors.navy),
+            color: WidgetStatePropertyAll(AristoColors.totalBar(theme)),
             cells: [
               for (var j = 0; j < cols.length; j++)
                 DataCell(

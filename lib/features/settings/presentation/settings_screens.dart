@@ -927,7 +927,7 @@ class _ThemeSwatch extends StatelessWidget {
     height: 36,
     decoration: BoxDecoration(
       shape: BoxShape.circle,
-      color: t.brightness == Brightness.dark ? AristoColors.navy : Colors.white,
+      color: t.brightness == Brightness.dark ? AristoColors.black : Colors.white,
       border: Border.all(color: t.primary, width: 3),
     ),
     alignment: Alignment.center,

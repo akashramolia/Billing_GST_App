@@ -95,7 +95,7 @@ class FinalStatementView extends StatelessWidget {
         ),
         for (final r in rows) _row(context, r),
         Container(
-          color: AristoColors.navy,
+          color: AristoColors.totalBar(theme),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Row(
             children: [
