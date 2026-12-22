@@ -199,6 +199,7 @@ Update this table whenever task statuses change.
 | APP-SET-05 | About, legal links, theme | P0 | 🟨 | 80 % | About + support email done; legal URLs need OWN-04 |
 | APP-SET-06 | Backup info screen | P1 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
 | APP-IMP-01 | Excel import (clients, suppliers, products, ledgers) | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7); `18_import.md`; Akash: needed before launch for verifying |
+| APP-IMP-03 | Import follow-up (Akash 22 Dec): commit sends the on-screen `mode` / `on_existing`; when names already exist the screen offers **Import and update N existing** or **Import N new only**; result shows New / Updated / Skipped and a message | P0 | 🟨 | 90 % | Needs web T-147 (API commit body); tests `import_screen_test.dart` |
 | APP-IMP-02 | Tally XML import | P2 | ⬜ | 0 % | |
 
 ## TST & RELEASE
@@ -257,6 +258,7 @@ Offline SQLite sync · thermal/Bluetooth printer · barcode · e-Invoice / e-Way
 multi-user roles · paid plans · contra voucher · stock journal.
 
 ## Notes log
+- 2026-12-22: APP-IMP-03 import asks update-or-new beside the preview and shows the result (web T-147).
 - 2026-12-21: APP-RPT-11 format labels renamed (Standard / Amount-first T-format) so no chip or title uses another software's brand; style codes unchanged; sales export renamed "Export sales (XML)" (file `Sales-XML-…`). Web T-213 renames invoice designs to "Traditional (boxed, A4)" and "Memo style (A4)".
 - 2026-12-21: APP-UI-04 Outstanding/Statement tabs in the new look (and reading the API's field names), totals bar clear of the + button, only Light and Dark themes (web side in web PR #28); item description filled when adding a product to a bill.
 - 2026-12-18: APP-HIS-01 History in the ⋮ menu with old → new values; APP-UI-03 new look on detail and settings screens.

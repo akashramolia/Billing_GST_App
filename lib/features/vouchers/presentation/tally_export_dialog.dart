@@ -15,7 +15,7 @@ typedef TallyExportRequest = ({DateTime from, DateTime to, String voucherType});
 /// Longest range the server accepts (web `TallySalesExportActions::MAX_DAYS`).
 const kTallyExportMaxDays = 400;
 
-/// Sales invoices list → "Export to Tally (XML)" (APP-SAL-10): asks for the period and the Tally
+/// Sales invoices list → "Export sales (XML)" (APP-SAL-10): asks for the period and the Tally
 /// voucher type, downloads the XML from the server, then lets the user save or share it.
 Future<void> exportSalesToTally(BuildContext context, WidgetRef ref, {DateTime? from, DateTime? to}) async {
   final fy = ref.read(companyScopeProvider).fy;
@@ -70,7 +70,7 @@ Future<void> _saveOrShare(BuildContext context, WidgetRef ref, File file) async 
   }
 }
 
-/// Period + Tally voucher type, like the web panel's "Export to Tally (XML)" form.
+/// Period + voucher type, like the web panel's "Export sales (XML)" form.
 class TallyExportDialog extends StatefulWidget {
   const TallyExportDialog({super.key, required this.initialFrom, required this.initialTo});
   final DateTime initialFrom;
