@@ -14,6 +14,8 @@ Narration · Invoice format/template (default from settings).
 ## Line fields
 Product * · HSN (auto) · Qty * · Unit (auto) · Rate * (default sales rate) · Discount % ·
 Taxable (calc) · GST % (default product rate, editable) · CGST · SGST · IGST · Line Total.
+Amount (before GST) can also be typed, e.g. to round the line: the rate is worked back from it at 4 dp
+(`GstCalculator.rateForTaxable`, same rule as the web, T-214). Same line editor for purchase and notes.
 
 ## Footer
 Total Qty · Taxable · CGST · SGST · IGST · Round Off · **Grand Total** · Amount in words ·

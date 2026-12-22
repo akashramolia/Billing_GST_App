@@ -115,7 +115,7 @@ class VoucherItem {
           'product_id': productId,
           'description': description,
           'qty': toApi(qty, 3),
-          'rate': toApi(rate),
+          'rate': formatRate(rate),
           'discount_pct': toApi(discountPct),
           'gst_rate': toApi(gstRate),
         };

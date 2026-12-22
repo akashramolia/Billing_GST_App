@@ -32,6 +32,16 @@ Decimal sum(Iterable<Decimal> values) => values.fold(Decimal.zero, (a, b) => a +
 /// API string with fixed [places] (money = 2, quantity = 3).
 String toApi(Decimal v, [int places = 2]) => roundHalfUp(v, places).toStringAsFixed(places);
 
+/// Rate for the API and rate fields: 4 decimals with trailing zeros cut down to 2 (the server keeps rates at 4 dp).
+/// 100 → "100.00", 33.333333 → "33.3333", 12.345 → "12.345".
+String formatRate(Decimal v) {
+  var s = roundHalfUp(v, 4).toStringAsFixed(4);
+  while (s.endsWith('0') && s.length - s.indexOf('.') > 3) {
+    s = s.substring(0, s.length - 1);
+  }
+  return s;
+}
+
 /// Indian digit grouping: 12,34,567.89
 String groupIndian(String digits) {
   if (digits.length <= 3) return digits;
