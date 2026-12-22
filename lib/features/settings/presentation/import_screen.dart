@@ -18,6 +18,17 @@ const _importTypes = [
   ('ledgers', 'Ledgers with opening balances'),
 ];
 
+/// "Imported: 3 new, 1 updated, 2 skipped" from a commit result.
+String importResultLine(Map<String, dynamic> r) =>
+    'Imported: ${r.intOrNull('created') ?? 0} new, ${r.intOrNull('updated') ?? 0} updated, '
+    '${r.intOrNull('skipped') ?? 0} skipped';
+
+/// "6 of these names are already in your list and 2 are new." above the import choice.
+String existingChoiceLine(int existing, int newRows) =>
+    '$existing of these names ${existing == 1 ? 'is' : 'are'} already in your list'
+    '${newRows > 0 ? ' and $newRows ${newRows == 1 ? 'is' : 'are'} new' : ''}. '
+    'Choose what to do with the existing ${existing == 1 ? 'one' : 'ones'}:';
+
 /// Excel import with template download, preview and commit (APP-IMP-01).
 class ImportScreen extends ConsumerStatefulWidget {
   const ImportScreen({super.key});
@@ -86,17 +97,53 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   /// Lifts `summary` {total, valid, invalid, existing, preview} to the top level.
   static Map<String, dynamic> _flatten(Map<String, dynamic> d) => {...d, ...?d.mapOrNull('summary')};
 
-  Future<void> _commit() async {
+  Future<void> _commit([String? onExisting]) async {
     final id = _import?.intOf('id');
     if (id == null) return;
+    if (onExisting != null) setState(() => _existing = onExisting);
+    // Send the choices on screen now, so changing "If a record with the same name exists" after
+    // uploading is used (Akash 21-22 Dec).
     final result = await runWithProgress(
       context,
-      () => ref.read(apiClientProvider).postData(ref.read(companyScopeProvider).path('/imports/$id/commit')),
-      success: 'Import completed',
+      () => ref
+          .read(apiClientProvider)
+          .postData(
+            ref.read(companyScopeProvider).path('/imports/$id/commit'),
+            data: {'mode': _mode, 'on_existing': _existing},
+          ),
     );
     if (result != null && mounted) {
-      setState(() => _import = {..._import!, ...result, 'status': result.str('status', 'committed')});
+      final flat = _flatten(result);
+      setState(() => _import = {..._import!, ...flat, 'status': result.str('status', 'committed')});
+      final done = importResultLine(flat);
+      showSnack(context, done, error: (flat.intOrNull('created') ?? 0) + (flat.intOrNull('updated') ?? 0) == 0);
     }
+  }
+
+  /// "3. Import", or, when some names already exist, a choice right here (Akash 22 Dec).
+  List<Widget> _commitButtons(Map<String, dynamic> imp) {
+    final existing = imp.intOrNull('existing') ?? 0;
+    final newRows = ((imp.intOrNull('valid') ?? 0) - existing).clamp(0, 1 << 30);
+    if (existing == 0) {
+      return [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+          child: FilledButton(onPressed: _commit, child: const Text('3. Import')),
+        ),
+      ];
+    }
+    return [
+      Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 0), child: Text(existingChoiceLine(existing, newRows))),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+        child: FilledButton(onPressed: () => _commit('update'), child: Text('Import and update $existing existing')),
+      ),
+      if (newRows > 0)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+          child: OutlinedButton(onPressed: () => _commit('skip'), child: Text('Import $newRows new only')),
+        ),
+    ];
   }
 
   @override
@@ -184,29 +231,13 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
                 ('Valid', '${imp.intOf('valid')}'),
                 if (imp.intOrNull('existing') != null) ('Already exist', '${imp.intOf('existing')}'),
                 ('With errors', '${errors.isEmpty ? imp.intOf('invalid') : errors.length}'),
-                if (imp.intOrNull('imported') != null) ('Imported', '${imp.intOf('imported')}'),
+                if (imp.intOrNull('created') != null) ('New', '${imp.intOf('created')}'),
+                if (imp.intOrNull('updated') != null) ('Updated', '${imp.intOf('updated')}'),
+                if (imp.intOrNull('skipped') != null) ('Skipped', '${imp.intOf('skipped')}'),
               ],
             ),
-            if (errors.isNotEmpty)
-              CardSection(
-                'Errors',
-                color: Accents.red,
-                count: errors.length,
-                children: [
-                  for (final e in errors.take(100))
-                    NavRow(
-                      icon: Icons.error_outline,
-                      color: Accents.red,
-                      title: 'Row ${e.str('row')}${e.strOrNull('column') == null ? '' : ' · ${e.str('column')}'}',
-                      subtitle: e.str('message'),
-                    ),
-                ],
-              ),
             if (status == null || status == 'parsed' || status == 'ready' || status == 'validated')
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-                child: FilledButton(onPressed: _commit, child: const Text('3. Import')),
-              ),
+              ..._commitButtons(imp),
           ],
         ],
       ),
