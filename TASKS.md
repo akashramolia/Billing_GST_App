@@ -58,7 +58,7 @@ Update this table whenever task statuses change.
 | APP-INF-02 | Flavors (dev/staging/prod) via `--dart-define`, app names, bundle IDs | P0 | ⬜ | 0 % | ID `billing.aristo.org` |
 | APP-INF-03 | Core: ApiClient, interceptors, ErrorMapper, Result/AppFailure, Logger | P0 | ✅ | 100 % | |
 | APP-INF-04 | GitHub Actions CI: format, analyze, tests | P0 | ✅ | 100 % | |
-| APP-INF-05 | Theme (M3 light/dark), app shell, router + guards, l10n setup | P0 | 🟨 | 90 % | l10n (ARB files) deferred; en_IN formatting in place |
+| APP-INF-05 | Theme (M3 light/dark), app shell, router + guards, l10n setup | P0 | 🟨 | 90 % | l10n (ARB files) deferred; en_IN formatting in place. 22 Dec (Akash: "dark theme means black, not blue"): Dark uses black `#0A0A0A` and neutral greys for every background (cards, app bar, dialogs, sheets, menus, inputs, summary card, totals bars); brand blue/orange stay on buttons. `AristoColors.figure` / `totalBar` for amounts and totals rows; test `theme_test.dart` |
 | APP-INF-06 | Shared widgets: MoneyField, QtyField, searchable picker, date/range picker, paginated list, empty/error states | P0 | ✅ | 100 % | |
 | APP-INF-07 | Android signing (Play App Signing), iOS signing & capabilities | P0 | ⬜ | 0 % | Needs OWN-05 |
 | APP-INF-08 | App icon & splash | P0 | 🟨 | 70 % | Icon + login logo from the Aristo app logo (16 Dec); native splash left |
@@ -253,6 +253,7 @@ Admin marks an app version "update required"; that version then shows only the U
 | APP-NEW-05 | Totals in every list and grid + rule (RULES §2.9) | P0 | 🟨 | 90 % | `meta.totals`; `TotalsBar` |
 | APP-NEW-07 | Bug: after logout/impersonation the old account's company list stayed cached (tap did nothing until app restart) | P0 | 🟨 | 90 % | companiesProvider now rebuilds per user |
 | APP-NEW-06 | Group admin role: role-aware admin area, Group admins page (super only), owner shown on subscribers | P0 | 🟨 | 90 % | `admin_role`, `/admin/admins` |
+| APP-SAL-11 | Editable line amount (Akash 22 Dec, for rounding): the line editor has **Amount (before GST)**; typing it works the rate back at 4 dp (`GstCalculator.rateForTaxable`), typing qty, rate or discount updates it. Rate field takes 4 decimals and is sent with 2–4 (`formatRate`) | P1 | 🟨 | 90 % | Web T-214 (same rule on the web form) |
 
 ## Post-launch / later (P2) — see `docs/modules/19_future_roadmap.md`
 Offline SQLite sync · thermal/Bluetooth printer · barcode · e-Invoice / e-Way Bill · GSTR-1 ·
@@ -260,6 +261,7 @@ multi-user roles · paid plans · contra voucher · stock journal.
 
 ## Notes log
 - 2026-12-22: APP-UI-05 date fields can be typed (DD-MM-YYYY) as well as picked (web T-148, web PR #34).
+- 2026-12-22: APP-SAL-11 line amount before GST is editable in the line editor and sets the rate (4 dp); rates now go to the API with up to 4 decimals (web T-214).
 - 2026-12-22: APP-IMP-03 import asks update-or-new beside the preview and shows the result (web T-147).
 - 2026-12-21: APP-RPT-11 format labels renamed (Standard / Amount-first T-format) so no chip or title uses another software's brand; style codes unchanged; sales export renamed "Export sales (XML)" (file `Sales-XML-…`). Web T-213 renames invoice designs to "Traditional (boxed, A4)" and "Memo style (A4)".
 - 2026-12-21: APP-UI-04 Outstanding/Statement tabs in the new look (and reading the API's field names), totals bar clear of the + button, only Light and Dark themes (web side in web PR #28); item description filled when adding a product to a bill.

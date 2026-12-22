@@ -113,6 +113,36 @@ class GstCalculator {
     );
   }
 
+  /// Rate (4 dp) that makes a line's taxable amount (after discount, before GST) equal [taxable], so a typed amount
+  /// such as a rounded figure sets the rate (web T-214). Works back `rate = taxable × 100 / (qty × (100 − disc%))`, then
+  /// picks the 4 dp rate near it whose [line] gives exactly [taxable], or the closest one when no 4 dp rate can (very
+  /// large quantities). Null when qty or (100 − disc%) is zero, or the amount is negative.
+  Decimal? rateForTaxable({required Decimal qty, required Decimal taxable, Decimal? discountPct, Decimal? gstRate}) {
+    final disc = discountPct ?? Decimal.zero;
+    final net = d100 - disc;
+    final target = round2(taxable);
+    if (qty <= Decimal.zero || net <= Decimal.zero || target < Decimal.zero) return null;
+    final start = roundHalfUp(divide(target * d100, qty * net), 4);
+    final step = Decimal.parse('0.0001');
+    Decimal? best;
+    Decimal? bestGap;
+    for (final k in const [0, -1, 1, -2, 2, -3, 3, -4, 4, -5, 5]) {
+      final candidate = start + step * Decimal.fromInt(k);
+      if (candidate < Decimal.zero) continue;
+      final got = line(
+        GstLineInput(qty: qty, rate: candidate, discountPct: disc, gstRate: gstRate ?? Decimal.zero),
+        interState: false,
+      ).taxable;
+      final gap = (got - target).abs();
+      if (gap == Decimal.zero) return candidate;
+      if (bestGap == null || gap < bestGap) {
+        best = candidate;
+        bestGap = gap;
+      }
+    }
+    return best;
+  }
+
   GstInvoiceResult invoice(List<GstLineInput> inputs, {required bool interState, bool roundOff = true}) {
     final lines = [for (final i in inputs) line(i, interState: interState)];
     final taxable = sum(lines.map((l) => l.taxable));

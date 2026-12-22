@@ -435,16 +435,20 @@ class SummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final primary = Theme.of(context).colorScheme.primary;
-    const subColor = Color(0xFFC7CCFF);
+    final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
+    final dark = theme.brightness == Brightness.dark;
+    // Dark theme: a dark grey card with a thin brand border instead of the blue gradient (Akash 22 Dec).
+    final subColor = dark ? AristoColors.darkMuted : const Color(0xFFC7CCFF);
     final more = rest.take(3).toList();
     return Container(
       margin: const EdgeInsets.fromLTRB(12, 4, 12, 8),
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(18),
+        border: dark ? Border.all(color: primary.withValues(alpha: .35)) : null,
         gradient: LinearGradient(
-          colors: [primary, AristoColors.navy],
+          colors: dark ? const [AristoColors.darkHigh, AristoColors.darkCard] : [primary, AristoColors.navy],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -452,7 +456,7 @@ class SummaryCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: const TextStyle(color: subColor, fontSize: 12)),
+          Text(label, style: TextStyle(color: subColor, fontSize: 12)),
           const SizedBox(height: 2),
           FittedBox(
             fit: BoxFit.scaleDown,
@@ -467,7 +471,7 @@ class SummaryCard extends StatelessWidget {
               ),
             ),
           ),
-          if (sub != null) Text(sub!, style: const TextStyle(color: subColor, fontSize: 11)),
+          if (sub != null) Text(sub!, style: TextStyle(color: subColor, fontSize: 11)),
           if (more.isNotEmpty) ...[
             const SizedBox(height: 10),
             Container(height: 1, color: Colors.white.withValues(alpha: .18)),
@@ -484,7 +488,7 @@ class SummaryCard extends StatelessWidget {
                           l,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: subColor, fontSize: 10.5),
+                          style: TextStyle(color: subColor, fontSize: 10.5),
                         ),
                         FittedBox(
                           fit: BoxFit.scaleDown,

@@ -60,4 +60,54 @@ void main() {
     expect(toApi(r.grandTotal), '10.40');
     expect(toApi(r.roundOff), '0.00');
   });
+
+  group('rate from a typed amount (rounding a line)', () {
+    Decimal? rateFor(String qty, String amount, {String disc = '0', String gst = '18'}) => calc.rateForTaxable(
+      qty: Decimal.parse(qty),
+      taxable: Decimal.parse(amount),
+      discountPct: Decimal.parse(disc),
+      gstRate: Decimal.parse(gst),
+    );
+    String taxableFor(String qty, Decimal rate, {String disc = '0'}) => toApi(
+      calc
+          .line(
+            GstLineInput(qty: Decimal.parse(qty), rate: rate, discountPct: Decimal.parse(disc), gstRate: Decimal.zero),
+            interState: false,
+          )
+          .taxable,
+    );
+
+    for (final c in [
+      ('2', '500.00', '0', '250.00'),
+      ('3', '100.00', '0', '33.3333'),
+      ('10', '900.00', '10', '100.00'),
+      ('7', '1000.00', '2.5', '146.5201'),
+      ('1.25', '99.00', '0', '79.20'),
+    ]) {
+      test('qty ${c.$1}, disc ${c.$3}% → amount ${c.$2}', () {
+        final rate = rateFor(c.$1, c.$2, disc: c.$3)!;
+        expect(formatRate(rate), c.$4);
+        expect(taxableFor(c.$1, rate, disc: c.$3), c.$2);
+      });
+    }
+
+    test('large qty picks the nearest 4 dp rate', () {
+      final rate = rateFor('1000', '12345.67')!;
+      expect(formatRate(rate), '12.3457');
+      expect(taxableFor('1000', rate), '12345.70');
+    });
+
+    test('no rate for zero qty, 100% discount or a negative amount', () {
+      expect(rateFor('0', '100'), isNull);
+      expect(rateFor('5', '100', disc: '100'), isNull);
+      expect(rateFor('5', '-1'), isNull);
+    });
+  });
+
+  test('rates go to the API with 2 to 4 decimals', () {
+    expect(formatRate(Decimal.fromInt(100)), '100.00');
+    expect(formatRate(Decimal.parse('33.333333')), '33.3333');
+    expect(formatRate(Decimal.parse('12.345')), '12.345');
+    expect(formatRate(Decimal.parse('0.5')), '0.50');
+  });
 }

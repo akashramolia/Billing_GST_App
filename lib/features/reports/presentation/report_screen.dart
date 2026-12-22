@@ -1211,7 +1211,7 @@ class _RowCard extends StatelessWidget {
                         drCrText(row),
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w800,
-                          color: drCrText(row).endsWith('Cr') ? const Color(0xFF15803D) : AristoColors.navy,
+                          color: drCrText(row).endsWith('Cr') ? const Color(0xFF15803D) : AristoColors.figure(theme),
                           fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
@@ -1226,7 +1226,7 @@ class _RowCard extends StatelessWidget {
                           fontWeight: FontWeight.w800,
                           color: mainValue != null && mainValue < Decimal.zero
                               ? theme.colorScheme.error
-                              : AristoColors.navy,
+                              : AristoColors.figure(theme),
                           fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
@@ -1312,10 +1312,7 @@ class _TreeRow extends StatelessWidget {
         row.boolOf('is_group') ||
         row.boolOf('bold') ||
         const {'group', 'result'}.contains(row.strOrNull('kind'));
-    final numbers = [
-      if (layout.main != null) layout.main!,
-      ...layout.numbers,
-    ].where((c) => !isNil(row[c.key], c.type)).toList();
+    final figures = treeFigures(row, layout);
     final style = theme.textTheme.bodyMedium?.copyWith(fontWeight: bold ? FontWeight.w700 : FontWeight.w400);
     return InkWell(
       onTap: onTap,
@@ -1330,15 +1327,10 @@ class _TreeRow extends StatelessWidget {
             Expanded(
               child: Text(formatCell(row[layout.title.key], layout.title.type, row, layout.title.key), style: style),
             ),
-            for (final c in numbers.take(2))
+            for (final f in figures)
               Padding(
                 padding: const EdgeInsets.only(left: 12),
-                child: Text(
-                  numbers.length > 1
-                      ? '${c.label} ${formatCell(row[c.key], c.type, row, c.key)}'
-                      : formatCell(row[c.key], c.type, row, c.key),
-                  style: style?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-                ),
+                child: Text(f, style: style?.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
               ),
           ],
         ),
@@ -1403,7 +1395,7 @@ class _WideTable extends StatelessWidget {
           ),
         if (totals.isNotEmpty)
           DataRow(
-            color: const WidgetStatePropertyAll(AristoColors.navy),
+            color: WidgetStatePropertyAll(AristoColors.totalBar(theme)),
             cells: [
               for (var j = 0; j < cols.length; j++)
                 DataCell(
