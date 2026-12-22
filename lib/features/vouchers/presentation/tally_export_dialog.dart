@@ -15,7 +15,7 @@ typedef TallyExportRequest = ({DateTime from, DateTime to, String voucherType});
 /// Longest range the server accepts (web `TallySalesExportActions::MAX_DAYS`).
 const kTallyExportMaxDays = 400;
 
-/// Sales invoices list → "Export to Tally (XML)" (APP-SAL-10): asks for the period and the Tally
+/// Sales invoices list → "Export sales (XML)" (APP-SAL-10): asks for the period and the Tally
 /// voucher type, downloads the XML from the server, then lets the user save or share it.
 Future<void> exportSalesToTally(BuildContext context, WidgetRef ref, {DateTime? from, DateTime? to}) async {
   final fy = ref.read(companyScopeProvider).fy;
@@ -42,7 +42,7 @@ Future<void> _saveOrShare(BuildContext context, WidgetRef ref, File file) async 
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          ListTile(title: const Text('Tally file ready'), subtitle: Text(file.uri.pathSegments.last)),
+          ListTile(title: const Text('XML file ready'), subtitle: Text(file.uri.pathSegments.last)),
           ListTile(
             leading: const Icon(Icons.save_alt),
             title: const Text('Save to phone'),
@@ -63,14 +63,14 @@ Future<void> _saveOrShare(BuildContext context, WidgetRef ref, File file) async 
       final saved = await files.saveToDevice(file, mimeType: 'application/xml');
       if (saved && context.mounted) showSnack(context, 'Saved ${file.uri.pathSegments.last}');
     } else if (choice == 'share') {
-      await files.share(file, subject: 'Sales for Tally');
+      await files.share(file, subject: 'Sales XML');
     }
   } catch (e) {
     if (context.mounted) showError(context, e);
   }
 }
 
-/// Period + Tally voucher type, like the web panel's "Export to Tally (XML)" form.
+/// Period + voucher type, like the web panel's "Export sales (XML)" form.
 class TallyExportDialog extends StatefulWidget {
   const TallyExportDialog({super.key, required this.initialFrom, required this.initialTo});
   final DateTime initialFrom;
@@ -116,15 +116,15 @@ class _TallyExportDialogState extends State<TallyExportDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Export to Tally (XML)'),
+      title: const Text('Export sales (XML)'),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Posted sales invoices in this period, as an XML file to import in Tally '
-              '(Gateway of Tally → Import → Transactions). Ledgers, stock items and units the invoices use '
+              'Posted sales invoices in this period, as an XML file to import in your accounting software '
+              '(Import → Transactions). Ledgers, stock items and units the invoices use '
               'are included.',
             ),
             const SizedBox(height: 8),
@@ -136,8 +136,8 @@ class _TallyExportDialogState extends State<TallyExportDialog> {
               controller: _type,
               maxLength: 50,
               decoration: const InputDecoration(
-                labelText: 'Tally voucher type',
-                helperText: 'The sales voucher type name in your Tally company, for example Sales or Sales Online.',
+                labelText: 'Voucher type',
+                helperText: 'The sales voucher type in your accounting software, for example Sales or Sales Online.',
                 helperMaxLines: 3,
               ),
             ),

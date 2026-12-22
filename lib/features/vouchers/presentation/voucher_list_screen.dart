@@ -45,7 +45,7 @@ class _VoucherListScreenState extends ConsumerState<VoucherListScreen> {
                   value: 'tally',
                   child: ListTile(
                     leading: Icon(Icons.download),
-                    title: Text('Export to Tally (XML)'),
+                    title: Text('Export sales (XML)'),
                     contentPadding: EdgeInsets.zero,
                   ),
                 ),

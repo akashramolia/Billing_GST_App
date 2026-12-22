@@ -589,7 +589,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
                     ),
                   ),
                 if (def.statement) ...[
-                  for (final f in const [('tally', 'Tally'), ('miracle', 'Miracle')])
+                  for (final f in const [('tally', 'Standard'), ('miracle', 'Amount-first')])
                     _chip(
                       ChoiceChip(
                         label: Text(f.$2),
@@ -710,7 +710,7 @@ class _StatementOptionsSheetState extends State<_StatementOptionsSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              '${o.miracle ? 'Miracle' : 'Tally'} format options',
+              '${o.miracle ? 'Amount-first' : 'Standard'} T-format options',
               style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 12),
