@@ -11,6 +11,11 @@ Client (Customer Ledger) * · Sales Ledger (default "Sales") · Place of Supply 
 client state) · Reverse Charge (Yes/No) · Payment Terms / Due date (from credit days) ·
 Narration · Invoice format/template (default from settings).
 
+Client is required on every sales bill (Akash 22 Dec, APP-SAL-12): the form says "Choose a client for this sales bill." and the
+server refuses a create or edit without `party_ledger_id`. There is no cash sale without a client and no Cash customer
+name / Mobile fields any more; for walk-in sales, make a client such as "Cash". Old bills saved without a client still open;
+editing one asks for a client before it saves.
+
 ## Line fields
 Product * · HSN (auto) · Qty * · Unit (auto) · Rate * (default sales rate) · Discount % ·
 Taxable (calc) · GST % (default product rate, editable) · CGST · SGST · IGST · Line Total.

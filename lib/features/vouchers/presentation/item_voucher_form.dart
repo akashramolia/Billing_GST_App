@@ -39,8 +39,6 @@ class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
   final _errors = ServerErrors();
   final _narration = TextEditingController();
   final _billNo = TextEditingController();
-  final _billingName = TextEditingController();
-  final _billingMobile = TextEditingController();
   final _creditDays = TextEditingController();
   final _origNo = TextEditingController();
   late String _clientUuid = const Uuid().v4();
@@ -69,7 +67,7 @@ class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
 
   @override
   void dispose() {
-    for (final c in [_narration, _billNo, _creditDays, _origNo, _billingName, _billingMobile]) {
+    for (final c in [_narration, _billNo, _creditDays, _origNo]) {
       c.dispose();
     }
     super.dispose();
@@ -79,8 +77,6 @@ class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
     _v = v;
     _narration.text = v.narration ?? '';
     _billNo.text = v.billNo ?? '';
-    _billingName.text = v.billingName ?? '';
-    _billingMobile.text = v.billingMobile ?? '';
     _creditDays.text = v.creditDays?.toString() ?? '';
     _origNo.text = v.originalNumber ?? '';
   }
@@ -242,8 +238,6 @@ class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
     }
     _v.narration = _narration.text.trim();
     _v.billNo = _billNo.text.trim();
-    _v.billingName = _billingName.text.trim().isEmpty ? null : _billingName.text.trim();
-    _v.billingMobile = _billingMobile.text.trim().isEmpty ? null : _billingMobile.text.trim();
     _v.creditDays = int.tryParse(_creditDays.text.trim());
     if (_isNote && _v.originalVoucherId == null) _v.originalNumber = _origNo.text.trim();
     setState(() => _saving = true);
@@ -329,8 +323,10 @@ class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
             serverError: _errors['date'],
           ),
           PickerField<String>(
-            label: t == VoucherType.sales ? 'Client (leave empty for a cash sale)' : (customer ? 'Client' : 'Supplier'),
-            required: t != VoucherType.sales,
+            label: customer ? 'Client' : 'Supplier',
+            // Every sales bill needs a client (Akash 22 Dec); there is no cash sale without one any more.
+            required: true,
+            requiredMessage: t == VoucherType.sales ? customerRequiredMessage : null,
             value: _v.partyName,
             display: (s) => s,
             pick: (c) async {
@@ -356,20 +352,6 @@ class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
               ?ledgerBalanceHelper(ref, _v.partyLedgerId),
             ].join(' · '),
           ),
-          if (t == VoucherType.sales && _v.partyLedgerId == null) ...[
-            AppTextField(
-              controller: _billingName,
-              label: 'Cash customer name',
-              capitalizeWords: true,
-              serverError: _errors['billing_name'],
-            ),
-            AppTextField(
-              controller: _billingMobile,
-              label: 'Mobile',
-              keyboardType: TextInputType.phone,
-              serverError: _errors['billing_mobile'],
-            ),
-          ],
           if (_usesPos)
             PickerField<IndianState>(
               label: 'Place of supply',

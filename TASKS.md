@@ -146,6 +146,7 @@ Update this table whenever task statuses change.
 | APP-SAL-08 | Invoice design (Classic/Modern/Compact) + copy type selection per print | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
 | APP-SAL-09 | Block (or warn if company allows negative stock) when qty > available | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7); Setting default off = block |
 | APP-SAL-10 | Export sales to Tally (XML): period + voucher type, download, save or share | P1 | 🟨 | 90 % | Asked by Akash 16 Dec ("same in app" as web); API live (web PR #16). Code + tests done; verify on a phone. `09_sales_invoice.md` |
+| APP-SAL-12 | Client required on every sales bill (Akash 22 Dec): sales form Client field is required with "Choose a client for this sales bill."; the "leave empty for a cash sale" hint and the Cash customer name / Mobile fields are gone. Old bills without a client still open; an edit asks for one | P0 | 🟨 | 90 % | Web/API side web T-215 (API returns 422 on sales create/edit without `party_ledger_id`). `PickerField.requiredMessage`; test `test/widget/sales_client_required_test.dart` |
 | APP-PUR-01 | Purchase list | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7); `10_purchase.md` |
 | APP-PUR-02 | Purchase form + preview | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7); Reuses SAL line editor |
 | APP-PUR-03 | Save/edit/detail | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
@@ -262,6 +263,7 @@ multi-user roles · paid plans · contra voucher · stock journal.
 ## Notes log
 - 2026-12-22: APP-UI-05 date fields can be typed (DD-MM-YYYY) as well as picked (web T-148, web PR #34).
 - 2026-12-22: APP-SAL-11 line amount before GST is editable in the line editor and sets the rate (4 dp); rates now go to the API with up to 4 decimals (web T-214).
+- 2026-12-22: APP-SAL-12 Client required on every sales bill (no cash sale without a client); server enforces the same (web T-215).
 - 2026-12-22: APP-IMP-03 import asks update-or-new beside the preview and shows the result (web T-147).
 - 2026-12-21: APP-RPT-11 format labels renamed (Standard / Amount-first T-format) so no chip or title uses another software's brand; style codes unchanged; sales export renamed "Export sales (XML)" (file `Sales-XML-…`). Web T-213 renames invoice designs to "Traditional (boxed, A4)" and "Memo style (A4)".
 - 2026-12-21: APP-UI-04 Outstanding/Statement tabs in the new look (and reading the API's field names), totals bar clear of the + button, only Light and Dark themes (web side in web PR #28); item description filled when adding a product to a bill.

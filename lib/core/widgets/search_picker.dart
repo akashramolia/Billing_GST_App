@@ -165,12 +165,13 @@ class PickerField<T> extends FormField<T> {
     required Future<T?> Function(BuildContext context) pick,
     required ValueChanged<T?> onChanged,
     bool required = false,
+    String? requiredMessage,
     String? serverError,
     bool enabled = true,
     String? helper,
   }) : super(
          initialValue: value,
-         validator: (_) => required && value == null ? '$label is required' : null,
+         validator: (_) => required && value == null ? (requiredMessage ?? '$label is required') : null,
          builder: (state) {
            final current = value;
            return Padding(

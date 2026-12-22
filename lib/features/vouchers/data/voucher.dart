@@ -3,6 +3,9 @@ import 'package:decimal/decimal.dart';
 import '../../../core/money/money.dart';
 import '../../../core/network/json.dart';
 
+/// Shown when a sales bill is saved without a client (Akash 22 Dec: every sales bill needs one).
+const customerRequiredMessage = 'Choose a client for this sales bill.';
+
 enum VoucherType {
   sales('sales', 'sales-invoices', 'Sales invoice', 'Sales invoices'),
   purchase('purchase', 'purchases', 'Purchase', 'Purchases'),
