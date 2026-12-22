@@ -125,4 +125,34 @@ void main() {
       expect(periodLabel(DateTime(2026, 12, 1), DateTime(2027, 1, 2)), '1 Dec 2026 – 2 Jan 2027');
     });
   });
+
+  group('treeFigures', () {
+    // Columns the server sends for Group summary and Trial balance.
+    const tbCols = [
+      ReportColumn('name', 'Particulars'),
+      ReportColumn('debit', 'Debit', ColType.money),
+      ReportColumn('credit', 'Credit', ColType.money),
+    ];
+
+    test('group summary rows show their Dr/Cr balance', () {
+      final l = RowLayout.of(tbCols);
+      expect(l.drCr, isTrue);
+      final group = {'name': 'Sundry Debtors', 'level': 0, 'kind': 'group', 'debit': '15000.00', 'credit': null};
+      final ledger = {'name': 'Ravi Traders', 'level': 1, 'kind': 'ledger', 'debit': null, 'credit': '2500.50'};
+      expect(treeFigures(group, l), ['15,000.00 Dr']);
+      expect(treeFigures(ledger, l), ['2,500.50 Cr']);
+    });
+
+    test('zero rows show no figure', () {
+      expect(treeFigures({'name': 'Cash', 'debit': null, 'credit': null}, RowLayout.of(tbCols)), isEmpty);
+    });
+
+    test('other grouped reports keep their main amount', () {
+      final l = RowLayout.of(const [
+        ReportColumn('name', 'Particulars'),
+        ReportColumn('amount', 'Amount', ColType.money),
+      ]);
+      expect(treeFigures({'name': 'Sales', 'amount': '1200'}, l), ['1,200.00']);
+    });
+  });
 }
