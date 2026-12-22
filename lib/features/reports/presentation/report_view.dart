@@ -111,6 +111,25 @@ String drCrText(Map<String, dynamic> row) {
   return '';
 }
 
+/// Figures on the right of a grouped (tree) row, at most two.
+/// Debit/credit reports (trial balance, group summary) show the row's balance as "1,200.00 Dr";
+/// other columns follow, labelled when more than one figure is shown.
+List<String> treeFigures(Map<String, dynamic> row, RowLayout layout) {
+  final side = layout.drCr ? drCrText(row) : '';
+  final numbers = [
+    ?layout.main,
+    ...layout.numbers,
+  ].where((c) => !isNil(row[c.key], c.type)).take(side.isEmpty ? 2 : 1).toList();
+  final labelled = numbers.length + (side.isEmpty ? 0 : 1) > 1;
+  return [
+    if (side.isNotEmpty) side,
+    for (final c in numbers)
+      labelled
+          ? '${c.label} ${formatCell(row[c.key], c.type, row, c.key)}'
+          : formatCell(row[c.key], c.type, row, c.key),
+  ];
+}
+
 /// Status chip text for cancelled rows.
 bool isCancelledRow(Map<String, dynamic> row) => (row.strOrNull('status') ?? '').toLowerCase() == 'cancelled';
 
