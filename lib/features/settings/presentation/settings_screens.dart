@@ -57,6 +57,13 @@ class SettingsScreen extends ConsumerWidget {
                 Accents.green,
                 'April to March, lock old years',
               ),
+              tile(
+                Icons.lock_outline,
+                'Month lock',
+                '/settings/month-lock',
+                Accents.red,
+                'Stop changes to bills of a finished month',
+              ),
               tile(Icons.format_list_numbered, 'Invoice & voucher numbering', '/settings/numbering', Accents.purple),
               tile(
                 Icons.receipt_outlined,

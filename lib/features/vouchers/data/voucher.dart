@@ -231,6 +231,7 @@ class Voucher {
     this.number,
     required this.date,
     this.status = 'posted',
+    this.monthLocked = false,
     this.partyLedgerId,
     this.partyName,
     this.partyGstin,
@@ -280,6 +281,12 @@ class Voucher {
   final String? number;
   DateTime date;
   final String status;
+
+  /// Dated in a locked month: it can be viewed and printed but not changed (APP-SET-07).
+  final bool monthLocked;
+
+  /// Number typed on the form; null or empty lets the server give (or keep) the number (APP-SAL-13).
+  String? typedNumber;
   int? partyLedgerId;
   String? partyName;
   String? partyGstin;
@@ -329,6 +336,7 @@ class Voucher {
   final List<Posting> postings;
 
   bool get isCancelled => status == 'cancelled';
+  bool get isReadOnly => isCancelled || monthLocked;
 
   Decimal get amount =>
       grandTotal ??
@@ -356,6 +364,7 @@ class Voucher {
       number: j.strOrNull('voucher_number') ?? j.strOrNull('number'),
       date: j.dateOrNull('date') ?? DateTime.now(),
       status: j.str('status', 'posted'),
+      monthLocked: j.boolOf('month_locked'),
       partyLedgerId: j.intOrNull('party_ledger_id') ?? party?.intOrNull('id'),
       partyName: party?.strOrNull('name') ?? j.strOrNull('party_name'),
       partyGstin: party?.strOrNull('gstin') ?? j.strOrNull('party_gstin'),
@@ -424,7 +433,13 @@ class Voucher {
   /// Request body for create/update.
   Map<String, dynamic> toRequest({required String clientUuid}) {
     String? d(DateTime? x) => x == null ? null : apiDate(x);
-    final base = <String, dynamic>{'client_uuid': clientUuid, 'date': apiDate(date), 'narration': narration ?? ''};
+    final number = typedNumber?.trim() ?? '';
+    final base = <String, dynamic>{
+      'client_uuid': clientUuid,
+      if (number.isNotEmpty) 'voucher_number': number,
+      'date': apiDate(date),
+      'narration': narration ?? '',
+    };
     switch (type) {
       case VoucherType.sales:
       case VoucherType.purchase:

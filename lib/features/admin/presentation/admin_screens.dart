@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/auth/session.dart';
 import '../../../core/auth/token_store.dart';
+import '../../../core/network/json.dart';
 import '../../../core/update/update_gate.dart';
 import '../../../core/validators/validators.dart';
 import '../../../core/widgets/fields.dart';
@@ -371,7 +372,10 @@ class SubscriberDetailScreen extends ConsumerWidget {
         value: value,
         onRetry: () => ref.invalidate(subscriberProvider(id)),
         builder: (s) => RefreshIndicator(
-          onRefresh: () => ref.refresh(subscriberProvider(id).future),
+          onRefresh: () {
+            ref.invalidate(subscriberMonthLocksProvider(id));
+            return ref.refresh(subscriberProvider(id).future);
+          },
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
@@ -426,6 +430,7 @@ class SubscriberDetailScreen extends ConsumerWidget {
                       icon: const Icon(Icons.block),
                       label: const Text('Suspend'),
                     ),
+              _LockedMonths(accountId: s.id),
               if (s.users.isNotEmpty) ...[
                 const SectionHeader('Users'),
                 for (final u in s.users)
@@ -530,6 +535,64 @@ class SubscriberDetailScreen extends ConsumerWidget {
     await runWithProgress(context, () => ref.read(adminRepositoryProvider).reactivate(s.id), success: 'Reactivated');
     ref.invalidate(subscriberProvider(s.id));
     ref.invalidate(adminStatsProvider);
+  }
+}
+
+/// Months the subscriber has locked, each with Unlock (APP-ADM-09). Hidden when none is locked.
+class _LockedMonths extends ConsumerWidget {
+  const _LockedMonths({required this.accountId});
+  final int accountId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final locks = ref.watch(subscriberMonthLocksProvider(accountId));
+    if (locks.hasError) {
+      return ListTile(
+        contentPadding: EdgeInsets.zero,
+        title: const Text('Could not load the locked months'),
+        trailing: TextButton(
+          onPressed: () => ref.invalidate(subscriberMonthLocksProvider(accountId)),
+          child: const Text('Retry'),
+        ),
+      );
+    }
+    final rows = locks.value ?? const <Map<String, dynamic>>[];
+    if (rows.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeader('Locked months (${rows.length})'),
+        for (final l in rows)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.lock_outline),
+            title: Text(l.str('label')),
+            subtitle: Text(
+              [
+                l.str('company_name'),
+                if (l.strOrNull('locked_by') != null) 'locked by ${l.str('locked_by')}',
+              ].join(' · '),
+            ),
+            trailing: TextButton(onPressed: () => _unlock(context, ref, l), child: const Text('Unlock')),
+          ),
+      ],
+    );
+  }
+
+  Future<void> _unlock(BuildContext context, WidgetRef ref, Map<String, dynamic> l) async {
+    final ok = await confirmDialog(
+      context,
+      title: 'Unlock ${l.str('label')}?',
+      message: 'Bills and vouchers of ${l.str('company_name')} in this month can be changed again.',
+      confirmLabel: 'Unlock',
+    );
+    if (!ok || !context.mounted) return;
+    await runWithProgress(
+      context,
+      () => ref.read(adminRepositoryProvider).unlockMonth(accountId, l.intOf('id')).then((_) => true),
+      success: '${l.str('label')} unlocked',
+    );
+    ref.invalidate(subscriberMonthLocksProvider(accountId));
   }
 }
 
