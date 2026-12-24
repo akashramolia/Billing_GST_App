@@ -80,7 +80,7 @@ Status codes used by the app: 200, 201, 204, 401 (logout), 403 (plan limit / for
 | All vouchers | `GET /vouchers?type=` (combined list, Day Book style) |
 | Share link | `POST /{voucher-resource}/{id}/share-link` → temporary public PDF URL (for WhatsApp text share) |
 | Settings | `GET/PUT /settings` (numbering series, invoice format, round-off, GST config, terms) |
-| Import | `POST /imports` (Tally XML / Excel), `GET /imports/{id}` status |
+| Import | `POST /imports` (Excel; or `type=sales_xml` with an `.xml` sales export: summary has `new_clients`, `new_products`, `preview[{row, ok, existing, number, date, party, party_status, items, file_total, total, status, notes}]`; commit → `created`, `skipped`, `already_in_books`, web T-217), `GET /imports/{id}` status |
 | Tally export | `GET /exports/tally-sales?from=YYYY-MM-DD&to=YYYY-MM-DD&voucher_type=Sales` → XML file (UTF-16LE), posted sales invoices for Tally import; `422` when none in range, `to` < `from` or range > 400 days (web T-105, web PR #16) |
 | Audit | `GET /vouchers/{id}/history` and `GET /{ledgers|clients|suppliers|products|groups}/{id}/audit` → `[{event, event_label, user, at, summary, changes: [{field, label, from, to}]}]` newest first (web PR 24, T-140) |
 

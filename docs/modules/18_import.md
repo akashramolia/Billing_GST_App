@@ -11,3 +11,11 @@
    imported count, skipped rows with reasons; download error report.
 
 Parsing happens on the server only (same logic as web).
+
+## Import sales (XML) (APP-IMP-02, web T-217)
+Sales list menu (⋮) and Settings → **Import sales (XML)**. Pick an `.xml` export of sales vouchers
+(Tally's "Import Data" layout, UTF-16 or UTF-8) → upload with `type=sales_xml` → the server returns a
+preview of every bill (number, date, client with "(new)", items, total in the file and here, status,
+notes) and the lists of new clients and products → **Import N bills** commits the ready ones. Choice:
+import the good bills and skip the rest, or import nothing if any bill has a problem. Bills keep
+their own numbers; numbers already in the books show as "Already in your books" and are skipped.

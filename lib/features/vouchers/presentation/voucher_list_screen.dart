@@ -37,8 +37,12 @@ class _VoucherListScreenState extends ConsumerState<VoucherListScreen> {
           if (widget.type == VoucherType.sales)
             PopupMenuButton<String>(
               tooltip: 'More',
-              onSelected: (v) {
+              onSelected: (v) async {
                 if (v == 'tally') exportSalesToTally(context, ref, from: _from, to: _to);
+                if (v == 'import_xml') {
+                  await context.push('/settings/import-sales-xml');
+                  _controller.refresh();
+                }
               },
               itemBuilder: (_) => const [
                 PopupMenuItem(
@@ -46,6 +50,14 @@ class _VoucherListScreenState extends ConsumerState<VoucherListScreen> {
                   child: ListTile(
                     leading: Icon(Icons.download),
                     title: Text('Export sales (XML)'),
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                ),
+                PopupMenuItem(
+                  value: 'import_xml',
+                  child: ListTile(
+                    leading: Icon(Icons.upload_file),
+                    title: Text('Import sales (XML)'),
                     contentPadding: EdgeInsets.zero,
                   ),
                 ),
