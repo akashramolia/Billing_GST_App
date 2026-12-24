@@ -122,6 +122,7 @@ Update this table whenever task statuses change.
 | APP-CLI-02 | Client form + GSTIN validation | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
 | APP-CLI-03 | Client detail: sales history, outstanding | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
 | APP-CLI-04 | Quick-add client from invoice | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
+| APP-CLI-05 | Fetch business details from a GST number (Akash 24 Dec): **Fetch** button in the GSTIN field of client, supplier, ledger and company forms fills name (if empty), address, city, pincode, state, PAN; warns when the GSTIN is not active | P1 | 🟨 | 90 % | Needs web T-222; hidden until Akash adds the lookup key in web admin → GST lookup, then check a real GSTIN; `gstin_lookup.dart`, tests `gstin_lookup_test.dart` |
 | APP-SUP-01 | Supplier list | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7); `07_suppliers.md` |
 | APP-SUP-02 | Supplier form | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
 | APP-SUP-03 | Supplier detail: purchase history, outstanding | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
@@ -261,6 +262,7 @@ Offline SQLite sync · thermal/Bluetooth printer · barcode · e-Invoice / e-Way
 multi-user roles · paid plans · contra voucher · stock journal.
 
 ## Notes log
+- 2026-12-24: APP-CLI-05 Fetch button in GSTIN fields (web T-222).
 - 2026-12-24: APP-IMP-02 Import sales (XML) screen with a preview of every bill (web T-217).
 - 2026-12-22: APP-UI-05 date fields can be typed (DD-MM-YYYY) as well as picked (web T-148, web PR #34).
 - 2026-12-22: APP-SAL-11 line amount before GST is editable in the line editor and sets the rate (4 dp); rates now go to the API with up to 4 decimals (web T-214).

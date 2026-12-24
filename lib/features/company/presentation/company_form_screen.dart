@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/auth/token_store.dart';
 import '../../../core/context/app_context.dart';
 import '../../../core/files/pick_file.dart';
+import '../../../core/lookups/gstin_lookup.dart';
 import '../../../core/lookups/lookups.dart';
 import '../../../core/network/json.dart';
 import '../../../core/validators/validators.dart';
@@ -90,6 +91,11 @@ class _CompanyFormScreenState extends ConsumerState<CompanyFormScreen> {
       final s = stateByCode(states, g.substring(0, 2));
       if (s != null) setState(() => _state = s);
     }
+  }
+
+  void _onFetched(GstinDetails d, List<IndianState> states) {
+    d.fillInto(nameField: _name, addressField: _address, cityField: _city, pincodeField: _pincode, panField: _pan);
+    setState(() => _state = stateById(states, d.stateId) ?? _state);
   }
 
   Future<void> _pickLogo() async {
@@ -229,6 +235,7 @@ class _CompanyFormScreenState extends ConsumerState<CompanyFormScreen> {
                         maxLength: 15,
                         hint: 'Leave empty if not registered',
                         onChanged: (v) => _onGstinChanged(v, list),
+                        suffixIcon: GstinFetchButton(gstin: _gstin, onFetched: (d) => _onFetched(d, list)),
                         validator: (v) => Validators.gstin(v, stateCode: _state?.code),
                         serverError: _errors['gstin'],
                       ),

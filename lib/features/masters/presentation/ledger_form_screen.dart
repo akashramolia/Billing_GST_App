@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/data/crud_repository.dart';
+import '../../../core/lookups/gstin_lookup.dart';
 import '../../../core/lookups/lookups.dart';
 import '../../../core/money/money.dart';
 import '../../../core/validators/validators.dart';
@@ -154,6 +155,18 @@ class _LedgerFormScreenState extends ConsumerState<LedgerFormScreen> {
       final s = stateByCode(states, g.substring(0, 2));
       if (s != null && _state?.id != s.id && mounted) setState(() => _state = s);
     }
+  }
+
+  Future<void> _onFetched(GstinDetails d) async {
+    d.fillInto(
+      nameField: _c['name']!,
+      addressField: _c['address']!,
+      cityField: _c['city']!,
+      pincodeField: _c['pincode']!,
+      panField: _c['pan']!,
+    );
+    final states = await ref.read(statesProvider.future);
+    if (mounted) setState(() => _state = stateById(states, d.stateId) ?? _state);
   }
 
   Future<void> _save() async {
@@ -323,6 +336,7 @@ class _LedgerFormScreenState extends ConsumerState<LedgerFormScreen> {
       maxLength: 15,
       hint: 'Leave empty for unregistered (B2C)',
       onChanged: _onGstin,
+      suffixIcon: GstinFetchButton(gstin: _c['gstin']!, onFetched: _onFetched),
       validator: (v) => Validators.gstin(v, stateCode: _state?.code),
       serverError: _errors['gstin'],
     ),

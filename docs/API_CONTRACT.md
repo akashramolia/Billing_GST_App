@@ -55,6 +55,11 @@ Status codes used by the app: 200, 201, 204, 401 (logout), 403 (plan limit / for
 ### Lookups (global, cacheable)
 `GET /states`, `/units`, `/gst-rates`, `/invoice-templates` (global, no company)
 
+### GSTIN details (web T-222)
+`GET /tools/fetch-gstin` → `{available}`. `POST /tools/fetch-gstin` `{gstin}` → `{gstin, name, legal_name,
+trade_name, status, is_active, address, city, pincode, state_id, pan}`; 422 codes `GSTIN_NOT_FOUND`,
+`GSTIN_LOOKUP_OFF`, `GSTIN_LOOKUP_UNAVAILABLE`, `GSTIN_LOOKUP_LIMIT` carry a message to show as is.
+
 ### Company-scoped (`/companies/{c}`)
 | Resource | Paths |
 |---|---|
