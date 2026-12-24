@@ -10,6 +10,7 @@ import '../features/reports/data/report_catalog.dart';
 import '../features/reports/presentation/report_screen.dart';
 import '../features/settings/presentation/account_screens.dart';
 import '../features/settings/presentation/import_screen.dart';
+import '../features/settings/presentation/month_lock_screen.dart';
 import '../features/settings/presentation/settings_screens.dart';
 import '../features/vouchers/data/voucher.dart';
 import '../features/vouchers/presentation/item_voucher_form.dart';
@@ -105,6 +106,7 @@ final List<RouteBase> businessRoutes = [
   GoRoute(path: '/settings/profile', builder: (_, _) => const ProfileScreen()),
   GoRoute(path: '/settings/password', builder: (_, _) => const ChangePasswordScreen()),
   GoRoute(path: '/settings/financial-years', builder: (_, _) => const FinancialYearsScreen()),
+  GoRoute(path: '/settings/month-lock', builder: (_, _) => const MonthLockScreen()),
   GoRoute(path: '/settings/numbering', builder: (_, _) => const NumberingScreen()),
   GoRoute(path: '/settings/invoice', builder: (_, _) => const InvoiceSettingsScreen()),
   GoRoute(path: '/settings/gst', builder: (_, _) => const GstSettingsScreen()),

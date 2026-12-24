@@ -19,6 +19,7 @@ import '../../settings/data/company_settings.dart';
 import '../data/voucher.dart';
 import '../data/voucher_repository.dart';
 import 'line_editor.dart';
+import 'voucher_number_field.dart';
 
 /// Sales, purchase, credit note and debit note entry (APP-SAL-02/03, PUR-02/03, CDN-01/02).
 class ItemVoucherForm extends ConsumerStatefulWidget {
@@ -37,6 +38,7 @@ class ItemVoucherForm extends ConsumerStatefulWidget {
 class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
   final _form = GlobalKey<FormState>();
   final _errors = ServerErrors();
+  final _number = TextEditingController();
   final _narration = TextEditingController();
   final _billNo = TextEditingController();
   final _creditDays = TextEditingController();
@@ -67,7 +69,7 @@ class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
 
   @override
   void dispose() {
-    for (final c in [_narration, _billNo, _creditDays, _origNo]) {
+    for (final c in [_number, _narration, _billNo, _creditDays, _origNo]) {
       c.dispose();
     }
     super.dispose();
@@ -75,6 +77,7 @@ class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
 
   void _apply(Voucher v) {
     _v = v;
+    _number.text = v.number ?? '';
     _narration.text = v.narration ?? '';
     _billNo.text = v.billNo ?? '';
     _creditDays.text = v.creditDays?.toString() ?? '';
@@ -236,6 +239,7 @@ class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
       showSnack(context, 'Add at least one line', error: true);
       return;
     }
+    _v.typedNumber = _number.text;
     _v.narration = _narration.text.trim();
     _v.billNo = _billNo.text.trim();
     _v.creditDays = int.tryParse(_creditDays.text.trim());
@@ -310,6 +314,14 @@ class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
+          VoucherNumberField(
+            controller: _number,
+            type: t,
+            isEdit: _isEdit,
+            original: _v.number,
+            serverError: _errors['voucher_number'],
+            onChanged: (_) => setState(() => _dirty = true),
+          ),
           DateField(
             label: _isNote ? 'Date' : (t == VoucherType.purchase ? 'Entry date' : 'Invoice date'),
             required: true,

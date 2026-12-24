@@ -33,7 +33,7 @@ class VoucherDetailScreen extends ConsumerWidget {
         appBar: AppBar(
           title: Text('${type.label} ${v.number ?? ''}'),
           actions: [
-            if (!v.isCancelled)
+            if (!v.isReadOnly)
               IconButton(
                 tooltip: 'Edit',
                 icon: const Icon(Icons.edit),
@@ -253,11 +253,12 @@ class _ActionsMenu extends ConsumerWidget {
             value: 'receipt',
             child: Text(v.type == VoucherType.sales ? 'Record receipt' : 'Record payment'),
           ),
-        if (!v.isCancelled) const PopupMenuItem(value: 'cancel', child: Text('Cancel voucher')),
-        PopupMenuItem(
-          value: 'delete',
-          child: Text('Delete voucher', style: TextStyle(color: Theme.of(context).colorScheme.error)),
-        ),
+        if (!v.isReadOnly) const PopupMenuItem(value: 'cancel', child: Text('Cancel voucher')),
+        if (!v.monthLocked)
+          PopupMenuItem(
+            value: 'delete',
+            child: Text('Delete voucher', style: TextStyle(color: Theme.of(context).colorScheme.error)),
+          ),
       ],
     );
   }
@@ -321,6 +322,18 @@ class _Details extends StatelessWidget {
                     v.cancelReason == null ? 'Cancelled' : 'Cancelled · ${v.cancelReason}',
                     style: const TextStyle(color: Accents.red, fontWeight: FontWeight.w600),
                   ),
+                ),
+              ],
+            ),
+          ),
+        if (v.monthLocked)
+          const OutlineCard(
+            child: Row(
+              children: [
+                Icon(Icons.lock_outline, color: AristoColors.orange, size: 20),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Text('This month is locked, so this voucher can\'t be changed until an admin unlocks it.'),
                 ),
               ],
             ),

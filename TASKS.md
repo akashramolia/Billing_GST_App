@@ -148,6 +148,7 @@ Update this table whenever task statuses change.
 | APP-SAL-09 | Block (or warn if company allows negative stock) when qty > available | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7); Setting default off = block |
 | APP-SAL-10 | Export sales to Tally (XML): period + voucher type, download, save or share | P1 | 🟨 | 90 % | Asked by Akash 16 Dec ("same in app" as web); API live (web PR #16). Code + tests done; verify on a phone. `09_sales_invoice.md` |
 | APP-SAL-12 | Client required on every sales bill (Akash 22 Dec): sales form Client field is required with "Choose a client for this sales bill."; the "leave empty for a cash sale" hint and the Cash customer name / Mobile fields are gone. Old bills without a client still open; an edit asks for one | P0 | 🟨 | 90 % | Web/API side web T-215 (API returns 422 on sales create/edit without `party_ledger_id`). `PickerField.requiredMessage`; test `test/widget/sales_client_required_test.dart` |
+| APP-SAL-13 | Bill / voucher number can be typed on a new voucher and changed on an edit (Akash 24 Dec); the server refuses a used one | P0 | 🟨 | 90 % | Web T-226; `voucher_number_field.dart`, `09_sales_invoice.md` |
 | APP-PUR-01 | Purchase list | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7); `10_purchase.md` |
 | APP-PUR-02 | Purchase form + preview | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7); Reuses SAL line editor |
 | APP-PUR-03 | Save/edit/detail | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
@@ -201,6 +202,7 @@ Update this table whenever task statuses change.
 | APP-SET-04 | GST config, round-off, allow negative stock (default off) | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
 | APP-SET-05 | About, legal links, theme | P0 | 🟨 | 80 % | About + support email done; legal URLs need OWN-04 |
 | APP-SET-06 | Backup info screen | P1 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
+| APP-SET-07 | Month lock (Akash 24 Dec): Settings → Month lock; bills of a locked month open read-only until an admin unlocks | P0 | 🟨 | 90 % | Web T-227; `month_lock_screen.dart`, `16_settings.md` |
 | APP-IMP-01 | Excel import (clients, suppliers, products, ledgers) | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7); `18_import.md`; Akash: needed before launch for verifying |
 | APP-IMP-03 | Import follow-up (Akash 22 Dec): commit sends the on-screen `mode` / `on_existing`; when names already exist the screen offers **Import and update N existing** or **Import N new only**; result shows New / Updated / Skipped and a message | P0 | 🟨 | 90 % | Needs web T-147 (API commit body); tests `import_screen_test.dart` |
 | APP-IMP-02 | Import sales (XML) (Akash 24 Dec): Sales list menu and Settings → **Import sales (XML)**; pick an XML export of sales vouchers (Tally's layout), see every bill (number, client new/existing, items, total in file vs here, notes) and the new clients/products, then **Import N bills**. Bills keep their numbers; numbers already in the books are skipped (server) | P1 | 🟨 | 90 % | Needs web T-217 (`imports` with `type=sales_xml`); `sales_xml_import_screen.dart`; tests `sales_xml_import_test.dart` |
@@ -233,6 +235,7 @@ Coded 16 Dec (90 %): admin area (`lib/features/admin`), impersonation in `Sessio
 | APP-ADM-06 | Plans page | P1 | 🟨 | 90 % | `GET/POST/PUT /admin/plans` (code, name, price, interval, active) |
 | APP-ADM-07 | Impersonate subscriber (admin token kept safely, banner while impersonating, exit back to admin) | P0 | 🟨 | 90 % | `POST /admin/accounts/{id}/impersonate`, `POST /auth/impersonation/end` |
 | APP-ADM-08 | Switch subscriber from the header while impersonating | P0 | 🟨 | 90 % | |
+| APP-ADM-09 | Admin: locked months on the subscriber page with Unlock | P0 | 🟨 | 90 % | `GET/DELETE /admin/accounts/{id}/month-locks` |
 
 ## UPD — Force app update (Akash, 16 Dec)
 
@@ -262,6 +265,7 @@ Offline SQLite sync · thermal/Bluetooth printer · barcode · e-Invoice / e-Way
 multi-user roles · paid plans · contra voucher · stock journal.
 
 ## Notes log
+- 2026-12-24: APP-SAL-13 bill number can be changed; APP-SET-07 / APP-ADM-09 month lock, unlocked by an admin (web T-226, T-227). The server says who may unlock (`meta.can_unlock`).
 - 2026-12-24: APP-CLI-05 Fetch button in GSTIN fields (web T-222).
 - 2026-12-24: APP-IMP-02 Import sales (XML) screen with a preview of every bill (web T-217).
 - 2026-12-22: APP-UI-05 date fields can be typed (DD-MM-YYYY) as well as picked (web T-148, web PR #34).

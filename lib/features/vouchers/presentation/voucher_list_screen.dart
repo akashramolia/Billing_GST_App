@@ -156,6 +156,16 @@ class _VoucherListScreenState extends ConsumerState<VoucherListScreen> {
                 Row(
                   children: [
                     Expanded(child: Text('${v.number ?? ''} · ${displayDate(v.date)}', style: muted)),
+                    if (v.monthLocked)
+                      const Padding(
+                        padding: EdgeInsets.only(right: 6),
+                        child: Icon(
+                          Icons.lock_outline,
+                          size: 14,
+                          color: AristoColors.muted,
+                          semanticLabel: 'Month locked',
+                        ),
+                      ),
                     if (v.isCancelled) const StatusPill('CANCELLED', color: Accents.red),
                   ],
                 ),

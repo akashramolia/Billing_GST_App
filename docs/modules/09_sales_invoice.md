@@ -67,3 +67,6 @@ Sales invoices list → ⋮ menu → **Export sales (XML)**, same as the web pan
 
 ## History (APP-HIS-01)
 The voucher view has no History tab; ⋮ → History lists created / edited / cancelled entries with user, time and each changed field and line (`GET /vouchers/{id}/history`).
+
+## Bill number (APP-SAL-13)
+**Bill no.** is the first field of the form. Empty on a new bill = the next automatic number. On an edit it holds the current number and can be changed. At most 16 letters, digits, `/` and `-`; the server refuses a number already used. The other vouchers have the same field as **Voucher no.**

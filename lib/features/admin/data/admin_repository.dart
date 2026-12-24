@@ -101,6 +101,12 @@ class AdminRepository {
 
   Future<void> reactivate(int id) => _api.post('/admin/accounts/$id/reactivate');
 
+  /// Locked months of a subscriber's companies: id, company_name, month, label, locked_by, locked_at (APP-ADM-09).
+  Future<List<Map<String, dynamic>>> monthLocks(int accountId) =>
+      _api.getList('/admin/accounts/$accountId/month-locks');
+
+  Future<void> unlockMonth(int accountId, int lockId) => _api.delete('/admin/accounts/$accountId/month-locks/$lockId');
+
   Future<List<Plan>> plans() async => (await _api.getList('/admin/plans')).map(Plan.new).toList();
 
   Future<Paged<GroupAdmin>> admins(ListQuery q) async {
@@ -140,6 +146,10 @@ final adminPlansProvider = FutureProvider.autoDispose<List<Plan>>((ref) => ref.w
 
 final subscriberProvider = FutureProvider.autoDispose.family<Subscriber, int>(
   (ref, id) => ref.watch(adminRepositoryProvider).account(id),
+);
+
+final subscriberMonthLocksProvider = FutureProvider.autoDispose.family<List<Map<String, dynamic>>, int>(
+  (ref, id) => ref.watch(adminRepositoryProvider).monthLocks(id),
 );
 
 final appVersionsProvider = FutureProvider.autoDispose<List<AppVersionRow>>(

@@ -164,3 +164,10 @@ subscribers for "Switch subscriber".
 - PDF without `format` → invoice's own `template`, else company default. App sends `template` on create only when the user picked one ("Company default" = null).
 - Lists return `meta.totals` over the whole filtered result: vouchers `{amount}`, ledgers `{debit, credit}`, products `{stock_value}`, admin accounts `{companies, users}`.
 - Group admin: `/auth/me.admin_role` = `super|group`; `GET/POST /admin/admins`, `PUT /admin/admins/{id}` (super only); subscriber rows `admin: {id, name}`; super: `PUT /admin/accounts/{id}/admin {admin_id|null}`, `admin_id` on POST /admin/accounts; admins meta.totals `{count, accounts}`.
+
+## Bill number and month lock, 24 Dec (web T-226, T-227; source of truth: web 22-rest-api.md § Changes 24 Dec)
+
+- Voucher bodies take an optional `voucher_number`. The app sends it only when the field is filled. Errors: `DUPLICATE_NUMBER`, `errors.voucher_number`.
+- Voucher objects have `month_locked`; changes in a locked month → 422 `MONTH_LOCKED`.
+- `GET/POST /companies/{c}/month-locks`, `DELETE /companies/{c}/month-locks/{YYYY-MM}`; Unlock shows only when `meta.can_unlock`.
+- Admin: `GET /admin/accounts/{id}/month-locks`, `DELETE /admin/accounts/{id}/month-locks/{lockId}`.
