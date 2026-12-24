@@ -13,6 +13,7 @@ import '../features/settings/presentation/import_screen.dart';
 import '../features/settings/presentation/settings_screens.dart';
 import '../features/vouchers/data/voucher.dart';
 import '../features/vouchers/presentation/item_voucher_form.dart';
+import '../features/vouchers/presentation/sales_xml_import_screen.dart';
 import '../features/vouchers/presentation/ledger_voucher_form.dart';
 import '../features/vouchers/presentation/voucher_detail_screen.dart';
 import '../features/vouchers/presentation/voucher_list_screen.dart';
@@ -108,6 +109,7 @@ final List<RouteBase> businessRoutes = [
   GoRoute(path: '/settings/invoice', builder: (_, _) => const InvoiceSettingsScreen()),
   GoRoute(path: '/settings/gst', builder: (_, _) => const GstSettingsScreen()),
   GoRoute(path: '/settings/import', builder: (_, _) => const ImportScreen()),
+  GoRoute(path: '/settings/import-sales-xml', builder: (_, _) => const SalesXmlImportScreen()),
   GoRoute(path: '/settings/backup', builder: (_, _) => const BackupScreen()),
 ];
 

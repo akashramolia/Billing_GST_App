@@ -85,6 +85,13 @@ class SettingsScreen extends ConsumerWidget {
                 Accents.green,
                 'Clients, suppliers, products, ledgers',
               ),
+              tile(
+                Icons.upload_file_outlined,
+                'Import sales (XML)',
+                '/settings/import-sales-xml',
+                Accents.green,
+                'Sales bills from your accounting software',
+              ),
               tile(Icons.backup_outlined, 'Backup & export', '/settings/backup', Accents.teal, 'Download company data'),
             ],
           ),
