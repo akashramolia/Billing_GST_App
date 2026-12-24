@@ -25,6 +25,9 @@ class VoucherRepository {
     );
   }
 
+  /// Raw audit entries (the History screen uses historyProvider).
+  Future<List<Map<String, dynamic>>> history(int id) => _api.getList(_scope.path('/vouchers/$id/history'));
+
   Future<Voucher> get(VoucherType type, int id) async =>
       Voucher.fromJson(await _api.getData('${_base(type)}/$id'), type);
 
@@ -44,6 +47,9 @@ class VoucherRepository {
 
   Future<Voucher> cancel(VoucherType type, int id, String reason) async =>
       Voucher.fromJson(await _api.postData('${_base(type)}/$id/cancel', data: {'reason': reason}), type);
+
+  /// Permanently deletes the voucher (Akash, 17 Dec): postings and stock are removed by the server.
+  Future<void> delete(VoucherType type, int id) => _api.delete('${_base(type)}/$id');
 
   /// Pre-filled, unsaved copy.
   Future<Voucher> duplicate(VoucherType type, int id) async {
@@ -72,8 +78,6 @@ class VoucherRepository {
     );
   }
 
-  Future<List<Map<String, dynamic>>> history(int id) => _api.getList(_scope.path('/vouchers/$id/history'));
-
   Future<String> shareLink(VoucherType type, int id) async {
     final data = await _api.postData('${_base(type)}/$id/share-link');
     return data.str('url', data.str('link'));
@@ -101,10 +105,10 @@ Map<String, dynamic> tallySalesQuery({required DateTime from, required DateTime 
   return {'from': apiDate(from), 'to': apiDate(to), if (type.isNotEmpty) 'voucher_type': type};
 }
 
-/// Same name the server sends: `Tally-Sales-{Company}-{from}-to-{to}.xml`.
+/// Same name the server sends: `Sales-XML-{Company}-{from}-to-{to}.xml`.
 String tallySalesFileName(String company, DateTime from, DateTime to) {
   final name = company.replaceAll(RegExp(r'[^A-Za-z0-9]+'), '-').replaceAll(RegExp(r'^-+|-+$'), '');
-  return 'Tally-Sales-${name.isEmpty ? 'Company' : name}-${apiDate(from)}-to-${apiDate(to)}.xml';
+  return 'Sales-XML-${name.isEmpty ? 'Company' : name}-${apiDate(from)}-to-${apiDate(to)}.xml';
 }
 
 final voucherRepositoryProvider = Provider(

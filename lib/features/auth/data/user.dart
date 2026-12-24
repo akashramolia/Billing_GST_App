@@ -13,6 +13,7 @@ class AppUser {
     this.theme,
     this.isPlatformAdmin = false,
     this.impersonatorName,
+    this.adminRole,
   });
 
   final int id;
@@ -36,6 +37,11 @@ class AppUser {
   final String? impersonatorName;
   bool get isImpersonated => impersonatorName != null;
 
+  /// `super` (Akash) or `group` (manages only the subscribers they created). Null for subscribers.
+  final String? adminRole;
+  bool get isGroupAdmin => isPlatformAdmin && adminRole == 'group';
+  bool get isSuperAdmin => isPlatformAdmin && adminRole != 'group';
+
   factory AppUser.fromJson(Map<String, dynamic> j) {
     final plan = j.mapOrNull('plan');
     return AppUser(
@@ -50,6 +56,7 @@ class AppUser {
       theme: j.strOrNull('theme'),
       isPlatformAdmin: j.boolOf('is_platform_admin'),
       impersonatorName: j.mapOrNull('impersonator')?.strOrNull('name'),
+      adminRole: j.strOrNull('admin_role'),
     );
   }
 }

@@ -6,13 +6,46 @@ import '../../../core/context/app_context.dart';
 import '../../../core/files/file_service.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/json.dart';
+import 'final_statement.dart';
 import 'report_catalog.dart';
 
+/// One headline figure from `meta.summary` (the first one is the main figure).
+class SummaryTile {
+  const SummaryTile({required this.key, required this.label, required this.value, required this.type, this.sub});
+  final String key;
+  final String label;
+
+  /// Decimal string for money/qty, display text for `text` (e.g. "1,400.00 Cr").
+  final String value;
+
+  /// money | qty | int | text
+  final String type;
+  final String? sub;
+
+  static SummaryTile fromJson(Map<String, dynamic> j) => SummaryTile(
+    key: j.str('key'),
+    label: j.str('label'),
+    value: j.str('value'),
+    type: j.str('type', 'money'),
+    sub: j.strOrNull('sub'),
+  );
+}
+
 class ReportResult {
-  const ReportResult({required this.rows, required this.totals, required this.columns});
+  const ReportResult({
+    required this.rows,
+    required this.totals,
+    required this.columns,
+    this.summary = const [],
+    this.statement,
+  });
   final List<Map<String, dynamic>> rows;
+
+  /// Tally / Miracle P&L or Balance Sheet (`meta.statement`), when the report is one.
+  final FinalStatement? statement;
   final Map<String, dynamic> totals;
   final List<ReportColumn> columns;
+  final List<SummaryTile> summary;
 }
 
 class ReportRepository {
@@ -38,7 +71,14 @@ class ReportRepository {
     final totals = meta.mapOrNull('totals') ?? const <String, dynamic>{};
     final columns = _columns(def, meta, rows);
     rows = _flatten(rows);
-    return ReportResult(rows: rows, totals: totals, columns: columns);
+    final summary = [for (final t in meta.listOfMaps('summary')) SummaryTile.fromJson(t)];
+    return ReportResult(
+      rows: rows,
+      totals: totals,
+      columns: columns,
+      summary: summary,
+      statement: FinalStatement.fromJson(meta.mapOrNull('statement')),
+    );
   }
 
   /// Expands nested `children` (TB/P&L/BS groups) into indented rows.

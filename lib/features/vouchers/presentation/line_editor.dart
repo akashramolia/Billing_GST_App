@@ -11,6 +11,14 @@ import '../../masters/data/models.dart';
 import '../../masters/presentation/pickers.dart';
 import '../data/voucher.dart';
 
+/// The line's description after a product is picked: the product's own description, unless the
+/// user typed something other than the previous product's description (that text is kept).
+String descriptionAfterPick(String current, String? previousProduct, String? picked) {
+  final typed = current.trim();
+  if (typed.isEmpty || typed == (previousProduct ?? '').trim()) return picked?.trim() ?? '';
+  return current;
+}
+
 /// Bottom-sheet editor for one item line (product or, for financial notes, ledger).
 /// Returns the edited [VoucherItem], or null when cancelled.
 Future<VoucherItem?> showLineEditor(
@@ -58,25 +66,36 @@ class _LineEditorState extends ConsumerState<_LineEditor> {
   final _form = GlobalKey<FormState>();
   late final VoucherItem _item = widget.initial?.copy() ?? VoucherItem();
   late final _qty = TextEditingController(text: widget.initial == null ? '1' : formatQty(_item.qty));
-  late final _rate = TextEditingController(text: widget.initial == null ? '' : toApi(_item.rate));
+  late final _rate = TextEditingController(text: widget.initial == null ? '' : formatRate(_item.rate));
   late final _disc = TextEditingController(
     text: widget.initial == null || _item.discountPct == Decimal.zero ? '' : formatQty(_item.discountPct),
   );
   late final _desc = TextEditingController(text: _item.description ?? '');
+
+  /// Line amount after discount, before GST (Akash 22 Dec): typing it works the rate back, e.g. to round the line.
+  late final _amount = TextEditingController(text: widget.initial == null ? '' : toApi(_taxableNow()));
+  final _amountFocus = FocusNode();
+
+  /// Description of the product picked last, to know whether the field still holds it.
+  String? _productDescription;
   String? _error;
 
   bool get _usePurchaseRate => widget.type == VoucherType.purchase || widget.type == VoucherType.debitNote;
 
   @override
   void dispose() {
-    for (final c in [_qty, _rate, _disc, _desc]) {
+    for (final c in [_qty, _rate, _disc, _desc, _amount]) {
       c.dispose();
     }
+    _amountFocus.dispose();
     super.dispose();
   }
 
   void _applyProduct(Product p) {
     setState(() {
+      // Fill the product's description (Akash 21 Dec), unless the user already typed their own.
+      _desc.text = descriptionAfterPick(_desc.text, _productDescription, p.description);
+      _productDescription = p.description;
       _item.productId = p.id;
       _item.productName = p.name;
       _item.hsn = p.hsn;
@@ -88,9 +107,48 @@ class _LineEditorState extends ConsumerState<_LineEditor> {
       if (r != null) {
         // Inclusive rates are converted to exclusive for the line.
         final ex = p.ratesIncludeTax ? round2(divide(r * d100, d100 + p.gstRate)) : r;
-        _rate.text = toApi(ex);
+        _rate.text = formatRate(ex);
       }
+      _refreshAmount();
     });
+  }
+
+  /// Taxable amount from what is in the qty, rate and discount fields now.
+  Decimal _taxableNow() {
+    _sync();
+    return const GstCalculator()
+        .line(
+          GstLineInput(qty: _item.qty, rate: _item.rate, discountPct: _item.discountPct, gstRate: _item.gstRate),
+          interState: widget.interState,
+        )
+        .taxable;
+  }
+
+  /// Shows the amount that qty × rate − discount gives (after qty, rate, discount or product change).
+  void _refreshAmount() {
+    if (widget.financial || _amountFocus.hasFocus) return;
+    _amount.text = _rate.text.trim().isEmpty ? '' : toApi(_taxableNow());
+  }
+
+  /// The user typed an amount: work the rate back from it. Qty and discount stay as they are.
+  void _amountTyped(String v) {
+    final amount = decOrNull(v);
+    if (amount == null) return;
+    _sync();
+    final rate = const GstCalculator().rateForTaxable(
+      qty: _item.qty,
+      taxable: amount,
+      discountPct: _item.discountPct,
+      gstRate: _item.gstRate,
+    );
+    if (rate != null) _rate.text = formatRate(rate);
+    setState(() {});
+  }
+
+  /// Leaving the amount field shows the amount the rate really gives (a large qty can land a paisa or two off).
+  void _amountFocusChanged(bool focused) {
+    if (focused) return;
+    setState(_refreshAmount);
   }
 
   void _sync() {
@@ -152,6 +210,7 @@ class _LineEditorState extends ConsumerState<_LineEditor> {
                   return l.name;
                 },
                 onChanged: (_) => setState(() {}),
+                helper: ledgerBalanceHelper(ref, _item.ledgerId),
               )
             else
               PickerField<String>(
@@ -184,7 +243,7 @@ class _LineEditorState extends ConsumerState<_LineEditor> {
                       places: 3,
                       required: true,
                       suffixText: _item.unitCode,
-                      onChanged: (_) => setState(() {}),
+                      onChanged: (_) => setState(_refreshAmount),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -192,9 +251,10 @@ class _LineEditorState extends ConsumerState<_LineEditor> {
                     child: NumberField(
                       controller: _rate,
                       label: 'Rate',
+                      places: 4,
                       required: true,
                       prefixText: '₹ ',
-                      onChanged: (_) => setState(() {}),
+                      onChanged: (_) => setState(_refreshAmount),
                     ),
                   ),
                 ],
@@ -215,7 +275,7 @@ class _LineEditorState extends ConsumerState<_LineEditor> {
                       controller: _disc,
                       label: 'Discount',
                       suffixText: '%',
-                      onChanged: (_) => setState(() {}),
+                      onChanged: (_) => setState(_refreshAmount),
                       validator: (v) => (decOrNull(v) ?? Decimal.zero) > d100 ? 'Max 100%' : null,
                     ),
                   ),
@@ -232,7 +292,19 @@ class _LineEditorState extends ConsumerState<_LineEditor> {
                 ),
               ],
             ),
-            AppTextField(controller: _desc, label: 'Description (optional)'),
+            if (!widget.financial)
+              Focus(
+                focusNode: _amountFocus,
+                skipTraversal: true,
+                onFocusChange: _amountFocusChanged,
+                child: NumberField(
+                  controller: _amount,
+                  label: 'Amount (before GST)',
+                  prefixText: '₹ ',
+                  onChanged: _amountTyped,
+                ),
+              ),
+            AppTextField(controller: _desc, label: 'Description (optional)', maxLines: 3),
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(12),

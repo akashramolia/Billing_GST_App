@@ -1,4 +1,5 @@
 import 'package:aristo_billing/features/admin/data/admin_repository.dart';
+import 'package:aristo_billing/core/network/paged.dart';
 import 'package:aristo_billing/core/update/update_gate.dart';
 import 'package:aristo_billing/features/auth/data/user.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -73,5 +74,41 @@ void main() {
     const v = AppVersionRow({'id': 3, 'platform': 'android', 'version': '0.1.0', 'update_required': true});
     expect(v.updateRequired, isTrue);
     expect(v.version, '0.1.0');
+  });
+
+  test('Admin roles: super vs group', () {
+    final g = AppUser.fromJson({
+      'id': 4,
+      'name': 'G',
+      'email': 'g@x.in',
+      'is_platform_admin': true,
+      'admin_role': 'group',
+    });
+    expect(g.isGroupAdmin, isTrue);
+    expect(g.isSuperAdmin, isFalse);
+    final s = AppUser.fromJson({
+      'id': 1,
+      'name': 'A',
+      'email': 'a@x.in',
+      'is_platform_admin': true,
+      'admin_role': 'super',
+    });
+    expect(s.isSuperAdmin, isTrue);
+    final u = AppUser.fromJson({'id': 9, 'name': 'U', 'email': 'u@x.in'});
+    expect(u.isSuperAdmin || u.isGroupAdmin, isFalse);
+  });
+
+  test('Paged reads meta.totals', () {
+    final p = Paged.fromJson({
+      'data': [<String, dynamic>{}],
+      'meta': {
+        'current_page': 1,
+        'last_page': 3,
+        'total': 60,
+        'totals': {'amount': '1500.50'},
+      },
+    }, (m) => m);
+    expect(p.totals['amount'], '1500.50');
+    expect(p.hasMore, isTrue);
   });
 }

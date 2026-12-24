@@ -37,13 +37,20 @@ anything else in this repo, this file wins (after a direct instruction from the 
 7. **No payments, no trial, no ads** in v1.
 8. **Out of scope for v1:** e-Invoice (IRN/QR), e-Way Bill, composition scheme, TCS/TDS, cess,
    batch/expiry, thermal/Bluetooth printing, barcode scanning, multi-user roles, GSTR-1 JSON.
+9. **Every list and grid shows a total bar (Akash, 17 Dec).** At least the record count, plus money totals
+   where they make sense. Paged lists use the server's `meta.totals` (whole filtered result, not just the
+   loaded page) via `PagedListView.totalLabels`; local lists use `TotalsBar`. Reports keep their totals row.
+10. **Admin roles.** Super admin (Akash) sees everything and creates group admins. A group admin sees and
+   manages (add, suspend, impersonate) only the subscribers they created; Plans, App versions and Group admins
+   are super-only. The server enforces this; the app only hides what the role cannot use.
 
 ## 3. Accounting & GST rules (non-negotiable)
 
 1. **Double entry always.** Every voucher has total Debit = total Credit. The app must block
    saving an unbalanced journal and show the difference.
-2. **Never delete a posted voucher.** Use *Cancel* (server marks it cancelled so its postings stop counting). Edits are
-   done by the server as reverse + repost. The app never sends "delete" for posted vouchers.
+2. **Delete or cancel (changed by Akash, 17 Dec).** *Cancel* keeps the voucher as "Cancelled" (postings stop counting).
+   *Delete* permanently removes it; the server removes its postings and stock and may refuse (e.g. receipts
+   against it). The app always asks for confirmation before deleting. Edits are reverse + repost on the server.
 3. **Intra-state → CGST + SGST** (each = half the rate). **Inter-state → IGST** (full rate).
    Decided by comparing company state code with *Place of Supply* state code.
 4. **GST rates allowed:** 0, 5, 12, 18, 28 (%). Rates come from the API config, not hard-coded,

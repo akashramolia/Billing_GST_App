@@ -7,6 +7,7 @@ import '../../admin/presentation/admin_screens.dart' show showSwitchSubscriber, 
 import '../../../core/auth/token_store.dart';
 import '../../../core/context/app_context.dart';
 import '../../../core/widgets/fields.dart';
+import '../../../core/widgets/paged_list.dart' show TotalsBar;
 import '../../../core/widgets/states.dart';
 import '../data/company.dart';
 import '../data/company_repository.dart';
@@ -62,7 +63,16 @@ class SelectCompanyScreen extends ConsumerWidget {
                       title: Text(c.name),
                       subtitle: Text(c.gstin ?? c.stateName ?? ''),
                       trailing: const Icon(Icons.chevron_right),
-                      onTap: () => ref.read(appContextProvider.notifier).selectCompany(c),
+                      onTap: () async {
+                        await ref.read(appContextProvider.notifier).selectCompany(c);
+                        final ctx = ref.read(appContextProvider);
+                        if (ctx.hasError && context.mounted) {
+                          // e.g. the list was stale: reload it and say why nothing opened.
+                          ref.invalidate(companiesProvider);
+                          ref.invalidate(appContextProvider);
+                          showError(context, ctx.error!);
+                        }
+                      },
                     ),
                 ],
               ),
@@ -108,6 +118,9 @@ class CompanyListScreen extends ConsumerWidget {
     final active = ref.watch(appContextProvider).value?.company?.id;
     return Scaffold(
       appBar: AppBar(title: const Text('Companies')),
+      bottomNavigationBar: companies.value == null
+          ? null
+          : TotalsBar(count: companies.value!.length, countLabel: 'companies'),
       floatingActionButton: FloatingActionButton(
         onPressed: () => context.push('/companies/new'),
         child: const Icon(Icons.add),

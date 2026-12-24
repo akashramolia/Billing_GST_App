@@ -15,6 +15,7 @@ import '../../masters/data/models.dart';
 import '../../masters/presentation/pickers.dart';
 import '../data/voucher.dart';
 import '../data/voucher_repository.dart';
+import 'voucher_number_field.dart';
 
 /// Receipt, payment and journal entry (APP-RCP-01/02, APP-PAY-01/02, APP-JRN-01).
 class LedgerVoucherForm extends ConsumerStatefulWidget {
@@ -31,6 +32,7 @@ class LedgerVoucherForm extends ConsumerStatefulWidget {
 class _LedgerVoucherFormState extends ConsumerState<LedgerVoucherForm> {
   final _form = GlobalKey<FormState>();
   final _errors = ServerErrors();
+  final _number = TextEditingController();
   final _narration = TextEditingController();
   final _reference = TextEditingController();
   final _cheque = TextEditingController();
@@ -60,7 +62,7 @@ class _LedgerVoucherFormState extends ConsumerState<LedgerVoucherForm> {
 
   @override
   void dispose() {
-    for (final c in [_narration, _reference, _cheque, ..._amounts]) {
+    for (final c in [_number, _narration, _reference, _cheque, ..._amounts]) {
       c.dispose();
     }
     super.dispose();
@@ -68,6 +70,7 @@ class _LedgerVoucherFormState extends ConsumerState<LedgerVoucherForm> {
 
   void _apply(Voucher v) {
     _v = v;
+    _number.text = v.number ?? '';
     _narration.text = v.narration ?? '';
     _reference.text = v.referenceNo ?? '';
     _cheque.text = v.chequeNo ?? '';
@@ -272,6 +275,14 @@ class _LedgerVoucherFormState extends ConsumerState<LedgerVoucherForm> {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                   children: [
+                    VoucherNumberField(
+                      controller: _number,
+                      type: t,
+                      isEdit: _isEdit,
+                      original: _v.number,
+                      serverError: _errors['voucher_number'],
+                      onChanged: (_) => setState(() => _dirty = true),
+                    ),
                     DateField(
                       label: 'Date',
                       required: true,
@@ -324,6 +335,7 @@ class _LedgerVoucherFormState extends ConsumerState<LedgerVoucherForm> {
           }
         }),
         serverError: _errors['cash_bank_ledger_id'],
+        helper: ledgerBalanceHelper(ref, _v.cashBankLedgerId),
       ),
       AppDropdown<String>(
         label: 'Payment mode',
@@ -405,6 +417,7 @@ class _LedgerVoucherFormState extends ConsumerState<LedgerVoucherForm> {
                     },
                     onChanged: (_) {},
                     serverError: _errors['lines.$i.ledger_id'],
+                    helper: ledgerBalanceHelper(ref, line.ledgerId),
                   ),
                 ),
                 IconButton(

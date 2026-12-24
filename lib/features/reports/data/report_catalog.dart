@@ -23,6 +23,7 @@ class ReportDef {
     this.groupBy = const [],
     this.launch = true,
     this.tabs = const [],
+    this.statement = false,
   });
 
   final String key;
@@ -37,6 +38,9 @@ class ReportDef {
   /// (param value, label) tabs, sent as `side` (e.g. output/input for GST).
   final List<(String, String)> tabs;
   final bool launch;
+
+  /// P&L / Balance Sheet drawn as a Tally or Miracle T statement (APP-RPT-10).
+  final bool statement;
 }
 
 const _taxCols = [
@@ -56,7 +60,7 @@ const kReports = <ReportDef>[
     key: 'sales-register',
     title: 'Sales register',
     section: kBillingSection,
-    groupBy: [('date', 'Date-wise'), ('day', 'Daily'), ('month', 'Monthly'), ('year', 'Yearly')],
+    groupBy: [('none', 'Date-wise'), ('day', 'Daily'), ('month', 'Monthly'), ('year', 'Yearly')],
     filters: [ReportFilter.dateRange, ReportFilter.customer],
     columns: [
       ReportColumn('date', 'Date', ColType.date),
@@ -189,6 +193,7 @@ const kReports = <ReportDef>[
     title: 'Profit & loss summary',
     section: kBillingSection,
     launch: false,
+    statement: true,
     columns: [ReportColumn('particulars', 'Particulars'), ReportColumn('amount', 'Amount', ColType.money)],
   ),
   // Stock
@@ -305,6 +310,7 @@ const kReports = <ReportDef>[
     key: 'profit-loss',
     title: 'Profit & loss account',
     section: kAccountsSection,
+    statement: true,
     columns: [
       ReportColumn('name', 'Particulars'),
       ReportColumn('amount', 'Amount', ColType.money),
@@ -315,6 +321,7 @@ const kReports = <ReportDef>[
     key: 'balance-sheet',
     title: 'Balance sheet',
     section: kAccountsSection,
+    statement: true,
     filters: [ReportFilter.asOn],
     columns: [
       ReportColumn('name', 'Particulars'),

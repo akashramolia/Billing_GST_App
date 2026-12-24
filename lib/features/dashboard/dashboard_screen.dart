@@ -8,7 +8,9 @@ import '../../core/context/app_context.dart';
 import '../../core/money/money.dart';
 import '../../core/network/api_client.dart';
 import '../../core/network/json.dart';
+import '../../app/theme.dart';
 import '../../core/widgets/states.dart';
+import '../../core/widgets/ui.dart';
 import '../company/presentation/company_screens.dart';
 
 /// `GET /companies/{c}/dashboard?fy=` → `{tiles, charts: {monthly_sales, monthly_gst}, low_stock}`.
@@ -31,15 +33,16 @@ class DashboardScreen extends ConsumerWidget {
         onRetry: () => ref.invalidate(dashboardProvider),
         builder: (d) => RefreshIndicator(
           onRefresh: () => ref.refresh(dashboardProvider.future),
-          child: _DashboardBody(data: d),
+          child: DashboardBody(data: d),
         ),
       ),
     );
   }
 }
 
-class _DashboardBody extends StatelessWidget {
-  const _DashboardBody({required this.data});
+/// The dashboard's scrolling body, for a loaded `/dashboard` response.
+class DashboardBody extends StatelessWidget {
+  const DashboardBody({super.key, required this.data});
   final Map<String, dynamic> data;
 
   @override
@@ -49,6 +52,13 @@ class _DashboardBody extends StatelessWidget {
     final tiles = rawTiles is List
         ? {for (final t in rawTiles.whereType<Map>()) '${t['key']}': t['value']}
         : (data.mapOrNull('tiles') ?? data);
+    // Optional second line per tile, e.g. debit notes under Total purchase (Akash 21 Dec).
+    final subs = rawTiles is List
+        ? {
+            for (final t in rawTiles.whereType<Map>())
+              if (t['sub'] != null && '${t['sub']}'.isNotEmpty) '${t['key']}': '${t['sub']}',
+          }
+        : const <String, String>{};
     final charts = data.mapOrNull('charts') ?? const <String, dynamic>{};
     final lowStock = data.listOfMaps('low_stock');
     Decimal m(String k, [String? alt]) =>
@@ -70,6 +80,7 @@ class _DashboardBody extends StatelessWidget {
         formatInr(m('total_purchase', 'fy_purchase')),
         Icons.shopping_cart,
         '/reports/purchase-register',
+        sub: subs['total_purchase'],
       ),
       _Kpi(
         'Net GST payable',
@@ -101,7 +112,7 @@ class _DashboardBody extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       children: [
         const _QuickActions(),
-        const SizedBox(height: 8),
+        const SectionTitle('Key numbers', padding: EdgeInsets.fromLTRB(4, 14, 4, 8)),
         GridView.count(
           crossAxisCount: cols,
           shrinkWrap: true,
@@ -109,7 +120,7 @@ class _DashboardBody extends StatelessWidget {
           childAspectRatio: 1.9,
           mainAxisSpacing: 8,
           crossAxisSpacing: 8,
-          children: [for (final k in kpis) _KpiCard(k)],
+          children: [for (final (i, k) in kpis.indexed) _KpiCard(k, Accents.at(context, i < 4 ? 0 : (i < 7 ? 1 : 2)))],
         ),
         const SizedBox(height: 16),
         _ChartCard(title: 'Monthly sales', rows: charts.listOfMaps('monthly_sales'), series: const [('sales', null)]),
@@ -155,7 +166,8 @@ class _DashboardBody extends StatelessWidget {
 }
 
 class _Kpi {
-  const _Kpi(this.label, this.value, this.icon, this.route, {this.alert = false});
+  const _Kpi(this.label, this.value, this.icon, this.route, {this.alert = false, this.sub});
+  final String? sub;
   final String label;
   final String value;
   final IconData icon;
@@ -164,41 +176,61 @@ class _Kpi {
 }
 
 class _KpiCard extends StatelessWidget {
-  const _KpiCard(this.k);
+  const _KpiCard(this.k, this.color);
   final _Kpi k;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
+    // Outlined, colour only on the icon and value (APP-UI-01); low stock shows a red border, not a red box.
+    final c = k.alert ? Accents.red : color;
+    return OutlineCard(
       margin: EdgeInsets.zero,
-      color: k.alert ? theme.colorScheme.errorContainer : null,
-      child: InkWell(
-        onTap: () => context.push(k.route),
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      padding: const EdgeInsets.all(12),
+      borderColor: k.alert ? Accents.red.withValues(alpha: .45) : null,
+      onTap: () => context.push(k.route),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  Icon(k.icon, size: 18, color: theme.colorScheme.primary),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(k.label, style: theme.textTheme.labelMedium, overflow: TextOverflow.ellipsis),
-                  ),
-                ],
-              ),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(k.value, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
+              IconBadge(k.icon, color: c, size: 28),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  k.label,
+                  style: theme.textTheme.labelMedium?.copyWith(color: AristoColors.muted),
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ],
           ),
-        ),
+          // Value and its optional second line shrink together so the card never overflows.
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.bottomLeft,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    k.value,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: k.alert ? Accents.red : null,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  if (k.sub != null)
+                    Text(k.sub!, style: theme.textTheme.labelSmall?.copyWith(color: AristoColors.muted)),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -209,13 +241,13 @@ class _QuickActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const actions = [
-      ('New sale', Icons.receipt_long, '/vouchers/sales/new'),
-      ('Purchase', Icons.shopping_cart, '/vouchers/purchase/new'),
-      ('Receipt', Icons.call_received, '/vouchers/receipt/new'),
-      ('Payment', Icons.call_made, '/vouchers/payment/new'),
-      ('Add client', Icons.person_add, '/clients/new'),
-      ('Add product', Icons.add_box, '/products/new'),
+    final actions = [
+      ('New sale', Icons.receipt_long, '/vouchers/sales/new', Theme.of(context).colorScheme.primary),
+      ('Purchase', Icons.shopping_cart, '/vouchers/purchase/new', AristoColors.orange),
+      ('Receipt', Icons.call_received, '/vouchers/receipt/new', Accents.green),
+      ('Payment', Icons.call_made, '/vouchers/payment/new', Accents.red),
+      ('Add client', Icons.person_add, '/clients/new', Accents.purple),
+      ('Add product', Icons.add_box, '/products/new', Accents.teal),
     ];
     return SizedBox(
       height: 84,
@@ -223,24 +255,28 @@ class _QuickActions extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         children: [
           for (final a in actions)
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: SizedBox(
-                width: 88,
-                child: Card(
-                  margin: EdgeInsets.zero,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: () => context.push(a.$3),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(a.$2, color: Theme.of(context).colorScheme.primary),
-                        const SizedBox(height: 4),
-                        Text(a.$1, style: Theme.of(context).textTheme.labelSmall, textAlign: TextAlign.center),
-                      ],
+            SizedBox(
+              width: 88,
+              child: OutlineCard(
+                margin: const EdgeInsets.only(right: 8),
+                radius: 12,
+                padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                onTap: () => context.push(a.$3),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    IconBadge(a.$2, color: a.$4, size: 34),
+                    const SizedBox(height: 5),
+                    Flexible(
+                      child: Text(
+                        a.$1,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w600),
+                        textAlign: TextAlign.center,
+                      ),
                     ),
-                  ),
+                  ],
                 ),
               ),
             ),

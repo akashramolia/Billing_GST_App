@@ -58,9 +58,9 @@ Update this table whenever task statuses change.
 | APP-INF-02 | Flavors (dev/staging/prod) via `--dart-define`, app names, bundle IDs | P0 | ⬜ | 0 % | ID `billing.aristo.org` |
 | APP-INF-03 | Core: ApiClient, interceptors, ErrorMapper, Result/AppFailure, Logger | P0 | ✅ | 100 % | |
 | APP-INF-04 | GitHub Actions CI: format, analyze, tests | P0 | ✅ | 100 % | |
-| APP-INF-05 | Theme (M3 light/dark), app shell, router + guards, l10n setup | P0 | 🟨 | 90 % | l10n (ARB files) deferred; en_IN formatting in place |
+| APP-INF-05 | Theme (M3 light/dark), app shell, router + guards, l10n setup | P0 | 🟨 | 90 % | l10n (ARB files) deferred; en_IN formatting in place. 22 Dec (Akash: "dark theme means black, not blue"): Dark uses black `#0A0A0A` and neutral greys for every background (cards, app bar, dialogs, sheets, menus, inputs, summary card, totals bars); brand blue/orange stay on buttons. `AristoColors.figure` / `totalBar` for amounts and totals rows; test `theme_test.dart` |
 | APP-INF-06 | Shared widgets: MoneyField, QtyField, searchable picker, date/range picker, paginated list, empty/error states | P0 | ✅ | 100 % | |
-| APP-INF-07 | Android signing (Play App Signing), iOS signing & capabilities | P0 | 🟨 | 40 % | Android: Gradle reads `android/key.properties`; CI signs from secrets; upload key not made yet. iOS left |
+| APP-INF-07 | Android signing (Play App Signing), iOS signing & capabilities | P0 | 🟨 | 60 % | Android: Gradle reads `android/key.properties`; CI signs from repository secrets; upload key made 17 Dec and secrets added 24 Dec. iOS left |
 | APP-INF-08 | App icon & splash | P0 | 🟨 | 70 % | Icon + login logo from the Aristo app logo (16 Dec); native splash left |
 
 ## CORE — Shared logic
@@ -86,6 +86,7 @@ Update this table whenever task statuses change.
 | APP-AUTH-07 | Delete account (Apple requirement) | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7); Needs DEP-07 |
 | APP-AUTH-08 | Plan screen (limits from API) | P1 | ⬜ | 0 % | |
 | APP-AUTH-09 | App lock with biometrics | P2 | ⬜ | 0 % | |
+| APP-AUTH-10 | Password self-service (Akash 18 Dec): "Change password" right in Settings → Account and in the admin Account tab; show/hide toggle; new must differ from current; "Forgot current password?" emails a reset link to the signed-in email. Mobile is required at sign-up and must be unique (server message shown under the field) | P0 | 🟨 | 90 % | Needs web PR (mobile unique, password-changed email); verify on device |
 
 ## COM — Company & context (`02_company.md`)
 
@@ -121,6 +122,7 @@ Update this table whenever task statuses change.
 | APP-CLI-02 | Client form + GSTIN validation | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
 | APP-CLI-03 | Client detail: sales history, outstanding | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
 | APP-CLI-04 | Quick-add client from invoice | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
+| APP-CLI-05 | Fetch business details from a GST number (Akash 24 Dec): **Fetch** button in the GSTIN field of client, supplier, ledger and company forms fills name (if empty), address, city, pincode, state, PAN; warns when the GSTIN is not active | P1 | 🟨 | 90 % | Needs web T-222; hidden until Akash adds the lookup key in web admin → GST lookup, then check a real GSTIN; `gstin_lookup.dart`, tests `gstin_lookup_test.dart` |
 | APP-SUP-01 | Supplier list | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7); `07_suppliers.md` |
 | APP-SUP-02 | Supplier form | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
 | APP-SUP-03 | Supplier detail: purchase history, outstanding | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
@@ -145,6 +147,8 @@ Update this table whenever task statuses change.
 | APP-SAL-08 | Invoice design (Classic/Modern/Compact) + copy type selection per print | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
 | APP-SAL-09 | Block (or warn if company allows negative stock) when qty > available | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7); Setting default off = block |
 | APP-SAL-10 | Export sales to Tally (XML): period + voucher type, download, save or share | P1 | 🟨 | 90 % | Asked by Akash 16 Dec ("same in app" as web); API live (web PR #16). Code + tests done; verify on a phone. `09_sales_invoice.md` |
+| APP-SAL-12 | Client required on every sales bill (Akash 22 Dec): sales form Client field is required with "Choose a client for this sales bill."; the "leave empty for a cash sale" hint and the Cash customer name / Mobile fields are gone. Old bills without a client still open; an edit asks for one | P0 | 🟨 | 90 % | Web/API side web T-215 (API returns 422 on sales create/edit without `party_ledger_id`). `PickerField.requiredMessage`; test `test/widget/sales_client_required_test.dart` |
+| APP-SAL-13 | Bill / voucher number can be typed on a new voucher and changed on an edit (Akash 24 Dec); the server refuses a used one | P0 | 🟨 | 90 % | Web T-226; `voucher_number_field.dart`, `09_sales_invoice.md` |
 | APP-PUR-01 | Purchase list | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7); `10_purchase.md` |
 | APP-PUR-02 | Purchase form + preview | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7); Reuses SAL line editor |
 | APP-PUR-03 | Save/edit/detail | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
@@ -174,6 +178,16 @@ Update this table whenever task statuses change.
 | APP-RPT-02 | Reports menu (billing + accounting) | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
 | APP-RPT-03 | ★ billing reports wired (sales register variants, monthly summary, GST rate-wise, current stock, purchase register, customer/supplier outstanding) | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
 | APP-RPT-04 | Quantity reports, stock register, P&L summary | P1 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
+| APP-RPT-05 | Reports redesign (Akash 17 Dec, sample approved): menu with search, pinned reports and section tiles; report screen with period sheet (presets + from/to), summary card from `meta.summary`, row cards (title, main amount, details, figures, share bar), Dr/Cr books, grouped rows for TB/P&L/BS, search, sort, tablet table with navy totals row, totals bar with PDF / Excel, export sheet (PDF, Excel, share PDF) | P0 | 🟨 | 90 % | Web PR 20 adds `meta.summary`; logic in `report_view.dart` with unit tests; verify on device |
+| APP-RPT-06 | Fix (Akash 18 Dec): Sales register "Date-wise" sent `group_by=date` and the server said "The selected group by is invalid"; now sends `none` (web PR 21 also accepts `date` for older APKs). Receipt view shows ledger names, bill numbers and postings once web PR 21 is live | P0 | 🟨 | 90 % | Unit test checks every `group_by` value; verify on device |
+| APP-RPT-10 | P&L and Balance Sheet in Tally format and Miracle format (Akash 18 Dec, sample PDFs; web T-142): Tally / Miracle chips, Options sheet (Detailed/Condensed, Horizontal/Vertical, amounts in rupees/thousands/lakhs/crores, expand all levels, percentages, zero balances, gross profit, transfer profit to capital), two-sided statement from `meta.statement` (side by side on tablets, stacked on phones), tap a ledger to open it; PDF/Excel follow the options | P0 | 🟨 | 90 % | `final_statement.dart`, `final_statement_view.dart`; unit + widget tests; verify on device after web PR 25 is live |
+| APP-RPT-11 | Rename P&L / Balance Sheet format labels so they use no other software brand name (Akash 21 Dec; web T-213): chips **Standard** / **Amount-first**, "Standard T-format options", statement subtitle "Standard T-format" / "Amount-first T-format". API `style=tally|miracle` unchanged. Akash 21 Dec ("Rename tally word"): sales export is now "Export sales (XML)" with "Voucher type", "XML file ready", file `Sales-XML-…` (matches web) | P0 | 🟨 | 90 % | Labels only. Invoice design names come from `GET /invoice-templates` (web renames them). |
+| APP-UI-01 | Reports-menu look on every screen (Akash 18 Dec, sample approved): shared `core/widgets/ui.dart` (SectionTitle dot headings, OutlineCard, IconBadge, MenuTile, TileGrid, StatusPill); Masters/Vouchers menus as tiles in sections; dashboard KPI and quick-action cards outlined with tinted icons; every paged list row is an outlined card; white totals bar; cards radius 14. Rule: colour only on icons, dots, thin borders and text, never a filled box | P0 | 🟨 | 90 % | Verify on device |
+| APP-UI-02 | Receipt/voucher view redesign (sample approved): header card (type pill, party, big amount, received in/mode, amount in words), "Settled against" bills, items, details, ledger postings in Tally order | P0 | 🟨 | 90 % | Needs web PR with names in `GET /{type}/{id}`; widget test with `test/fixtures/receipt_detail.json` |
+| APP-HIS-01 | History (Akash 18 Dec): no History tabs on voucher, client/supplier/ledger, product or group screens; **History** is in the ⋮ menu and opens a History page: who created / edited / cancelled / deleted, when, and each changed field old → new (voucher lines too). Client/supplier invoices list moved to ⋮ → Sales invoices / Purchases | P0 | 🟨 | 90 % | `features/history`; API `GET /vouchers/{id}/history`, `GET …/{id}/audit` (web PR 24); widget tests `history_screen_test`, `voucher_detail_test` |
+| APP-UI-03 | Reports-menu look on the remaining screens (Akash 18 Dec): client/supplier/ledger, product and group details (header card + dot sections), Settings menu, financial years, numbering, invoice design, GST & stock, backup, import, profile. New shared widgets `InfoSection`, `CardSection`, `NavRow`, `DetailHeader` in `core/widgets/ui.dart` | P0 | 🟨 | 90 % | Verify on device |
+| APP-UI-04 | Fixes from Akash's 21 Dec list: (1) client/supplier **Outstanding** and **Statement** tabs in the Reports look (summary card, outlined row cards, totals bar). They were also reading the wrong field names: Outstanding now reads `bill_no`, `bill_date`, `pending`, `meta.total_pending`; Statement reads the running balance text and `meta.totals` (opening, debit, credit, closing). (2) The totals bar keeps clear of the + (new) button, so totals are never hidden. (3) Only Light and Dark themes; old saved themes fall back to Light. (4) Adding an item to a sales bill fills the product's description (editable; typed text is kept when switching product), and the description shows in the product picker and on the bill's item lines. (5) Dashboard Total purchase shows the server's register total with the debit-note line under it (tile `sub`). Shared widgets `SummaryCard`, `AmountCard` in `core/widgets/ui.dart` | P0 | 🟨 | 90 % | Verify on device; tests `party_tabs_test.dart`, `theme_test.dart` |
+| APP-UI-05 | Every date field can be typed as DD-MM-YYYY as well as picked from the calendar button (`DateField` in `core/widgets/fields.dart`). Short forms work (`5/1/26`, `05012026`, `5-1` for this year) and are written out in full when leaving the box; a date that does not exist or is outside the allowed range shows a message and blocks Save. Same formats as the web (T-148). Parser `core/validators/date_text.dart` | P0 | 🟨 | 90 % | Verify on device; tests `date_text_test.dart`, `date_field_test.dart` |
 | APP-ACR-01 | ★ accounting reports wired (day book, cash, bank, ledger book, TB, P&L, BS, receivable/payable, GST input/output) | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7); `15_accounting_reports.md` |
 | APP-ACR-02 | TB / P&L / BS special two-column layouts | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
 | APP-ACR-03 | Registers (voucher, journal, payment, receipt, CN, DN), group summary, bill-wise, cash flow | P1 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
@@ -188,8 +202,10 @@ Update this table whenever task statuses change.
 | APP-SET-04 | GST config, round-off, allow negative stock (default off) | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
 | APP-SET-05 | About, legal links, theme | P0 | 🟨 | 80 % | About + support email done; legal URLs need OWN-04 |
 | APP-SET-06 | Backup info screen | P1 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
+| APP-SET-07 | Month lock (Akash 24 Dec): Settings → Month lock; bills of a locked month open read-only until an admin unlocks | P0 | 🟨 | 90 % | Web T-227; `month_lock_screen.dart`, `16_settings.md` |
 | APP-IMP-01 | Excel import (clients, suppliers, products, ledgers) | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7); `18_import.md`; Akash: needed before launch for verifying |
-| APP-IMP-02 | Tally XML import | P2 | ⬜ | 0 % | |
+| APP-IMP-03 | Import follow-up (Akash 22 Dec): commit sends the on-screen `mode` / `on_existing`; when names already exist the screen offers **Import and update N existing** or **Import N new only**; result shows New / Updated / Skipped and a message | P0 | 🟨 | 90 % | Needs web T-147 (API commit body); tests `import_screen_test.dart` |
+| APP-IMP-02 | Import sales (XML) (Akash 24 Dec): Sales list menu and Settings → **Import sales (XML)**; pick an XML export of sales vouchers (Tally's layout), see every bill (number, client new/existing, items, total in file vs here, notes) and the new clients/products, then **Import N bills**. Bills keep their numbers; numbers already in the books are skipped (server) | P1 | 🟨 | 90 % | Needs web T-217 (`imports` with `type=sales_xml`); `sales_xml_import_screen.dart`; tests `sales_xml_import_test.dart` |
 
 ## TST & RELEASE
 
@@ -219,6 +235,7 @@ Coded 16 Dec (90 %): admin area (`lib/features/admin`), impersonation in `Sessio
 | APP-ADM-06 | Plans page | P1 | 🟨 | 90 % | `GET/POST/PUT /admin/plans` (code, name, price, interval, active) |
 | APP-ADM-07 | Impersonate subscriber (admin token kept safely, banner while impersonating, exit back to admin) | P0 | 🟨 | 90 % | `POST /admin/accounts/{id}/impersonate`, `POST /auth/impersonation/end` |
 | APP-ADM-08 | Switch subscriber from the header while impersonating | P0 | 🟨 | 90 % | |
+| APP-ADM-09 | Admin: locked months on the subscriber page with Unlock | P0 | 🟨 | 90 % | `GET/DELETE /admin/accounts/{id}/month-locks` |
 
 ## UPD — Force app update (Akash, 16 Dec)
 
@@ -230,12 +247,40 @@ Admin marks an app version "update required"; that version then shows only the U
 | APP-UPD-02 | Blocking "Update app" page (store link, message, check again) | P0 | 🟨 | 90 % | Play Store link by default |
 | APP-UPD-03 | Admin: App versions page (add, mark/unmark update required, edit, delete) | P0 | 🟨 | 90 % | `/admin/app-versions` |
 
+## Batch 17 Dec (Akash)
+
+| ID | Task | Pri | Status | Progress | Notes |
+|---|---|---|---|---|---|
+| APP-NEW-01 | Show the current ledger balance when a ledger is picked (party, cash/bank, sales ledger, journal lines) + balances in pickers | P0 | 🟨 | 90 % | `GET /ledgers/{id}/balance` |
+| APP-NEW-02 | Delete option for every voucher type (with confirmation; cancel stays) | P0 | 🟨 | 90 % | `DELETE` per-type path; RULES §3.2 changed |
+| APP-NEW-03 | Upload / replace / remove payment QR image in Invoice design; printed on invoices | P0 | 🟨 | 90 % | `POST/DELETE /invoice-qr`, `invoice_qr_url` |
+| APP-NEW-04 | Bug: default invoice design not used for View / Share / copies | P0 | 🟨 | 90 % | App now sends the company default `format` |
+| APP-NEW-05 | Totals in every list and grid + rule (RULES §2.9) | P0 | 🟨 | 90 % | `meta.totals`; `TotalsBar` |
+| APP-NEW-07 | Bug: after logout/impersonation the old account's company list stayed cached (tap did nothing until app restart) | P0 | 🟨 | 90 % | companiesProvider now rebuilds per user |
+| APP-NEW-06 | Group admin role: role-aware admin area, Group admins page (super only), owner shown on subscribers | P0 | 🟨 | 90 % | `admin_role`, `/admin/admins` |
+| APP-SAL-11 | Editable line amount (Akash 22 Dec, for rounding): the line editor has **Amount (before GST)**; typing it works the rate back at 4 dp (`GstCalculator.rateForTaxable`), typing qty, rate or discount updates it. Rate field takes 4 decimals and is sent with 2–4 (`formatRate`) | P1 | 🟨 | 90 % | Web T-214 (same rule on the web form) |
+
 ## Post-launch / later (P2) — see `docs/modules/19_future_roadmap.md`
 Offline SQLite sync · thermal/Bluetooth printer · barcode · e-Invoice / e-Way Bill · GSTR-1 ·
 multi-user roles · paid plans · contra voucher · stock journal.
 
 ## Notes log
+- 2026-12-24: APP-SAL-13 bill number can be changed; APP-SET-07 / APP-ADM-09 month lock, unlocked by an admin (web T-226, T-227). The server says who may unlock (`meta.can_unlock`).
+- 2026-12-24: APP-CLI-05 Fetch button in GSTIN fields (web T-222).
+- 2026-12-24: APP-IMP-02 Import sales (XML) screen with a preview of every bill (web T-217).
+- 2026-12-22: APP-UI-05 date fields can be typed (DD-MM-YYYY) as well as picked (web T-148, web PR #34).
+- 2026-12-22: APP-SAL-11 line amount before GST is editable in the line editor and sets the rate (4 dp); rates now go to the API with up to 4 decimals (web T-214).
+- 2026-12-22: APP-SAL-12 Client required on every sales bill (no cash sale without a client); server enforces the same (web T-215).
+- 2026-12-22: APP-IMP-03 import asks update-or-new beside the preview and shows the result (web T-147).
+- 2026-12-21: APP-RPT-11 format labels renamed (Standard / Amount-first T-format) so no chip or title uses another software's brand; style codes unchanged; sales export renamed "Export sales (XML)" (file `Sales-XML-…`). Web T-213 renames invoice designs to "Traditional (boxed, A4)" and "Memo style (A4)".
+- 2026-12-21: APP-UI-04 Outstanding/Statement tabs in the new look (and reading the API's field names), totals bar clear of the + button, only Light and Dark themes (web side in web PR #28); item description filled when adding a product to a bill.
+- 2026-12-18: APP-HIS-01 History in the ⋮ menu with old → new values; APP-UI-03 new look on detail and settings screens.
+- 2026-12-18: APP-AUTH-10 password self-service + mobile required/unique at sign-up (server rule).
+- 2026-12-18: APP-UI-01/02 theme and receipt view (Akash approved samples). New screens should use `core/widgets/ui.dart`; do not fill cards with colour.
+- 2026-12-18: APP-RPT-10 Tally / Miracle P&L and Balance Sheet with all options (server sends `meta.statement`, params `style, detail, layout, expand, percent, show_zero, scale, gross_profit, profit_to_capital`).
+- 2026-12-18: APP-RPT-06 report fixes. Server PDF/Excel no longer print summary boxes and name the party/ledger filter in the header; the app's own summary card stays.
 - 2026-12-17: Play Store release pipeline (Akash). `.github/workflows/play-store-release.yml` runs on any tag containing `release-production` (e.g. `v1.0.0-release-production`): analyze, test, signed AAB (fails on a debug signature), release notes, upload to the internal testing track. versionCode = minutes since 2020-01-01, versionName = x.y.z from the tag or pubspec. Reusable for other apps: `.claude/skills/play-store-release/SKILL.md`.
+- 2026-12-17: APP-RPT-05 reports redesign. The server now sends `meta.summary` (headline figures) and `meta.row_count`; the app falls back to the main column total when a server has no summary. Pinned reports are kept on the device (`shared_preferences` key `pinned_reports`).
 - 2026-12-16: APP-SAL-10 Tally sales XML export added to the sales invoices list (Akash asked for the web feature in the app). Uses `GET /exports/tally-sales`; save uses `file_picker`'s save dialog (already a dependency), share uses `share_plus`.
 - 2026-12-15: Phase 7 started. `test/live/live_api_test.dart` runs the app's data layer against the live API
   (login, company, settings, numbering, masters, purchase/sales with calculate + idempotent replay, negative

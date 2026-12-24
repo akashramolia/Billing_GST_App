@@ -18,11 +18,11 @@ void main() {
   test('file name is the one the server sends', () {
     expect(
       tallySalesFileName('Shree Ganesh Traders (GJ)', DateTime(2026, 4, 1), DateTime(2027, 3, 31)),
-      'Tally-Sales-Shree-Ganesh-Traders-GJ-2026-04-01-to-2027-03-31.xml',
+      'Sales-XML-Shree-Ganesh-Traders-GJ-2026-04-01-to-2027-03-31.xml',
     );
     expect(
       tallySalesFileName('***', DateTime(2026, 4, 1), DateTime(2026, 4, 30)),
-      'Tally-Sales-Company-2026-04-01-to-2026-04-30.xml',
+      'Sales-XML-Company-2026-04-01-to-2026-04-30.xml',
     );
   });
 }

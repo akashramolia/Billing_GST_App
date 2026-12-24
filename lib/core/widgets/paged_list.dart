@@ -1,7 +1,13 @@
+import 'package:decimal/decimal.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme.dart';
+import 'ui.dart';
+
+import '../money/money.dart';
 import '../network/paged.dart';
 import 'states.dart';
 
@@ -27,6 +33,8 @@ class PagedListView<T> extends StatefulWidget {
     this.header,
     this.separated = true,
     this.footerBuilder,
+    this.totalLabels = const {},
+    this.countLabel = 'records',
   });
 
   final PageFetcher<T> fetch;
@@ -42,8 +50,15 @@ class PagedListView<T> extends StatefulWidget {
   final Widget? header;
   final bool separated;
 
-  /// Optional summary built from the last loaded page (e.g. total count).
-  final Widget Function(BuildContext context, int total)? footerBuilder;
+  /// Optional custom summary; replaces the default [TotalsBar].
+  final Widget Function(BuildContext context, int total, Map<String, dynamic> totals)? footerBuilder;
+
+  /// RULE (Akash, 17 Dec): every list shows a total bar. Keys of `meta.totals` to show, with labels
+  /// (e.g. {'amount': 'Total'}); money values are formatted as ₹. Unlisted keys are hidden.
+  final Map<String, String> totalLabels;
+
+  /// Word after the record count, e.g. "invoices".
+  final String countLabel;
 
   @override
   State<PagedListView<T>> createState() => _PagedListViewState<T>();
@@ -56,6 +71,7 @@ class _PagedListViewState<T> extends State<PagedListView<T>> {
   Timer? _debounce;
   int _page = 0;
   int _total = 0;
+  Map<String, dynamic> _totals = const {};
   bool _hasMore = true;
   bool _loading = false;
   Object? _error;
@@ -122,6 +138,7 @@ class _PagedListViewState<T> extends State<PagedListView<T>> {
         _page = result.currentPage;
         _hasMore = result.hasMore;
         _total = result.total;
+        _totals = result.totals;
         _loading = false;
       });
     } catch (e) {
@@ -174,20 +191,24 @@ class _PagedListViewState<T> extends State<PagedListView<T>> {
         return widget.itemBuilder(c, _items[i]);
       }
 
-      body = widget.separated
-          ? ListView.separated(
-              controller: _scroll,
-              physics: const AlwaysScrollableScrollPhysics(),
-              itemCount: count,
-              separatorBuilder: (_, i) => i < _items.length - 1 ? const Divider(height: 1) : const SizedBox.shrink(),
-              itemBuilder: builder,
-            )
-          : ListView.builder(
-              controller: _scroll,
-              physics: const AlwaysScrollableScrollPhysics(),
-              itemCount: count,
-              itemBuilder: builder,
-            );
+      // Each row is an outlined card (APP-UI-01), like the report rows; screens that build their
+      // own cards pass separated: false.
+      body = ListView.builder(
+        controller: _scroll,
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.only(top: 4),
+        itemCount: count,
+        itemBuilder: widget.separated
+            ? (c, i) => i == _items.length
+                  ? builder(c, i)
+                  : OutlineCard(
+                      padding: EdgeInsets.zero,
+                      margin: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+                      radius: 12,
+                      child: builder(c, i),
+                    )
+            : builder,
+      );
     }
 
     return Column(
@@ -218,8 +239,120 @@ class _PagedListViewState<T> extends State<PagedListView<T>> {
         Expanded(
           child: RefreshIndicator(onRefresh: _reload, child: body),
         ),
-        if (widget.footerBuilder != null && _items.isNotEmpty) widget.footerBuilder!(context, _total),
+        if (_items.isNotEmpty)
+          widget.footerBuilder?.call(context, _total, _totals) ??
+              TotalsBar(count: _total, countLabel: widget.countLabel, totals: _totals, labels: widget.totalLabels),
       ],
     );
   }
+}
+
+/// Bottom bar with the record count and the server's totals (whole filtered result).
+class TotalsBar extends StatefulWidget {
+  const TotalsBar({
+    super.key,
+    required this.count,
+    this.countLabel = 'records',
+    this.totals = const {},
+    this.labels = const {},
+    this.extra = const [],
+  });
+
+  /// Pre-formatted totals for local lists, e.g. ['Total: ₹ 1,200.00'].
+  final List<String> extra;
+  final int count;
+  final String countLabel;
+  final Map<String, dynamic> totals;
+  final Map<String, String> labels;
+
+  /// Space to keep free on the right of a bar [width] wide (starting at the scaffold's left edge)
+  /// for a floating button whose area is [fab], in scaffold coordinates.
+  @visibleForTesting
+  static double fabInset(Rect? fab, double width) {
+    if (fab == null || fab.isEmpty || !width.isFinite || width <= 0) return 0;
+    final inset = width - fab.left - 12 + 8;
+    return inset.clamp(0, width * 0.7).toDouble();
+  }
+
+  @override
+  State<TotalsBar> createState() => _TotalsBarState();
+}
+
+class _TotalsBarState extends State<TotalsBar> {
+  Rect? _fab;
+
+  /// After each frame, look where the screen's + (new) button sits. Reading the scaffold's
+  /// geometry after layout (not listening during it) keeps this to one extra frame at most.
+  void _checkFab() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final scaffold = Scaffold.maybeOf(context);
+      final fab = scaffold != null && scaffold.hasFloatingActionButton
+          ? Scaffold.geometryOf(context).value.floatingActionButtonArea
+          : null;
+      if (fab != _fab) setState(() => _fab = fab);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    _checkFab();
+    final theme = Theme.of(context);
+    final strong = theme.textTheme.labelLarge?.copyWith(
+      fontWeight: FontWeight.w800,
+      color: theme.brightness == Brightness.dark ? theme.colorScheme.primary : AristoColors.navy,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    final parts = <Widget>[
+      Text(
+        '${widget.count} ${widget.countLabel}',
+        style: theme.textTheme.labelLarge?.copyWith(color: AristoColors.muted),
+      ),
+      for (final e in widget.labels.entries)
+        if (widget.totals[e.key] != null) Text('${e.value}: ${_fmtTotal(widget.totals[e.key])}', style: strong),
+      for (final x in widget.extra) Text(x, style: strong),
+    ];
+    // Report-style totals bar (APP-UI-01): white with a top border, navy figures; no filled block.
+    // When the screen has a + (new) button, the figures stop short of it so it never covers them
+    // (Akash 21 Dec: "Total is not showing, new + button overrides").
+    return LayoutBuilder(
+      builder: (context, box) {
+        final inset = TotalsBar.fabInset(_fab, box.maxWidth);
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surface,
+            border: Border(top: BorderSide(color: theme.dividerColor.withValues(alpha: .4))),
+          ),
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(12, 8, 12 + inset, 8),
+              child: Wrap(
+                alignment: inset > 0 ? WrapAlignment.start : WrapAlignment.spaceBetween,
+                spacing: 16,
+                runSpacing: 4,
+                children: parts,
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Formats one total for the bar: money with ₹, `{amount, type}` maps with Dr/Cr.
+String _fmtTotal(Object? v) {
+  if (v is Map) {
+    // {amount, type: Dr/Cr}
+    final amt = Decimal.tryParse('${v['amount'] ?? v['balance'] ?? 0}') ?? Decimal.zero;
+    final side = v['type'] ?? v['balance_type'];
+    return '${formatInr(amt)}${side == null ? '' : ' $side'}';
+  }
+  final s = '$v';
+  if (s.contains('.')) {
+    final d = Decimal.tryParse(s);
+    if (d != null) return formatInr(d);
+  }
+  return s;
 }

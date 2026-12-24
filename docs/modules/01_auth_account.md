@@ -11,9 +11,10 @@ subscriber account. End clients never log in. No per-user roles in v1.
 |---|---|
 | Splash | Reads token from secure storage → `GET /auth/me` → route to Dashboard / Select Company / Login |
 | Login | Email, password, show/hide, "Forgot password?", "Create account" |
-| Register | Name, business name, email, mobile, password, confirm password, accept Terms & Privacy (links) |
+| Register | Name, business name, email, mobile (required, unique across users), password, confirm password, accept Terms & Privacy (links) |
 | Forgot password | Email → server sends reset link; success message regardless of email existence |
-| Profile | Name, email (read-only or with verification as per API), mobile; change password |
+| Profile | Name, email (read-only or with verification as per API), mobile (unique); change password |
+| Change password | Settings → Account → Change password (also admin Account tab). Current, new, confirm, show/hide. New must differ from current. Server signs out other devices and emails the owner. "Forgot current password?" sends a reset link to the signed-in email |
 | Plan | Shows current plan (Free) and its limits from `/auth/me.plan`; no purchase in v1 |
 | Delete account | Required by Apple; double confirmation + password; calls `POST /auth/delete-account` |
 | Logout | Confirm → `POST /auth/logout` → wipe local state |

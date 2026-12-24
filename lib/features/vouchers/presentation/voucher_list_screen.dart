@@ -5,7 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/money/money.dart';
 import '../../../core/network/json.dart';
 import '../../../core/widgets/fields.dart';
+import '../../../app/theme.dart';
 import '../../../core/widgets/paged_list.dart';
+import '../../../core/widgets/ui.dart';
 import '../../company/presentation/company_screens.dart';
 import '../data/voucher.dart';
 import '../data/voucher_repository.dart';
@@ -35,15 +37,27 @@ class _VoucherListScreenState extends ConsumerState<VoucherListScreen> {
           if (widget.type == VoucherType.sales)
             PopupMenuButton<String>(
               tooltip: 'More',
-              onSelected: (v) {
+              onSelected: (v) async {
                 if (v == 'tally') exportSalesToTally(context, ref, from: _from, to: _to);
+                if (v == 'import_xml') {
+                  await context.push('/settings/import-sales-xml');
+                  _controller.refresh();
+                }
               },
               itemBuilder: (_) => const [
                 PopupMenuItem(
                   value: 'tally',
                   child: ListTile(
                     leading: Icon(Icons.download),
-                    title: Text('Export to Tally (XML)'),
+                    title: Text('Export sales (XML)'),
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                ),
+                PopupMenuItem(
+                  value: 'import_xml',
+                  child: ListTile(
+                    leading: Icon(Icons.upload_file),
+                    title: Text('Import sales (XML)'),
                     contentPadding: EdgeInsets.zero,
                   ),
                 ),
@@ -99,39 +113,66 @@ class _VoucherListScreenState extends ConsumerState<VoucherListScreen> {
             ],
           ),
         ),
-        footerBuilder: (c, total) => Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(8),
-          color: Theme.of(c).colorScheme.surfaceContainerHighest,
-          child: Text('$total ${widget.type.plural.toLowerCase()}', textAlign: TextAlign.center),
-        ),
-        itemBuilder: (c, v) => ListTile(
-          title: Row(
-            children: [
-              Expanded(
-                child: Text(v.partyName ?? v.cashBankLedgerName ?? v.narration ?? '-', overflow: TextOverflow.ellipsis),
-              ),
-              Text(
-                formatInr(v.amount),
-                style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                  decoration: v.isCancelled ? TextDecoration.lineThrough : null,
+        countLabel: widget.type.plural.toLowerCase(),
+        totalLabels: const {'amount': 'Total'},
+        separated: false,
+        itemBuilder: (c, v) {
+          final theme = Theme.of(c);
+          final muted = theme.textTheme.bodySmall?.copyWith(color: AristoColors.muted);
+          return OutlineCard(
+            onTap: () async {
+              await context.push('/vouchers/${widget.type.key}/${v.id}');
+              _controller.refresh();
+            },
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        v.partyName ?? v.cashBankLedgerName ?? v.narration ?? '-',
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          decoration: v.isCancelled ? TextDecoration.lineThrough : null,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      formatInr(v.amount),
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: v.isCancelled ? AristoColors.muted : AristoColors.figure(theme),
+                        decoration: v.isCancelled ? TextDecoration.lineThrough : null,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
-          ),
-          subtitle: Row(
-            children: [
-              Expanded(child: Text('${v.number ?? ''} · ${displayDate(v.date)}')),
-              if (v.isCancelled)
-                Text('CANCELLED', style: TextStyle(color: Theme.of(c).colorScheme.error, fontSize: 12)),
-            ],
-          ),
-          onTap: () async {
-            await context.push('/vouchers/${widget.type.key}/${v.id}');
-            _controller.refresh();
-          },
-        ),
+                const SizedBox(height: 3),
+                Row(
+                  children: [
+                    Expanded(child: Text('${v.number ?? ''} · ${displayDate(v.date)}', style: muted)),
+                    if (v.monthLocked)
+                      const Padding(
+                        padding: EdgeInsets.only(right: 6),
+                        child: Icon(
+                          Icons.lock_outline,
+                          size: 14,
+                          color: AristoColors.muted,
+                          semanticLabel: 'Month locked',
+                        ),
+                      ),
+                    if (v.isCancelled) const StatusPill('CANCELLED', color: Accents.red),
+                  ],
+                ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }

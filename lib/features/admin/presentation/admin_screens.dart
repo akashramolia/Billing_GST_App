@@ -4,12 +4,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/auth/session.dart';
 import '../../../core/auth/token_store.dart';
+import '../../../core/network/json.dart';
 import '../../../core/update/update_gate.dart';
 import '../../../core/validators/validators.dart';
 import '../../../core/widgets/fields.dart';
 import '../../../core/widgets/paged_list.dart';
 import '../../../core/widgets/states.dart';
 import '../../company/presentation/company_screens.dart' show confirmLogout;
+import '../../settings/presentation/account_screens.dart' show ChangePasswordScreen;
 import '../../settings/presentation/settings_screens.dart' show showThemePicker;
 import '../data/admin_repository.dart';
 
@@ -43,40 +45,55 @@ final adminRoutes = <RouteBase>[
         ],
       ),
       StatefulShellBranch(
+        routes: [GoRoute(path: '/admin/admins', builder: (_, _) => const GroupAdminsScreen())],
+      ),
+      StatefulShellBranch(
         routes: [GoRoute(path: '/admin/plans', builder: (_, _) => const PlansScreen())],
       ),
       StatefulShellBranch(
-        routes: [GoRoute(path: '/admin/account', builder: (_, _) => const AdminAccountScreen())],
+        routes: [
+          GoRoute(
+            path: '/admin/account',
+            builder: (_, _) => const AdminAccountScreen(),
+            routes: [GoRoute(path: 'password', builder: (_, _) => const ChangePasswordScreen())],
+          ),
+        ],
       ),
     ],
   ),
 ];
 
-class AdminShell extends StatelessWidget {
+class AdminShell extends ConsumerWidget {
   const AdminShell({super.key, required this.shell});
   final StatefulNavigationShell shell;
 
-  static const _destinations = [
+  // Branch order in [adminRoutes]: 0 Dashboard, 1 Subscribers, 2 Group admins, 3 Plans, 4 Account.
+  static const _all = [
     (Icons.space_dashboard_outlined, Icons.space_dashboard, 'Dashboard'),
     (Icons.groups_outlined, Icons.groups, 'Subscribers'),
+    (Icons.supervisor_account_outlined, Icons.supervisor_account, 'Admins'),
     (Icons.workspace_premium_outlined, Icons.workspace_premium, 'Plans'),
     (Icons.manage_accounts_outlined, Icons.manage_accounts, 'Account'),
   ];
 
-  void _go(int i) => shell.goBranch(i, initialLocation: i == shell.currentIndex);
-
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final superAdmin = ref.watch(sessionProvider).value?.isSuperAdmin ?? false;
+    // Group admins don't see Group admins / Plans.
+    final branches = superAdmin ? const [0, 1, 2, 3, 4] : const [0, 1, 4];
+    final selected = branches.indexOf(shell.currentIndex).clamp(0, branches.length - 1);
+    void go(int i) => shell.goBranch(branches[i], initialLocation: branches[i] == shell.currentIndex);
+    final dests = [for (final b in branches) _all[b]];
     if (MediaQuery.sizeOf(context).width >= 840) {
       return Scaffold(
         body: Row(
           children: [
             NavigationRail(
-              selectedIndex: shell.currentIndex,
-              onDestinationSelected: _go,
+              selectedIndex: selected,
+              onDestinationSelected: go,
               labelType: NavigationRailLabelType.all,
               destinations: [
-                for (final d in _destinations)
+                for (final d in dests)
                   NavigationRailDestination(icon: Icon(d.$1), selectedIcon: Icon(d.$2), label: Text(d.$3)),
               ],
             ),
@@ -89,10 +106,10 @@ class AdminShell extends StatelessWidget {
     return Scaffold(
       body: shell,
       bottomNavigationBar: NavigationBar(
-        selectedIndex: shell.currentIndex,
-        onDestinationSelected: _go,
+        selectedIndex: selected,
+        onDestinationSelected: go,
         destinations: [
-          for (final d in _destinations) NavigationDestination(icon: Icon(d.$1), selectedIcon: Icon(d.$2), label: d.$3),
+          for (final d in dests) NavigationDestination(icon: Icon(d.$1), selectedIcon: Icon(d.$2), label: d.$3),
         ],
       ),
     );
@@ -105,7 +122,12 @@ AppBar _adminAppBar(BuildContext context, String title, {List<Widget>? actions})
     mainAxisSize: MainAxisSize.min,
     children: [
       Text(title),
-      Text('Platform admin', style: Theme.of(context).textTheme.labelSmall),
+      Consumer(
+        builder: (c, ref, _) => Text(
+          (ref.watch(sessionProvider).value?.isGroupAdmin ?? false) ? 'Group admin' : 'Platform admin',
+          style: Theme.of(c).textTheme.labelSmall,
+        ),
+      ),
     ],
   ),
   actions: actions,
@@ -119,6 +141,7 @@ class AdminDashboardScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final stats = ref.watch(adminStatsProvider);
+    final superAdmin = ref.watch(sessionProvider).value?.isSuperAdmin ?? false;
     return Scaffold(
       appBar: _adminAppBar(context, 'Dashboard'),
       floatingActionButton: FloatingActionButton.extended(
@@ -149,13 +172,22 @@ class AdminDashboardScreen extends ConsumerWidget {
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => context.go('/admin/subscribers'),
               ),
-              ListTile(
-                leading: const Icon(Icons.system_update_outlined),
-                title: const Text('App versions'),
-                subtitle: const Text('Mark a version "update required" to force users to update'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.go('/admin/app-versions'),
-              ),
+              if (superAdmin) ...[
+                ListTile(
+                  leading: const Icon(Icons.supervisor_account),
+                  title: const Text('Group admins'),
+                  subtitle: const Text('Admins who manage only their own subscribers'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.go('/admin/admins'),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.system_update_outlined),
+                  title: const Text('App versions'),
+                  subtitle: const Text('Mark a version "update required" to force users to update'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.go('/admin/app-versions'),
+                ),
+              ],
               ListTile(
                 leading: const Icon(Icons.mark_email_unread_outlined),
                 title: const Text('Deletion requests'),
@@ -259,6 +291,8 @@ class _SubscriberListScreenState extends ConsumerState<SubscriberListScreen> {
         searchHint: 'Search name, email or mobile',
         filters: _filters,
         fetch: repo.accounts,
+        countLabel: 'subscribers',
+        totalLabels: const {'companies': 'Companies', 'users': 'Users'},
         emptyMessage: 'No subscribers found',
         header: SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -286,7 +320,12 @@ class _SubscriberListScreenState extends ConsumerState<SubscriberListScreen> {
           leading: CircleAvatar(child: Text(s.name.isEmpty ? '?' : s.name[0].toUpperCase())),
           title: Text(s.name),
           subtitle: Text(
-            [s.email, if (s.planName != null) s.planName!, '${s.companiesCount} companies'].join(' · '),
+            [
+              s.email,
+              if (s.planName != null) s.planName!,
+              '${s.companiesCount} companies',
+              if (s.adminName != null) 'by ${s.adminName}',
+            ].join(' · '),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
@@ -333,7 +372,10 @@ class SubscriberDetailScreen extends ConsumerWidget {
         value: value,
         onRetry: () => ref.invalidate(subscriberProvider(id)),
         builder: (s) => RefreshIndicator(
-          onRefresh: () => ref.refresh(subscriberProvider(id).future),
+          onRefresh: () {
+            ref.invalidate(subscriberMonthLocksProvider(id));
+            return ref.refresh(subscriberProvider(id).future);
+          },
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
@@ -347,6 +389,16 @@ class SubscriberDetailScreen extends ConsumerWidget {
               InfoRow('Email', s.email),
               InfoRow('Mobile', s.mobile),
               InfoRow('Plan', s.planName),
+              InfoRow('Group admin', s.adminName),
+              if (ref.watch(sessionProvider).value?.isSuperAdmin ?? false)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    icon: const Icon(Icons.supervisor_account_outlined),
+                    label: const Text('Change group admin'),
+                    onPressed: () => _assignAdmin(context, ref, s),
+                  ),
+                ),
               InfoRow('Joined', displayDate(s.createdAt)),
               InfoRow('Companies', '${s.companiesCount}'),
               InfoRow('Users', '${s.usersCount}'),
@@ -378,6 +430,7 @@ class SubscriberDetailScreen extends ConsumerWidget {
                       icon: const Icon(Icons.block),
                       label: const Text('Suspend'),
                     ),
+              _LockedMonths(accountId: s.id),
               if (s.users.isNotEmpty) ...[
                 const SectionHeader('Users'),
                 for (final u in s.users)
@@ -417,6 +470,43 @@ class SubscriberDetailScreen extends ConsumerWidget {
     );
   }
 
+  Future<void> _assignAdmin(BuildContext context, WidgetRef ref, Subscriber s) async {
+    final admins = await runWithProgress(context, () => ref.read(groupAdminsProvider.future));
+    if (admins == null || !context.mounted) return;
+    final picked = await showModalBottomSheet<(int?,)>(
+      context: context,
+      showDragHandle: true,
+      builder: (c) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            const ListTile(title: Text('Managed by')),
+            ListTile(
+              leading: const Icon(Icons.admin_panel_settings_outlined),
+              title: const Text('No group admin (super admin only)'),
+              onTap: () => Navigator.pop(c, (null,)),
+            ),
+            for (final a in admins)
+              ListTile(
+                leading: const Icon(Icons.person_outline),
+                title: Text(a.name),
+                subtitle: Text(a.email),
+                trailing: a.name == s.adminName ? const Icon(Icons.check) : null,
+                onTap: () => Navigator.pop(c, (a.id,)),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (picked == null || !context.mounted) return;
+    await runWithProgress(
+      context,
+      () => ref.read(adminRepositoryProvider).assignAdmin(s.id, picked.$1),
+      success: 'Group admin updated',
+    );
+    ref.invalidate(subscriberProvider(s.id));
+  }
+
   Future<void> _suspend(BuildContext context, WidgetRef ref, Subscriber s) async {
     final reason = await promptText(
       context,
@@ -448,6 +538,64 @@ class SubscriberDetailScreen extends ConsumerWidget {
   }
 }
 
+/// Months the subscriber has locked, each with Unlock (APP-ADM-09). Hidden when none is locked.
+class _LockedMonths extends ConsumerWidget {
+  const _LockedMonths({required this.accountId});
+  final int accountId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final locks = ref.watch(subscriberMonthLocksProvider(accountId));
+    if (locks.hasError) {
+      return ListTile(
+        contentPadding: EdgeInsets.zero,
+        title: const Text('Could not load the locked months'),
+        trailing: TextButton(
+          onPressed: () => ref.invalidate(subscriberMonthLocksProvider(accountId)),
+          child: const Text('Retry'),
+        ),
+      );
+    }
+    final rows = locks.value ?? const <Map<String, dynamic>>[];
+    if (rows.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeader('Locked months (${rows.length})'),
+        for (final l in rows)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.lock_outline),
+            title: Text(l.str('label')),
+            subtitle: Text(
+              [
+                l.str('company_name'),
+                if (l.strOrNull('locked_by') != null) 'locked by ${l.str('locked_by')}',
+              ].join(' · '),
+            ),
+            trailing: TextButton(onPressed: () => _unlock(context, ref, l), child: const Text('Unlock')),
+          ),
+      ],
+    );
+  }
+
+  Future<void> _unlock(BuildContext context, WidgetRef ref, Map<String, dynamic> l) async {
+    final ok = await confirmDialog(
+      context,
+      title: 'Unlock ${l.str('label')}?',
+      message: 'Bills and vouchers of ${l.str('company_name')} in this month can be changed again.',
+      confirmLabel: 'Unlock',
+    );
+    if (!ok || !context.mounted) return;
+    await runWithProgress(
+      context,
+      () => ref.read(adminRepositoryProvider).unlockMonth(accountId, l.intOf('id')).then((_) => true),
+      success: '${l.str('label')} unlocked',
+    );
+    ref.invalidate(subscriberMonthLocksProvider(accountId));
+  }
+}
+
 // ---------------------------------------------------------------- ADM-04
 
 class AddSubscriberScreen extends ConsumerStatefulWidget {
@@ -466,6 +614,7 @@ class _AddSubscriberScreenState extends ConsumerState<AddSubscriberScreen> {
   final _password = TextEditingController();
   final _errors = ServerErrors();
   int? _planId;
+  int? _adminId;
   bool _saving = false;
 
   @override
@@ -488,6 +637,7 @@ class _AddSubscriberScreenState extends ConsumerState<AddSubscriberScreen> {
         if (_mobile.text.trim().isNotEmpty) 'mobile': _mobile.text.trim(),
         if (_password.text.isNotEmpty) 'password': _password.text,
         'plan_id': ?_planId,
+        'admin_id': ?_adminId,
       });
       ref.invalidate(adminStatsProvider);
       if (!mounted) return;
@@ -507,7 +657,10 @@ class _AddSubscriberScreenState extends ConsumerState<AddSubscriberScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final plans = ref.watch(adminPlansProvider).value ?? const <Plan>[];
+    final superAdmin = ref.watch(sessionProvider).value?.isSuperAdmin ?? false;
+    // Group admins can't pick a plan or owner: the server uses the default plan and the group admin.
+    final plans = superAdmin ? (ref.watch(adminPlansProvider).value ?? const <Plan>[]) : const <Plan>[];
+    final admins = superAdmin ? (ref.watch(groupAdminsProvider).value ?? const <GroupAdmin>[]) : const <GroupAdmin>[];
     return Scaffold(
       appBar: AppBar(title: const Text('Add subscriber')),
       body: Form(
@@ -563,6 +716,15 @@ class _AddSubscriberScreenState extends ConsumerState<AddSubscriberScreen> {
                 serverError: _errors['plan_id'],
                 onChanged: (v) => setState(() => _planId = v),
               ),
+            if (admins.isNotEmpty)
+              AppDropdown<int>(
+                label: 'Group admin (optional)',
+                value: _adminId,
+                items: [for (final a in admins) a.id],
+                itemLabel: (id) => admins.firstWhere((a) => a.id == id).name,
+                serverError: _errors['admin_id'],
+                onChanged: (v) => setState(() => _adminId = v),
+              ),
             const SizedBox(height: 8),
             const Text('The owner\'s email is marked verified. They can log in on the web panel and in the app.'),
             const SizedBox(height: 16),
@@ -589,6 +751,7 @@ class PlansScreen extends ConsumerWidget {
     final plans = ref.watch(adminPlansProvider);
     return Scaffold(
       appBar: _adminAppBar(context, 'Plans'),
+      bottomNavigationBar: plans.value == null ? null : TotalsBar(count: plans.value!.length, countLabel: 'plans'),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _edit(context, ref, null),
         icon: const Icon(Icons.add),
@@ -706,6 +869,150 @@ class PlansScreen extends ConsumerWidget {
   }
 }
 
+// ---------------------------------------------------------------- APP-GRP (group admins, super admin only)
+
+class GroupAdminsScreen extends ConsumerStatefulWidget {
+  const GroupAdminsScreen({super.key});
+
+  @override
+  ConsumerState<GroupAdminsScreen> createState() => _GroupAdminsScreenState();
+}
+
+class _GroupAdminsScreenState extends ConsumerState<GroupAdminsScreen> {
+  final _controller = PagedListController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _edit(GroupAdmin? a) async {
+    final name = TextEditingController(text: a?.name ?? '');
+    final email = TextEditingController(text: a?.email ?? '');
+    final mobile = TextEditingController(text: a?.mobile ?? '');
+    final password = TextEditingController();
+    var active = a?.isActive ?? true;
+    final formKey = GlobalKey<FormState>();
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => AlertDialog(
+          title: Text(a == null ? 'New group admin' : 'Edit group admin'),
+          content: Form(
+            key: formKey,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextFormField(
+                    controller: name,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: const InputDecoration(labelText: 'Name *'),
+                    validator: (v) => Validators.required(v, 'Name'),
+                  ),
+                  TextFormField(
+                    controller: email,
+                    enabled: a == null,
+                    keyboardType: TextInputType.emailAddress,
+                    decoration: const InputDecoration(labelText: 'Email *'),
+                    validator: (v) => Validators.email(v, isRequired: true),
+                  ),
+                  TextFormField(
+                    controller: mobile,
+                    keyboardType: TextInputType.phone,
+                    decoration: const InputDecoration(labelText: 'Mobile'),
+                    validator: (v) => (v == null || v.trim().isEmpty) ? null : Validators.mobile(v),
+                  ),
+                  if (a == null)
+                    TextFormField(
+                      controller: password,
+                      obscureText: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Password',
+                        helperText: 'Leave blank to email a set-password link',
+                      ),
+                      validator: (v) => (v == null || v.isEmpty) ? null : Validators.password(v),
+                    )
+                  else
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Active'),
+                      subtitle: const Text('Inactive group admins cannot log in'),
+                      value: active,
+                      onChanged: (v) => setState(() => active = v),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            FilledButton(
+              onPressed: () {
+                if (formKey.currentState!.validate()) Navigator.pop(ctx, true);
+              },
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+    final body = <String, dynamic>{
+      'name': name.text.trim(),
+      'mobile': mobile.text.trim().isEmpty ? null : mobile.text.trim(),
+      if (a == null) 'email': email.text.trim(),
+      if (a == null && password.text.isNotEmpty) 'password': password.text,
+      if (a != null) 'is_active': active,
+    };
+    for (final c in [name, email, mobile, password]) {
+      c.dispose();
+    }
+    if (saved != true || !mounted) return;
+    final ok = await runWithProgress(
+      context,
+      () => ref.read(adminRepositoryProvider).saveAdmin(a?.id, body),
+      success: a == null
+          ? (body.containsKey('password') ? 'Group admin added' : 'Group admin added. A set-password email was sent.')
+          : 'Saved',
+    );
+    if (ok != null) _controller.refresh();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final repo = ref.watch(adminRepositoryProvider);
+    return Scaffold(
+      appBar: _adminAppBar(context, 'Group admins'),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _edit(null),
+        icon: const Icon(Icons.person_add_alt_1),
+        label: const Text('Add group admin'),
+      ),
+      body: PagedListView<GroupAdmin>(
+        controller: _controller,
+        fetch: repo.admins,
+        searchHint: 'Search name or email',
+        countLabel: 'group admins',
+        totalLabels: const {'accounts': 'Subscribers'},
+        emptyMessage: 'No group admins yet. They can add and manage their own subscribers.',
+        itemBuilder: (c, a) => ListTile(
+          leading: CircleAvatar(child: Text(a.name.isEmpty ? '?' : a.name[0].toUpperCase())),
+          title: Text(a.name),
+          subtitle: Text('${a.email} · ${a.accountsCount} subscribers'),
+          trailing: a.isActive
+              ? null
+              : Text(
+                  'Inactive',
+                  style: TextStyle(color: Theme.of(c).colorScheme.error, fontWeight: FontWeight.w600),
+                ),
+          onTap: () => _edit(a),
+        ),
+      ),
+    );
+  }
+}
+
 // ---------------------------------------------------------------- APP-UPD-03
 
 class AppVersionsScreen extends ConsumerWidget {
@@ -716,6 +1023,7 @@ class AppVersionsScreen extends ConsumerWidget {
     final rows = ref.watch(appVersionsProvider);
     return Scaffold(
       appBar: _adminAppBar(context, 'App versions'),
+      bottomNavigationBar: rows.value == null ? null : TotalsBar(count: rows.value!.length, countLabel: 'versions'),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _edit(context, ref, null),
         icon: const Icon(Icons.add),
@@ -905,18 +1213,25 @@ class AdminAccountScreen extends ConsumerWidget {
           ListTile(
             leading: const CircleAvatar(child: Icon(Icons.admin_panel_settings)),
             title: Text(user?.name ?? ''),
-            subtitle: Text(user?.email ?? ''),
+            subtitle: Text('${user?.email ?? ''}\n${(user?.isGroupAdmin ?? false) ? 'Group admin' : 'Super admin'}'),
+            isThreeLine: true,
           ),
           const Divider(),
-          ListTile(
-            leading: const Icon(Icons.system_update_outlined),
-            title: const Text('App versions'),
-            onTap: () => context.go('/admin/app-versions'),
-          ),
+          if (user?.isSuperAdmin ?? false)
+            ListTile(
+              leading: const Icon(Icons.system_update_outlined),
+              title: const Text('App versions'),
+              onTap: () => context.go('/admin/app-versions'),
+            ),
           ListTile(
             leading: const Icon(Icons.palette_outlined),
             title: const Text('Theme'),
             onTap: () => showThemePicker(context, ref),
+          ),
+          ListTile(
+            leading: const Icon(Icons.password),
+            title: const Text('Change password'),
+            onTap: () => context.push('/admin/account/password'),
           ),
           ListTile(
             leading: Icon(Icons.logout, color: Theme.of(context).colorScheme.error),

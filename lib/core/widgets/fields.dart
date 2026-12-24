@@ -2,7 +2,10 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'ui.dart';
+
 import '../network/app_failure.dart';
+import '../validators/date_text.dart';
 
 final DateFormat kDisplayDate = DateFormat('dd-MM-yyyy');
 
@@ -164,8 +167,11 @@ class NumberField extends StatelessWidget {
   );
 }
 
-/// Read-only field that opens a date picker.
-class DateField extends StatelessWidget {
+/// Date field the user can type into (DD-MM-YYYY) or fill from the calendar button
+/// (APP-UI-05). Short forms work too: `5/1/26`, `05012026`, `5-1` for this year.
+/// [onChanged] gets a date only when the text is a real date inside
+/// [firstDate]..[lastDate], or null when the box is emptied.
+class DateField extends StatefulWidget {
   const DateField({
     super.key,
     required this.label,
@@ -187,29 +193,130 @@ class DateField extends StatelessWidget {
   final String? serverError;
   final bool clearable;
 
+  static const invalidMessage = 'Enter a real date as DD-MM-YYYY';
+
+  @override
+  State<DateField> createState() => _DateFieldState();
+}
+
+class _DateFieldState extends State<DateField> {
+  late final TextEditingController _controller = TextEditingController(text: displayDate(widget.value));
+  final FocusNode _focus = FocusNode();
+
+  DateTime get _first => widget.firstDate ?? DateTime(2000);
+  DateTime get _last => widget.lastDate ?? DateTime(2100);
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(_onFocusChange);
+  }
+
+  @override
+  void didUpdateWidget(DateField old) {
+    super.didUpdateWidget(old);
+    // A date set by the screen (default, picker, reset) shows in the box, unless the
+    // box already says that date in another way.
+    if (!_sameDay(widget.value, old.value) && !_sameDay(widget.value, parseTypedDate(_controller.text))) {
+      _controller.text = displayDate(widget.value);
+    }
+  }
+
+  @override
+  void dispose() {
+    _focus.removeListener(_onFocusChange);
+    _focus.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  static bool _sameDay(DateTime? a, DateTime? b) =>
+      a == null || b == null ? a == b : a.year == b.year && a.month == b.month && a.day == b.day;
+
+  bool _inRange(DateTime d) => !d.isBefore(DateUtils.dateOnly(_first)) && !d.isAfter(DateUtils.dateOnly(_last));
+
+  void _onFocusChange() {
+    // Leaving the box writes a typed short form out in full: 5/1/26 → 05-01-2026.
+    // A box emptied on a screen that keeps its date (no clear button) shows that date again.
+    if (_focus.hasFocus) return;
+    final d = parseTypedDate(_controller.text);
+    if (d != null && _inRange(d)) {
+      _controller.text = displayDate(d);
+    } else if (_controller.text.trim().isEmpty && !widget.clearable && widget.value != null) {
+      _controller.text = displayDate(widget.value);
+    }
+  }
+
+  void _onTextChanged(String text) {
+    if (text.trim().isEmpty) {
+      if (widget.value != null) widget.onChanged(null);
+      return;
+    }
+    final d = parseTypedDate(text);
+    if (d != null && _inRange(d) && !_sameDay(d, widget.value)) widget.onChanged(d);
+  }
+
+  String? _validate(String? text) {
+    final t = text?.trim() ?? '';
+    // An empty box is left to the screen and the server, as before typing was allowed.
+    if (t.isEmpty) return null;
+    final d = parseTypedDate(t);
+    if (d == null) return DateField.invalidMessage;
+    if (!_inRange(d)) return 'Pick a date from ${displayDate(_first)} to ${displayDate(_last)}';
+    return null;
+  }
+
+  Future<void> _pick() async {
+    final typed = parseTypedDate(_controller.text);
+    var initial = typed ?? widget.value ?? DateTime.now();
+    if (initial.isBefore(_first)) initial = _first;
+    if (initial.isAfter(_last)) initial = _last;
+    final picked = await showDatePicker(context: context, initialDate: initial, firstDate: _first, lastDate: _last);
+    if (picked == null) return;
+    _controller.text = displayDate(picked);
+    widget.onChanged(picked);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final showClear = widget.clearable && _controller.text.isNotEmpty;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
-      child: InkWell(
-        onTap: () async {
-          final picked = await showDatePicker(
-            context: context,
-            initialDate: value ?? DateTime.now(),
-            firstDate: firstDate ?? DateTime(2000),
-            lastDate: lastDate ?? DateTime(2100),
-          );
-          if (picked != null) onChanged(picked);
+      child: TextFormField(
+        controller: _controller,
+        focusNode: _focus,
+        keyboardType: TextInputType.datetime,
+        inputFormatters: [DateTextFormatter()],
+        autovalidateMode: AutovalidateMode.onUnfocus,
+        onChanged: (t) {
+          _onTextChanged(t);
+          if (widget.clearable) setState(() {});
         },
-        child: InputDecorator(
-          decoration: InputDecoration(
-            labelText: required ? '$label *' : label,
-            errorText: serverError,
-            suffixIcon: clearable && value != null
-                ? IconButton(icon: const Icon(Icons.clear), onPressed: () => onChanged(null))
-                : const Icon(Icons.calendar_today, size: 18),
+        validator: _validate,
+        decoration: InputDecoration(
+          labelText: widget.required ? '${widget.label} *' : widget.label,
+          hintText: 'DD-MM-YYYY',
+          errorText: widget.serverError,
+          suffixIcon: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (showClear)
+                IconButton(
+                  tooltip: 'Clear',
+                  icon: const Icon(Icons.clear),
+                  onPressed: () {
+                    _controller.clear();
+                    setState(() {});
+                    widget.onChanged(null);
+                  },
+                ),
+              IconButton(
+                tooltip: 'Pick from calendar',
+                icon: const Icon(Icons.calendar_today, size: 18),
+                onPressed: _pick,
+              ),
+            ],
           ),
-          child: Text(value == null ? '' : displayDate(value)),
         ),
       ),
     );
@@ -227,6 +334,7 @@ class AppDropdown<T> extends StatelessWidget {
     required this.onChanged,
     this.required = false,
     this.serverError,
+    this.helper,
   });
 
   final String label;
@@ -236,6 +344,7 @@ class AppDropdown<T> extends StatelessWidget {
   final ValueChanged<T?>? onChanged;
   final bool required;
   final String? serverError;
+  final String? helper;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -252,7 +361,7 @@ class AppDropdown<T> extends StatelessWidget {
           ),
       ],
       onChanged: onChanged,
-      decoration: InputDecoration(labelText: required ? '$label *' : label, errorText: serverError),
+      decoration: InputDecoration(labelText: required ? '$label *' : label, errorText: serverError, helperText: helper),
       validator: (v) => required && v == null ? '$label is required' : null,
     ),
   );
@@ -265,20 +374,8 @@ class SectionHeader extends StatelessWidget {
   final Widget? trailing;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(0, 16, 0, 4),
-    child: Row(
-      children: [
-        Expanded(
-          child: Text(
-            title,
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(color: Theme.of(context).colorScheme.primary),
-          ),
-        ),
-        ?trailing,
-      ],
-    ),
-  );
+  Widget build(BuildContext context) =>
+      SectionTitle(title, trailing: trailing, padding: const EdgeInsets.fromLTRB(0, 16, 0, 6));
 }
 
 /// Label/value row for detail screens.

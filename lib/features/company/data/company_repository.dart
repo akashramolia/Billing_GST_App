@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/auth/session.dart';
 import '../../../core/network/api_client.dart';
 import 'company.dart';
 
@@ -37,4 +38,9 @@ class CompanyRepository {
 
 final companyRepositoryProvider = Provider<CompanyRepository>((ref) => CompanyRepository(ref.watch(apiClientProvider)));
 
-final companiesProvider = FutureProvider<List<Company>>((ref) => ref.watch(companyRepositoryProvider).list());
+/// Companies of the logged-in account. Rebuilt whenever the user changes (logout/login,
+/// admin impersonation or switching subscriber), so another account's list is never shown.
+final companiesProvider = FutureProvider<List<Company>>((ref) {
+  ref.watch(sessionProvider.select((s) => (s.value?.id, s.value?.impersonatorName)));
+  return ref.watch(companyRepositoryProvider).list();
+});

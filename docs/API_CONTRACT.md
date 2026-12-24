@@ -55,6 +55,11 @@ Status codes used by the app: 200, 201, 204, 401 (logout), 403 (plan limit / for
 ### Lookups (global, cacheable)
 `GET /states`, `/units`, `/gst-rates`, `/invoice-templates` (global, no company)
 
+### GSTIN details (web T-222)
+`GET /tools/fetch-gstin` → `{available}`. `POST /tools/fetch-gstin` `{gstin}` → `{gstin, name, legal_name,
+trade_name, status, is_active, address, city, pincode, state_id, pan}`; 422 codes `GSTIN_NOT_FOUND`,
+`GSTIN_LOOKUP_OFF`, `GSTIN_LOOKUP_UNAVAILABLE`, `GSTIN_LOOKUP_LIMIT` carry a message to show as is.
+
 ### Company-scoped (`/companies/{c}`)
 | Resource | Paths |
 |---|---|
@@ -76,12 +81,13 @@ Status codes used by the app: 200, 201, 204, 401 (logout), 403 (plan limit / for
 | Journals | `/journals` CRUD + cancel |
 | Credit / Debit notes | `/credit-notes`, `/debit-notes` CRUD + cancel + pdf |
 | Reports | `GET /reports` (list with filter metadata), `GET /reports/{key}?from=&to=&month=&ledger_id=&group_id=&party_id=&product_id=&category_id=&export=pdf|xlsx` |
+| P&L / Balance Sheet formats (T-142) | `profit-loss`, `pl-summary`, `balance-sheet` take `style=tally\|miracle`, `detail=detailed\|condensed`, `layout=horizontal\|vertical`, `scale=none\|thousands\|lakhs\|crores`, `expand`, `percent`, `show_zero`, `gross_profit`, `profit_to_capital` (0/1). `meta.statement` = `{kind, format, options, left_title, right_title, amount_label, scale_label, sections:[{title, left:[block], right:[block], left_total, right_total}]}`, block = `{name, kind, amount, percent?, total_label?, lines:[{name, amount, percent?, level, ledger_id?, is_group?}]}`. Web repo `docs/modules/22-rest-api.md` is the source of truth |
 | All vouchers | `GET /vouchers?type=` (combined list, Day Book style) |
 | Share link | `POST /{voucher-resource}/{id}/share-link` → temporary public PDF URL (for WhatsApp text share) |
 | Settings | `GET/PUT /settings` (numbering series, invoice format, round-off, GST config, terms) |
-| Import | `POST /imports` (Tally XML / Excel), `GET /imports/{id}` status |
+| Import | `POST /imports` (Excel; or `type=sales_xml` with an `.xml` sales export: summary has `new_clients`, `new_products`, `preview[{row, ok, existing, number, date, party, party_status, items, file_total, total, status, notes}]`; commit → `created`, `skipped`, `already_in_books`, web T-217), `GET /imports/{id}` status |
 | Tally export | `GET /exports/tally-sales?from=YYYY-MM-DD&to=YYYY-MM-DD&voucher_type=Sales` → XML file (UTF-16LE), posted sales invoices for Tally import; `422` when none in range, `to` < `from` or range > 400 days (web T-105, web PR #16) |
-| Audit | `GET /audit-logs?entity=&id=` (voucher history) |
+| Audit | `GET /vouchers/{id}/history` and `GET /{ledgers|clients|suppliers|products|groups}/{id}/audit` → `[{event, event_label, user, at, summary, changes: [{field, label, from, to}]}]` newest first (web PR 24, T-140) |
 
 ## 3a. Voucher semantics agreed with web repo
 
@@ -108,7 +114,7 @@ Accounting: `day-book`, `cash-book`, `bank-book`, `ledger`, `group-summary`, `tr
 `gst-input`, `gst-output`, `cash-flow`.
 Filters: `from, to, fy, group_by, party_id, product_id, category_id, ledger_id, group_id, monthly, export=pdf|xlsx`.
 
-Report JSON proposal: `{ data: { columns: [{key,label,type}], rows: [...], totals: {...} }, meta }`
+Report JSON (live): `{ data: rows[], meta: { title, columns: [{key,label,type}], totals: {...}, summary: [{key,label,value,type,sub?}], row_count, filters } }`. `summary` (web PR 20) = up to 4 headline figures; first is the main one.
 so one generic report screen renders all reports.
 
 ## 5. Requested / open items
@@ -149,3 +155,19 @@ subscribers for "Switch subscriber".
 - `GET /app/version-check?platform=&version=` (no auth) → `{data: {update_required, latest_version, store_url, message}}`. Called at startup and on resume; network errors never block.
 - Any API call from a version marked "update required" → **426** `{code: "UPDATE_REQUIRED", message, store_url, latest_version}` → app shows only the Update page.
 - Admin: `GET/POST /admin/app-versions`, `PUT/DELETE /admin/app-versions/{id}` with `{platform, version, update_required, store_url?, message?}`.
+
+## Batch 17 Dec (confirmed by web PR 19; source of truth: web 22-rest-api.md § Changes 17 Dec)
+
+- `GET /companies/{c}/ledgers/{id}/balance?as_of=` → `{balance (signed, + = Dr), amount, balance_type}` (closing as of date); ledger/client/supplier list rows carry `balance`, `balance_type`.
+- `DELETE` on each voucher type's path → 204; 422 `FY_LOCKED` / `VOUCHER_HAS_NOTES` / `BILL_HAS_ADJUSTMENTS` when refused.
+- `POST /companies/{c}/invoice-qr` (multipart `qr`), `DELETE /companies/{c}/invoice-qr`; settings return `invoice_qr_url`.
+- PDF without `format` → invoice's own `template`, else company default. App sends `template` on create only when the user picked one ("Company default" = null).
+- Lists return `meta.totals` over the whole filtered result: vouchers `{amount}`, ledgers `{debit, credit}`, products `{stock_value}`, admin accounts `{companies, users}`.
+- Group admin: `/auth/me.admin_role` = `super|group`; `GET/POST /admin/admins`, `PUT /admin/admins/{id}` (super only); subscriber rows `admin: {id, name}`; super: `PUT /admin/accounts/{id}/admin {admin_id|null}`, `admin_id` on POST /admin/accounts; admins meta.totals `{count, accounts}`.
+
+## Bill number and month lock, 24 Dec (web T-226, T-227; source of truth: web 22-rest-api.md § Changes 24 Dec)
+
+- Voucher bodies take an optional `voucher_number`. The app sends it only when the field is filled. Errors: `DUPLICATE_NUMBER`, `errors.voucher_number`.
+- Voucher objects have `month_locked`; changes in a locked month → 422 `MONTH_LOCKED`.
+- `GET/POST /companies/{c}/month-locks`, `DELETE /companies/{c}/month-locks/{YYYY-MM}`; Unlock shows only when `meta.can_unlock`.
+- Admin: `GET /admin/accounts/{id}/month-locks`, `DELETE /admin/accounts/{id}/month-locks/{lockId}`.

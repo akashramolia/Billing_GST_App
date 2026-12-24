@@ -19,6 +19,7 @@ import '../../settings/data/company_settings.dart';
 import '../data/voucher.dart';
 import '../data/voucher_repository.dart';
 import 'line_editor.dart';
+import 'voucher_number_field.dart';
 
 /// Sales, purchase, credit note and debit note entry (APP-SAL-02/03, PUR-02/03, CDN-01/02).
 class ItemVoucherForm extends ConsumerStatefulWidget {
@@ -37,10 +38,9 @@ class ItemVoucherForm extends ConsumerStatefulWidget {
 class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
   final _form = GlobalKey<FormState>();
   final _errors = ServerErrors();
+  final _number = TextEditingController();
   final _narration = TextEditingController();
   final _billNo = TextEditingController();
-  final _billingName = TextEditingController();
-  final _billingMobile = TextEditingController();
   final _creditDays = TextEditingController();
   final _origNo = TextEditingController();
   late String _clientUuid = const Uuid().v4();
@@ -69,7 +69,7 @@ class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
 
   @override
   void dispose() {
-    for (final c in [_narration, _billNo, _creditDays, _origNo, _billingName, _billingMobile]) {
+    for (final c in [_number, _narration, _billNo, _creditDays, _origNo]) {
       c.dispose();
     }
     super.dispose();
@@ -77,17 +77,17 @@ class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
 
   void _apply(Voucher v) {
     _v = v;
+    _number.text = v.number ?? '';
     _narration.text = v.narration ?? '';
     _billNo.text = v.billNo ?? '';
-    _billingName.text = v.billingName ?? '';
-    _billingMobile.text = v.billingMobile ?? '';
     _creditDays.text = v.creditDays?.toString() ?? '';
     _origNo.text = v.originalNumber ?? '';
   }
 
   Future<void> _initNew() async {
     final settings = await ref.read(companySettingsProvider.future);
-    _v.template = settings.invoiceTemplate;
+    // Null = the company's default design (Settings → Invoice design), applied by the server.
+    _v.template = null;
     final fy = ref.read(companyScopeProvider).fy;
     if (!fy.contains(_v.date)) _v.date = fy.endDate.isBefore(DateTime.now()) ? fy.endDate : fy.startDate;
     // Default sales / purchase ledger.
@@ -239,10 +239,9 @@ class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
       showSnack(context, 'Add at least one line', error: true);
       return;
     }
+    _v.typedNumber = _number.text;
     _v.narration = _narration.text.trim();
     _v.billNo = _billNo.text.trim();
-    _v.billingName = _billingName.text.trim().isEmpty ? null : _billingName.text.trim();
-    _v.billingMobile = _billingMobile.text.trim().isEmpty ? null : _billingMobile.text.trim();
     _v.creditDays = int.tryParse(_creditDays.text.trim());
     if (_isNote && _v.originalVoucherId == null) _v.originalNumber = _origNo.text.trim();
     setState(() => _saving = true);
@@ -315,6 +314,14 @@ class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
+          VoucherNumberField(
+            controller: _number,
+            type: t,
+            isEdit: _isEdit,
+            original: _v.number,
+            serverError: _errors['voucher_number'],
+            onChanged: (_) => setState(() => _dirty = true),
+          ),
           DateField(
             label: _isNote ? 'Date' : (t == VoucherType.purchase ? 'Entry date' : 'Invoice date'),
             required: true,
@@ -328,8 +335,10 @@ class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
             serverError: _errors['date'],
           ),
           PickerField<String>(
-            label: t == VoucherType.sales ? 'Client (leave empty for a cash sale)' : (customer ? 'Client' : 'Supplier'),
-            required: t != VoucherType.sales,
+            label: customer ? 'Client' : 'Supplier',
+            // Every sales bill needs a client (Akash 22 Dec); there is no cash sale without one any more.
+            required: true,
+            requiredMessage: t == VoucherType.sales ? customerRequiredMessage : null,
             value: _v.partyName,
             display: (s) => s,
             pick: (c) async {
@@ -350,23 +359,11 @@ class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
               }
             },
             serverError: _errors['party_ledger_id'],
-            helper: [if (_v.partyGstin != null) 'GSTIN ${_v.partyGstin}' else if (_v.partyName != null) 'Unregistered']
-                .join(),
+            helper: [
+              if (_v.partyGstin != null) 'GSTIN ${_v.partyGstin}' else if (_v.partyName != null) 'Unregistered',
+              ?ledgerBalanceHelper(ref, _v.partyLedgerId),
+            ].join(' · '),
           ),
-          if (t == VoucherType.sales && _v.partyLedgerId == null) ...[
-            AppTextField(
-              controller: _billingName,
-              label: 'Cash customer name',
-              capitalizeWords: true,
-              serverError: _errors['billing_name'],
-            ),
-            AppTextField(
-              controller: _billingMobile,
-              label: 'Mobile',
-              keyboardType: TextInputType.phone,
-              serverError: _errors['billing_mobile'],
-            ),
-          ],
           if (_usesPos)
             PickerField<IndianState>(
               label: 'Place of supply',
@@ -417,6 +414,7 @@ class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
                     itemLabel: (id) => ledgers.where((l) => l.id == id).firstOrNull?.name ?? _v.accountLedgerName ?? '',
                     onChanged: (id) => setState(() => _v.accountLedgerId = id),
                     serverError: _errors['main_ledger_id'],
+                    helper: ledgerBalanceHelper(ref, _v.accountLedgerId),
                   );
                 },
               ),
@@ -433,12 +431,15 @@ class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
                 Builder(
                   builder: (c) {
                     final templates = ref.watch(invoiceTemplatesProvider).value ?? kDefaultInvoiceTemplates;
+                    const useDefault = '_default';
                     return AppDropdown<String>(
                       label: 'Invoice design',
-                      value: _v.template,
-                      items: [for (final x in templates) x.key],
-                      itemLabel: (k) => templates.where((x) => x.key == k).firstOrNull?.name ?? k,
-                      onChanged: (k) => setState(() => _v.template = k),
+                      value: _v.template ?? useDefault,
+                      items: [useDefault, for (final x in templates) x.key],
+                      itemLabel: (k) => k == useDefault
+                          ? 'Company default'
+                          : templates.where((x) => x.key == k).firstOrNull?.name ?? k,
+                      onChanged: (k) => setState(() => _v.template = k == useDefault ? null : k),
                     );
                   },
                 ),
@@ -552,11 +553,14 @@ class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
           onTap: () => _editLine(states, settings, i),
           title: Text(item.productName),
           subtitle: Text(
-            financial
-                ? 'GST ${formatPct(item.gstRate)}'
-                : '${formatQty(item.qty)} ${item.unitCode ?? ''} × ${formatInr(item.rate)}'
-                      '${item.discountPct > Decimal.zero ? ' − ${formatPct(item.discountPct)}' : ''}'
-                      ' · GST ${formatPct(item.gstRate)}',
+            [
+              if (item.description != null && item.description!.trim().isNotEmpty) item.description!.trim(),
+              financial
+                  ? 'GST ${formatPct(item.gstRate)}'
+                  : '${formatQty(item.qty)} ${item.unitCode ?? ''} × ${formatInr(item.rate)}'
+                        '${item.discountPct > Decimal.zero ? ' − ${formatPct(item.discountPct)}' : ''}'
+                        ' · GST ${formatPct(item.gstRate)}',
+            ].join('\n'),
           ),
           trailing: Column(
             mainAxisAlignment: MainAxisAlignment.center,

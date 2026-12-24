@@ -6,6 +6,16 @@
 All reports use one generic **ReportScreen** (filters → table/summary → export). Every report
 supports date range, month, FY filters and **PDF + Excel export** (server-generated).
 
+**Layout (APP-RPT-05, Akash approved the sample 17 Dec):**
+- Menu: search box, ★ pinned reports (long-press a tile or tap the star on a report), tiles grouped by section.
+- Report: chip row (period chip opens a sheet with Today / Yesterday / This week / This month / Last month /
+  This quarter / This FY + From/To; "As on" chip for balance reports; group-by, Monthly and party/product
+  filters), blue summary card from `meta.summary` (main figure big, up to 3 more), then one card per row:
+  title, main amount on the right (Dr/Cr for books), details line, non-zero figures, share bar. Grouped
+  reports (TB, P&L, BS) show indented lines. Search and sort run on the loaded rows (sort only on flat lists).
+- Tablet (≥ 700 px): striped table with a navy totals row.
+- Bottom bar: main total (tap for all totals) + PDF / Excel. Download icon: PDF, Excel, Share PDF.
+
 | Report | Key | Filters | Phase |
 |---|---|---|---|
 | Sales Register — daily / monthly / yearly / date-wise | `sales-register` (`group_by=day|month|year`) | date, month, FY | ★ |
