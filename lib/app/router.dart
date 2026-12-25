@@ -83,7 +83,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/vouchers',
-                builder: (_, _) => const MenuScreen(title: 'Vouchers', sections: vouchersMenu),
+                builder: (_, _) => const MenuScreen(title: 'Billing & vouchers', sections: vouchersMenu),
               ),
             ],
           ),

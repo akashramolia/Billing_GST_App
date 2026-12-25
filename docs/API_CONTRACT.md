@@ -79,7 +79,7 @@ trade_name, status, is_active, address, city, pincode, state_id, pan}`; 422 code
 | Purchases | `/purchases` CRUD, `POST /purchases/calculate`, `POST /{id}/cancel` |
 | Payments / Receipts | `/payments`, `/receipts` CRUD + cancel + `GET /{id}/pdf`; `GET /ledgers/{id}/outstanding-bills` for bill-wise adjustment |
 | Journals | `/journals` CRUD + cancel |
-| Credit / Debit notes | `/credit-notes`, `/debit-notes` CRUD + cancel + pdf |
+| Credit / Debit notes | `/credit-notes`, `/debit-notes` CRUD + cancel + pdf; list filter `note_type=item\|financial` (with / without stock) |
 | Reports | `GET /reports` (list with filter metadata), `GET /reports/{key}?from=&to=&month=&ledger_id=&group_id=&party_id=&product_id=&category_id=&export=pdf|xlsx` |
 | P&L / Balance Sheet formats (T-142) | `profit-loss`, `pl-summary`, `balance-sheet` take `style=tally\|miracle`, `detail=detailed\|condensed`, `layout=horizontal\|vertical`, `scale=none\|thousands\|lakhs\|crores`, `expand`, `percent`, `show_zero`, `gross_profit`, `profit_to_capital` (0/1). `meta.statement` = `{kind, format, options, left_title, right_title, amount_label, scale_label, sections:[{title, left:[block], right:[block], left_total, right_total}]}`, block = `{name, kind, amount, percent?, total_label?, lines:[{name, amount, percent?, level, ledger_id?, is_group?}]}`. Web repo `docs/modules/22-rest-api.md` is the source of truth |
 | All vouchers | `GET /vouchers?type=` (combined list, Day Book style) |

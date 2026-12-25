@@ -45,11 +45,11 @@ class PinnedReports extends AsyncNotifier<List<String>> {
 
 final pinnedReportsProvider = AsyncNotifierProvider<PinnedReports, List<String>>(PinnedReports.new);
 
-/// Section colour on the reports menu.
-Color sectionColor(BuildContext context, String section) => switch (section) {
-  kBillingSection => Theme.of(context).colorScheme.primary,
-  kStockSection => const Color(0xFF0E9F6E),
-  kAccountsSection => const Color(0xFF7C3AED),
+/// Colour of a main heading on the reports menu.
+Color headingColor(BuildContext context, String heading) => switch (heading) {
+  'Reports' => Theme.of(context).colorScheme.primary,
+  'Admin report' => const Color(0xFF0E9F6E),
+  'GST utility' => const Color(0xFF7C3AED),
   _ => AristoColors.orange,
 };
 
@@ -68,11 +68,16 @@ class _ReportsMenuScreenState extends ConsumerState<ReportsMenuScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final q = _query.trim().toLowerCase();
-    final visible = kReports.where((r) => q.isEmpty || r.title.toLowerCase().contains(q)).toList();
-    final sections = <String, List<ReportDef>>{};
-    for (final r in visible) {
-      sections.putIfAbsent(r.section, () => []).add(r);
-    }
+    final sections = [
+      for (final m in kReportMenu)
+        (
+          m,
+          [
+            for (final k in m.keys)
+              if (reportByKey(k) case final r? when q.isEmpty || r.title.toLowerCase().contains(q)) r,
+          ],
+        ),
+    ].where((s) => s.$2.isNotEmpty).toList();
     final pinned = ref.watch(pinnedReportsProvider).value ?? const <String>[];
     final pinnedDefs = [for (final k in pinned) ?reportByKey(k)];
 
@@ -85,7 +90,7 @@ class _ReportsMenuScreenState extends ConsumerState<ReportsMenuScreen> {
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
             child: TextField(
               decoration: InputDecoration(
-                hintText: 'Search ${kReports.length} reports',
+                hintText: 'Search reports',
                 prefixIcon: const Icon(Icons.search),
                 isDense: true,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
@@ -131,8 +136,19 @@ class _ReportsMenuScreenState extends ConsumerState<ReportsMenuScreen> {
               ),
             ),
           ],
-          if (visible.isEmpty) const SizedBox(height: 240, child: EmptyView(message: 'No report matches your search')),
-          for (final s in sections.entries) ...[
+          if (sections.isEmpty) const SizedBox(height: 240, child: EmptyView(message: 'No report matches your search')),
+          for (final (n, (menu, reports)) in sections.indexed) ...[
+            if (n == 0 || sections[n - 1].$1.heading != menu.heading)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+                child: Text(
+                  menu.heading,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: headingColor(context, menu.heading),
+                  ),
+                ),
+              ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
               child: Row(
@@ -140,12 +156,12 @@ class _ReportsMenuScreenState extends ConsumerState<ReportsMenuScreen> {
                   Container(
                     width: 8,
                     height: 8,
-                    decoration: BoxDecoration(color: sectionColor(context, s.key), shape: BoxShape.circle),
+                    decoration: BoxDecoration(color: headingColor(context, menu.heading), shape: BoxShape.circle),
                   ),
                   const SizedBox(width: 8),
-                  Text(s.key, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                  Text(menu.title, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                   const SizedBox(width: 6),
-                  Text('${s.value.length}', style: theme.textTheme.labelSmall?.copyWith(color: AristoColors.muted)),
+                  Text('${reports.length}', style: theme.textTheme.labelSmall?.copyWith(color: AristoColors.muted)),
                 ],
               ),
             ),
@@ -159,13 +175,13 @@ class _ReportsMenuScreenState extends ConsumerState<ReportsMenuScreen> {
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      for (final r in s.value)
+                      for (final r in reports)
                         SizedBox(
                           width: w,
                           height: 58,
                           child: _ReportTile(
                             def: r,
-                            color: sectionColor(context, s.key),
+                            color: headingColor(context, menu.heading),
                             pinned: pinned.contains(r.key),
                           ),
                         ),

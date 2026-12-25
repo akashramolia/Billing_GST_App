@@ -36,12 +36,40 @@ class SettingsScreen extends ConsumerWidget {
     NavRow tile(IconData i, String t, String route, Color c, [String? sub]) =>
         NavRow(icon: i, title: t, subtitle: sub, color: c, onTap: () => context.push(route));
     return Scaffold(
-      appBar: const CompanyAppBar(title: 'Settings'),
+      appBar: const CompanyAppBar(title: 'Tools & utilities'),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
           CardSection(
-            'Company',
+            'Tools & utilities',
+            color: Accents.green,
+            children: [
+              tile(Icons.format_list_numbered, 'Invoice & voucher numbering', '/settings/numbering', Accents.purple),
+              tile(
+                Icons.upload_file_outlined,
+                'Import from Excel',
+                '/settings/import',
+                Accents.green,
+                'Clients, suppliers, products, ledgers',
+              ),
+              tile(
+                Icons.upload_file_outlined,
+                'Import sales (XML)',
+                '/settings/import-sales-xml',
+                Accents.green,
+                'Sales bills from your accounting software',
+              ),
+              tile(
+                Icons.backup_outlined,
+                'Backup & Excel export',
+                '/settings/backup',
+                Accents.teal,
+                'Download company data',
+              ),
+            ],
+          ),
+          CardSection(
+            'Company & settings',
             children: [
               tile(
                 Icons.business_outlined,
@@ -64,7 +92,6 @@ class SettingsScreen extends ConsumerWidget {
                 Accents.red,
                 'Stop changes to bills of a finished month',
               ),
-              tile(Icons.format_list_numbered, 'Invoice & voucher numbering', '/settings/numbering', Accents.purple),
               tile(
                 Icons.receipt_outlined,
                 'Invoice design & printing',
@@ -79,27 +106,6 @@ class SettingsScreen extends ConsumerWidget {
                 Accents.teal,
                 'Round off, negative stock, default ledgers',
               ),
-            ],
-          ),
-          CardSection(
-            'Data',
-            color: Accents.green,
-            children: [
-              tile(
-                Icons.upload_file_outlined,
-                'Import from Excel',
-                '/settings/import',
-                Accents.green,
-                'Clients, suppliers, products, ledgers',
-              ),
-              tile(
-                Icons.upload_file_outlined,
-                'Import sales (XML)',
-                '/settings/import-sales-xml',
-                Accents.green,
-                'Sales bills from your accounting software',
-              ),
-              tile(Icons.backup_outlined, 'Backup & export', '/settings/backup', Accents.teal, 'Download company data'),
             ],
           ),
           CardSection(
