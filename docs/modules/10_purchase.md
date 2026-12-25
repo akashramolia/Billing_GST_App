@@ -16,3 +16,9 @@ Narration.
 - Screens: list (filters: date, supplier), form, detail, cancel, attach PDF view (server PDF
   of the purchase voucher, if provided).
 - Supplier-wise history lives on the supplier detail screen; Purchase Register in reports.
+
+## Purchase bill from PDF (APP-PUR-07, Akash 25 Dec; web T-247)
+Vouchers → Purchase → **Purchase bill from PDF**, or the PDF button on the purchase list. Choose the supplier's
+PDF, check the supplier, bill no., dates and lines (tap a line to change it), save. The server reads the PDF and does
+all sums and checks again after every change; problems stop the save, warnings do not. New suppliers and products are
+marked and added on save. A bill already in the books shows **Open the saved bill**. Scans and photos cannot be read.
