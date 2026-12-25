@@ -1,12 +1,17 @@
 name: Build Android app
 
-# Same setup as the Aristo app repo. Builds on main, v* tags, pull requests and on demand.
+# Same setup as the Aristo app repo. Builds on main, v* tags and on demand (Actions tab > Run workflow, any branch).
+# Not on pull requests: private repositories have a monthly limit of Actions minutes and file storage, and CI tests those.
 on:
   push:
     branches: [main]
     tags: ['v*']
-  pull_request:
+    paths-ignore: ['**.md', 'docs/**']
   workflow_dispatch:
+
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: write
@@ -59,7 +64,8 @@ jobs:
       - name: Build release APKs (one per phone CPU type)
         run: flutter build apk --release --split-per-abi --dart-define=FLAVOR=prod --build-number=${{ github.run_number }}
 
-      - name: Build release App Bundle (for Play Store)
+      - name: Build release App Bundle (tags only, for Play Store)
+        if: startsWith(github.ref, 'refs/tags/v')
         run: flutter build appbundle --release --dart-define=FLAVOR=prod --build-number=${{ github.run_number }}
 
       - name: Rename APKs
@@ -74,16 +80,13 @@ jobs:
         with:
           name: aristo-billing-apk
           path: aristo-billing.apk
+          retention-days: 5
 
       - uses: actions/upload-artifact@v4
         with:
           name: aristo-billing-apk-older-32bit-phones
           path: aristo-billing-older-32bit-phones.apk
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: play-store-bundle
-          path: build/app/outputs/bundle/release/app-release.aab
+          retention-days: 2
 
       - name: Publish GitHub release (tags only)
         if: startsWith(github.ref, 'refs/tags/v')
