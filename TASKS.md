@@ -202,7 +202,7 @@ Update this table whenever task statuses change.
 | APP-SET-04 | GST config, round-off, allow negative stock (default off) | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
 | APP-SET-05 | About, legal links, theme | P0 | 🟨 | 80 % | About + support email done; legal URLs need OWN-04 |
 | APP-SET-06 | Backup info screen | P1 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
-| APP-SET-07 | Month lock (Akash 24 Dec): Settings → Month lock; bills of a locked month open read-only until an admin unlocks | P0 | 🟨 | 90 % | Web T-227; `month_lock_screen.dart`, `16_settings.md` |
+| APP-SET-07 | Month lock (Akash 24 Dec): Settings → Month lock; bills of a locked month open read-only until the owner or an Aristo admin unlocks | P0 | 🟨 | 90 % | Web T-227; `month_lock_screen.dart`, `16_settings.md` |
 | APP-IMP-01 | Excel import (clients, suppliers, products, ledgers) | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7); `18_import.md`; Akash: needed before launch for verifying |
 | APP-IMP-03 | Import follow-up (Akash 22 Dec): commit sends the on-screen `mode` / `on_existing`; when names already exist the screen offers **Import and update N existing** or **Import N new only**; result shows New / Updated / Skipped and a message | P0 | 🟨 | 90 % | Needs web T-147 (API commit body); tests `import_screen_test.dart` |
 | APP-IMP-02 | Import sales (XML) (Akash 24 Dec): Sales list menu and Settings → **Import sales (XML)**; pick an XML export of sales vouchers (Tally's layout), see every bill (number, client new/existing, items, total in file vs here, notes) and the new clients/products, then **Import N bills**. Bills keep their numbers; numbers already in the books are skipped (server) | P1 | 🟨 | 90 % | Needs web T-217 (`imports` with `type=sales_xml`); `sales_xml_import_screen.dart`; tests `sales_xml_import_test.dart` |
@@ -265,6 +265,7 @@ Offline SQLite sync · thermal/Bluetooth printer · barcode · e-Invoice / e-Way
 multi-user roles · paid plans · contra voucher · stock journal.
 
 ## Notes log
+- 2026-12-25: APP-SET-07 the business owner can unlock a month too (web T-227, server setting).
 - 2026-12-24: APP-SAL-13 bill number can be changed; APP-SET-07 / APP-ADM-09 month lock, unlocked by an admin (web T-226, T-227). The server says who may unlock (`meta.can_unlock`).
 - 2026-12-24: APP-CLI-05 Fetch button in GSTIN fields (web T-222).
 - 2026-12-24: APP-IMP-02 Import sales (XML) screen with a preview of every bill (web T-217).

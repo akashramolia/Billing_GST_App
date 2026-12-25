@@ -16,4 +16,4 @@
 | About | Version, terms, privacy policy, support contact. |
 
 ## Month lock (APP-SET-07)
-Months of the working year up to today, each with its bill count and Lock. A bill in a locked month shows a lock, opens read-only and can still be printed, shared and duplicated. Unlock shows only when the server sends `can_unlock` (an Aristo admin logged in as the subscriber). Admins also unlock from the subscriber page (APP-ADM-09).
+Months of the working year up to today, each with its bill count and Lock. A bill in a locked month shows a lock, opens read-only and can still be printed, shared and duplicated. Unlock shows only when the server sends `can_unlock` (the business owner and Aristo admins, Akash 25 Dec). Admins also unlock from the subscriber page (APP-ADM-09).

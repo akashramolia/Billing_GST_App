@@ -8,7 +8,7 @@ import '../../../core/widgets/ui.dart';
 import '../../company/presentation/company_screens.dart';
 import '../data/month_lock.dart';
 
-/// Lock bills month by month (APP-SET-07). The business locks; only an admin can unlock.
+/// Lock bills month by month (APP-SET-07). The server says who may unlock (business owner and admin).
 class MonthLockScreen extends ConsumerWidget {
   const MonthLockScreen({super.key});
 
