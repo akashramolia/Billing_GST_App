@@ -68,7 +68,8 @@ const Map<String, String> kDomainErrorMessages = {
   'FY_LOCKED': 'This financial year is locked. Unlock it in Settings to make changes.',
   'LEDGER_IN_USE': 'This ledger is used in transactions and cannot be deleted.',
   'GROUP_IN_USE': 'This group has sub-groups or ledgers and cannot be deleted.',
-  'PLAN_LIMIT': 'Your current plan does not allow this. Please contact support.',
+  // An older server; the app never says why (Akash, 25 Dec).
+  'PLAN_LIMIT': "This isn't available for your account.",
   'INSUFFICIENT_STOCK': 'Quantity is more than the available stock.',
 };
 

@@ -39,7 +39,7 @@ class SelectCompanyScreen extends ConsumerWidget {
           ),
         ],
       ),
-      floatingActionButton: !ref.watch(accessProvider).isOwner
+      floatingActionButton: !ref.watch(accessProvider).canOpen('/companies/new')
           ? null
           : FloatingActionButton.extended(
               onPressed: () => context.push('/companies/new'),
@@ -113,6 +113,7 @@ class CompanyListScreen extends ConsumerWidget {
     );
     if (ok == true) {
       ref.invalidate(companiesProvider);
+      ref.read(sessionProvider.notifier).refreshUser();
       if (ref.read(appContextProvider).value?.company?.id == c.id) {
         await AppContextController.clearSaved();
       }
@@ -131,7 +132,7 @@ class CompanyListScreen extends ConsumerWidget {
       bottomNavigationBar: companies.value == null
           ? null
           : TotalsBar(count: companies.value!.length, countLabel: 'companies'),
-      floatingActionButton: !access.isOwner
+      floatingActionButton: !access.canOpen('/companies/new')
           ? null
           : FloatingActionButton(onPressed: () => context.push('/companies/new'), child: const Icon(Icons.add)),
       body: AsyncView<List<Company>>(

@@ -13,7 +13,6 @@ class Subscriber {
   String get name => raw.str('name');
   String get email => raw.str('email');
   String? get mobile => raw.strOrNull('mobile');
-  String? get planName => raw.mapOrNull('plan')?.strOrNull('name') ?? raw.strOrNull('plan_name');
   String get status => raw.str('status', 'active');
   bool get isSuspended => status == 'suspended';
   int get companiesCount => raw.intOf('companies_count');
@@ -39,20 +38,6 @@ class GroupAdmin {
   bool get isActive => raw.containsKey('is_active') ? raw.boolOf('is_active') : true;
   int get accountsCount => raw.intOf('accounts_count');
   DateTime? get createdAt => raw.dateOrNull('created_at');
-}
-
-class Plan {
-  const Plan(this.raw);
-  final Map<String, dynamic> raw;
-  int get id => raw.intOf('id');
-  String get name => raw.str('name');
-  String? get price => raw.strOrNull('price');
-  String? get code => raw.strOrNull('code');
-  String get interval => raw.str('interval', 'month');
-  bool get isActive => raw.containsKey('is_active') ? raw.boolOf('is_active') : true;
-  bool get isDefault => raw.boolOf('is_default');
-  int? get accountsCount => raw.intOrNull('accounts_count');
-  Map<String, dynamic> get limits => raw.mapOrNull('limits') ?? const {};
 }
 
 /// A released app version; admin can mark it "update required" (APP-UPD-03).
@@ -107,8 +92,6 @@ class AdminRepository {
 
   Future<void> unlockMonth(int accountId, int lockId) => _api.delete('/admin/accounts/$accountId/month-locks/$lockId');
 
-  Future<List<Plan>> plans() async => (await _api.getList('/admin/plans')).map(Plan.new).toList();
-
   Future<Paged<GroupAdmin>> admins(ListQuery q) async {
     final body = await _api.get('/admin/admins', query: q.toParams());
     return Paged.fromJson(body is Map ? body.cast<String, dynamic>() : {'data': body}, GroupAdmin.new);
@@ -130,10 +113,6 @@ class AdminRepository {
       : await _api.putData('/admin/app-versions/$id', data: body);
 
   Future<void> deleteAppVersion(int id) => _api.delete('/admin/app-versions/$id');
-
-  Future<Plan> savePlan(int? id, Map<String, dynamic> body) async => Plan(
-    id == null ? await _api.postData('/admin/plans', data: body) : await _api.putData('/admin/plans/$id', data: body),
-  );
 }
 
 final adminRepositoryProvider = Provider<AdminRepository>((ref) => AdminRepository(ref.watch(apiClientProvider)));
@@ -141,8 +120,6 @@ final adminRepositoryProvider = Provider<AdminRepository>((ref) => AdminReposito
 final adminStatsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>(
   (ref) => ref.watch(adminRepositoryProvider).stats(),
 );
-
-final adminPlansProvider = FutureProvider.autoDispose<List<Plan>>((ref) => ref.watch(adminRepositoryProvider).plans());
 
 final subscriberProvider = FutureProvider.autoDispose.family<Subscriber, int>(
   (ref, id) => ref.watch(adminRepositoryProvider).account(id),

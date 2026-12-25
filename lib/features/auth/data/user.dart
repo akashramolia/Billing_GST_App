@@ -9,8 +9,6 @@ class AppUser {
     this.businessName,
     this.mobile,
     this.emailVerified = true,
-    this.planName,
-    this.planLimits = const {},
     this.theme,
     this.isPlatformAdmin = false,
     this.impersonatorName,
@@ -26,10 +24,6 @@ class AppUser {
   final String? businessName;
   final String? mobile;
   final bool emailVerified;
-  final String? planName;
-
-  /// Plan limits from the API (e.g. max_companies). Empty = unlimited.
-  final Map<String, dynamic> planLimits;
 
   /// Theme key saved on the account (shared with the web panel), if the API sends one.
   final String? theme;
@@ -54,7 +48,6 @@ class AppUser {
   final Access access;
 
   factory AppUser.fromJson(Map<String, dynamic> j) {
-    final plan = j.mapOrNull('plan');
     return AppUser(
       id: j.intOf('id'),
       name: j.str('name'),
@@ -62,8 +55,6 @@ class AppUser {
       businessName: j.strOrNull('business_name'),
       mobile: j.strOrNull('mobile'),
       emailVerified: j.containsKey('email_verified_at') ? j['email_verified_at'] != null : true,
-      planName: plan?.strOrNull('name'),
-      planLimits: plan?.mapOrNull('limits') ?? const {},
       theme: j.strOrNull('theme'),
       isPlatformAdmin: j.boolOf('is_platform_admin'),
       impersonatorName: j.mapOrNull('impersonator')?.strOrNull('name'),
@@ -75,13 +66,20 @@ class AppUser {
   }
 
   /// A server without roles sends no `permissions`: everyone is the owner there.
-  static Access _access(Map<String, dynamic> j) => !j.containsKey('permissions') || j.boolOf('is_owner')
-      ? Access.full
-      : Access(
-          isOwner: false,
-          permissions: {
-            for (final e in (j.mapOrNull('permissions') ?? const {}).entries)
-              if (e.value is List) e.key: {for (final a in e.value as List) '$a'},
-          },
-        );
+  static Access _access(Map<String, dynamic> j) {
+    final hidden = {
+      if (j['unavailable'] case final List<dynamic> keys)
+        for (final k in keys) '$k',
+    };
+    return !j.containsKey('permissions') || j.boolOf('is_owner')
+        ? Access(isOwner: true, hidden: hidden)
+        : Access(
+            isOwner: false,
+            hidden: hidden,
+            permissions: {
+              for (final e in (j.mapOrNull('permissions') ?? const {}).entries)
+                if (e.value is List) e.key: {for (final a in e.value as List) '$a'},
+            },
+          );
+  }
 }

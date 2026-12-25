@@ -15,7 +15,6 @@ subscriber account. End clients never log in. The owner can add users with roles
 | Forgot password | Email → server sends reset link; success message regardless of email existence |
 | Profile | Name, email (read-only or with verification as per API), mobile (unique); change password |
 | Change password | Settings → Account → Change password (also admin Account tab). Current, new, confirm, show/hide. New must differ from current. Server signs out other devices and emails the owner. "Forgot current password?" sends a reset link to the signed-in email |
-| Plan | Shows current plan (Free) and its limits from `/auth/me.plan`; no purchase in v1 |
 | Delete account | Required by Apple; double confirmation + password; calls `POST /auth/delete-account` |
 | Logout | Confirm → `POST /auth/logout` → wipe local state |
 
@@ -24,8 +23,8 @@ subscriber account. End clients never log in. The owner can add users with roles
 - Token in `flutter_secure_storage` only (see SECURITY.md).
 - 401 anywhere → session cleared → Login with message.
 - Email verification: follow web repo (if required, show "Verify your email" screen with resend).
-- No free-plan limits for now (Akash, 15 Dec). Still read limits from the API, never hard-code; 403 `PLAN_LIMIT` shows an
-  explanatory dialog.
+- **The app never mentions plans, prices or upgrading, in any screen or message (Akash, 25 Dec).** Screens an account does
+  not have (`unavailable` in `/auth/me`) are left out silently; `NOT_AVAILABLE` shows a neutral message.
 
 ## Validation
 Email format; password min 8 chars with letters + numbers (match server); confirm matches.

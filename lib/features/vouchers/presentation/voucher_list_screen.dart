@@ -43,7 +43,10 @@ class _VoucherListScreenState extends ConsumerState<VoucherListScreen> {
   Widget build(BuildContext context) {
     final repo = ref.read(voucherRepositoryProvider);
     final access = ref.watch(accessProvider);
-    final (mayExport, mayImport) = (access.can('backup.use'), access.canOpen('/settings/import-sales-xml'));
+    final (mayExport, mayImport) = (
+      access.can('backup.use') && access.has('xml_transfer'),
+      access.canOpen('/settings/import-sales-xml'),
+    );
     return Scaffold(
       appBar: CompanyAppBar(
         title: _title,

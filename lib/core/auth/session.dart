@@ -30,7 +30,7 @@ class SessionController extends AsyncNotifier<AppUser?> {
     final result = await _repo.login(email, password);
     await ref.read(tokenStoreProvider).save(result.token);
     state = AsyncData(result.user);
-    // Reload the full profile (plan etc.) in the background.
+    // Reload the full profile in the background.
     refreshUser();
   }
 

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/auth/token_store.dart';
+import '../../../core/auth/session.dart';
 import '../../../core/context/app_context.dart';
 import '../../../core/files/pick_file.dart';
 import '../../../core/lookups/gstin_lookup.dart';
@@ -138,6 +139,7 @@ class _CompanyFormScreenState extends ConsumerState<CompanyFormScreen> {
         }
       }
       ref.invalidate(companiesProvider);
+      if (!_isEdit) ref.read(sessionProvider.notifier).refreshUser();
       final ctx = ref.read(appContextProvider).value;
       if (!_isEdit && ctx?.company == null) {
         await ref.read(appContextProvider.notifier).reload(selectCompanyId: saved.id);

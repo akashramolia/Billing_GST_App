@@ -33,8 +33,8 @@
 { "message": "The given data was invalid.", "errors": { "gstin": ["Invalid GSTIN."] } }
 ```
 Domain errors also carry a machine `code`, e.g. `UNBALANCED_VOUCHER`, `FY_LOCKED`,
-`LEDGER_IN_USE`, `PLAN_LIMIT`. The app maps known codes to friendly messages.
-Status codes used by the app: 200, 201, 204, 401 (logout), 403 (plan limit / forbidden),
+`LEDGER_IN_USE`, `NOT_AVAILABLE`. The app maps known codes to friendly messages.
+Status codes used by the app: 200, 201, 204, 401 (logout), 403 (forbidden / not available),
 404 (also returned for another account's company), 409 (conflict, e.g. ledger in use, duplicate number), 422, 429 (rate limit), 5xx.
 
 ## 3. Endpoints the app needs (v1)
@@ -46,7 +46,7 @@ Status codes used by the app: 200, 201, 204, 401 (logout), 403 (plan limit / for
 | POST | `/auth/login` | email, password, device_name → `{token, user}` |
 | POST | `/auth/logout` | revoke current token |
 | POST | `/auth/forgot-password` | email |
-| GET | `/auth/me` | user + `plan` limits + companies summary; `is_owner`, `role {id, name}`, `permissions {area: [actions]}` |
+| GET | `/auth/me` | user + `unavailable` (feature keys whose screens are left out, no reason given) + companies summary; `is_owner`, `role {id, name}`, `permissions {area: [actions]}` |
 | GET, POST | `/users` | owner only (T-201): `{id, name, email, mobile, is_owner, is_active, role, companies: [{id, name}]}`; POST `name, email, account_role_id, company_ids, mobile?, password?` |
 | PUT, DELETE | `/users/{id}` | `name, mobile, account_role_id, company_ids, is_active`; `POST /users/{id}/password-link` |
 | GET, POST, PUT, DELETE | `/roles`, `/roles/{id}` | owner only: `name, permissions`; `meta.areas`; 422 `ROLE_IN_USE`. Other codes: 403 `ROLE_FORBIDDEN`, 403 `COMPANY_NOT_ASSIGNED` (reload `/companies`), 403/401 `USER_INACTIVE` |
@@ -144,9 +144,8 @@ All `/admin` routes return 403 unless the user has `is_platform_admin` (also 403
 | GET | `/admin/stats` | `{tiles: [{key, label, value}]}` |
 | GET | `/admin/accounts?search=&status=active\|suspended&deletion_requested=1&page=` | paginated subscribers |
 | GET | `/admin/accounts/{id}` | plus `users`, `companies`, `vouchers_count` |
-| POST | `/admin/accounts` | `{name, business_name, email, mobile?, password?, plan_id?}` → 201; no password = set-password email |
+| POST | `/admin/accounts` | `{name, business_name, email, mobile?, password?}` → 201; no password = set-password email |
 | POST | `/admin/accounts/{id}/suspend` · `/reactivate` | `{reason?}` |
-| GET / POST / PUT | `/admin/plans[/{id}]` | `{code (create only), name, price, interval month/year/none, limits, is_active, sort}`; `is_default` read-only |
 | POST | `/admin/accounts/{id}/impersonate` | `{token, expires_at, user}`; 2 h token for the owner; 422 if suspended or deletion requested |
 | POST | `/auth/impersonation/end` | revokes the impersonation token |
 

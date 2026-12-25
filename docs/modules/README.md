@@ -5,7 +5,7 @@ validation, edge cases, phase (v1 launch / post-launch) and task IDs in `TASKS.m
 
 | # | File | Module | Phase |
 |---|---|---|---|
-| 01 | [01_auth_account.md](01_auth_account.md) | Login, register, password, profile, plan, account deletion | Launch |
+| 01 | [01_auth_account.md](01_auth_account.md) | Login, register, password, profile, account deletion | Launch |
 | 02 | [02_company.md](02_company.md) | Company master, multi-company, company & FY switcher | Launch |
 | 03 | [03_dashboard.md](03_dashboard.md) | Dashboard KPIs & charts | Launch |
 | 04 | [04_accounting_groups.md](04_accounting_groups.md) | Accounting group master | Launch |

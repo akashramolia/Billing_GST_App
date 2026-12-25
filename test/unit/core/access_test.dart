@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:aristo_billing/app/routes_business.dart';
 import 'package:aristo_billing/core/auth/access.dart';
 import 'package:aristo_billing/features/auth/data/user.dart';
@@ -80,6 +82,66 @@ void main() {
     }
     expect(a.can('sales.delete'), isFalse);
     expect(a.can('sales.delete|sales.edit'), isTrue);
+  });
+
+  test('features the account does not have are left out for the owner too', () {
+    final a = AppUser.fromJson({
+      'id': 1,
+      'is_owner': true,
+      'permissions': <String, dynamic>{},
+      'unavailable': [
+        'eway_bill',
+        'e_invoice',
+        'purchase_pdf',
+        'gst_matching',
+        'xml_transfer',
+        'portal_logins',
+        'create_company',
+        'team',
+      ],
+    }).access;
+    for (final r in [
+      '/eway-bills/generate',
+      '/e-invoices/cancel',
+      '/reports/eway-bill-register',
+      '/reports/e-invoice-register',
+      '/reports/gstr-2b',
+      '/purchases/from-pdf',
+      '/settings/import-sales-xml',
+      '/settings/export-xml',
+      '/settings/portal-logins',
+      '/settings/users',
+      '/settings/roles',
+      '/companies/new',
+    ]) {
+      expect(a.canOpen(r), isFalse, reason: r);
+    }
+    for (final r in [
+      '/vouchers/purchase/new',
+      '/reports/gstr-1',
+      '/companies/1/edit',
+      '/settings/import',
+      '/settings/backup',
+    ]) {
+      expect(a.canOpen(r), isTrue, reason: r);
+    }
+  });
+
+  test('the app never mentions plans', () {
+    final word = RegExp(
+      r'\b(plans?|premium|upgrade|subscription|in-app purchase|elite|ultimate)\b',
+      caseSensitive: false,
+    );
+    final found = <String>[];
+    for (final f in Directory(
+      'lib',
+    ).listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'))) {
+      for (final (n, line) in f.readAsLinesSync().indexed) {
+        final code = line.split(RegExp(r'(^|\s)//')).first;
+        if (word.hasMatch(code.replaceAll("'PLAN_LIMIT'", ''))) found.add('${f.path}:${n + 1} $line');
+      }
+    }
+    expect(found, isEmpty);
   });
 
   test('every report and menu item has a permission', () {

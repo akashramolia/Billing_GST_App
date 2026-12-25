@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
+import '../../../core/auth/access.dart';
+import '../../../core/auth/session.dart';
 import '../../../core/validators/validators.dart';
 import '../../../core/widgets/fields.dart';
 import '../../../core/widgets/paged_list.dart' show TotalsBar;
@@ -34,7 +36,9 @@ class UsersScreen extends ConsumerWidget {
 
   void _reload(WidgetRef ref) => ref
     ..invalidate(teamUsersProvider)
-    ..invalidate(teamRolesProvider);
+    ..invalidate(teamRolesProvider)
+    // One more or one less user can change whether another may be added.
+    ..read(sessionProvider.notifier).refreshUser();
 
   Future<void> _menu(BuildContext context, WidgetRef ref, TeamUser u, String action) async {
     final repo = ref.read(teamRepositoryProvider);
@@ -74,12 +78,18 @@ class UsersScreen extends ConsumerWidget {
       ),
       bottomNavigationBar: users.value == null
           ? null
-          : TotalsBar(count: users.value!.length, countLabel: 'users', belowFab: true),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _edit(context, ref),
-        icon: const Icon(Icons.person_add_alt),
-        label: const Text('Add user'),
-      ),
+          : TotalsBar(
+              count: users.value!.length,
+              countLabel: 'users',
+              belowFab: ref.watch(accessProvider).has('add_user'),
+            ),
+      floatingActionButton: !ref.watch(accessProvider).has('add_user')
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () => _edit(context, ref),
+              icon: const Icon(Icons.person_add_alt),
+              label: const Text('Add user'),
+            ),
       body: AsyncView<List<TeamUser>>(
         value: users,
         onRetry: () => ref.invalidate(teamUsersProvider),

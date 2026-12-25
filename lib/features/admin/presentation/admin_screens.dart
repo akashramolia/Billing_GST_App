@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/auth/access.dart';
 import '../../../core/auth/session.dart';
 import '../../../core/auth/token_store.dart';
 import '../../../core/network/json.dart';
@@ -48,9 +49,6 @@ final adminRoutes = <RouteBase>[
         routes: [GoRoute(path: '/admin/admins', builder: (_, _) => const GroupAdminsScreen())],
       ),
       StatefulShellBranch(
-        routes: [GoRoute(path: '/admin/plans', builder: (_, _) => const PlansScreen())],
-      ),
-      StatefulShellBranch(
         routes: [
           GoRoute(
             path: '/admin/account',
@@ -67,20 +65,19 @@ class AdminShell extends ConsumerWidget {
   const AdminShell({super.key, required this.shell});
   final StatefulNavigationShell shell;
 
-  // Branch order in [adminRoutes]: 0 Dashboard, 1 Subscribers, 2 Group admins, 3 Plans, 4 Account.
+  // Branch order in [adminRoutes]: 0 Dashboard, 1 Subscribers, 2 Group admins, 3 Account.
   static const _all = [
     (Icons.space_dashboard_outlined, Icons.space_dashboard, 'Dashboard'),
     (Icons.groups_outlined, Icons.groups, 'Subscribers'),
     (Icons.supervisor_account_outlined, Icons.supervisor_account, 'Admins'),
-    (Icons.workspace_premium_outlined, Icons.workspace_premium, 'Plans'),
     (Icons.manage_accounts_outlined, Icons.manage_accounts, 'Account'),
   ];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final superAdmin = ref.watch(sessionProvider).value?.isSuperAdmin ?? false;
-    // Group admins don't see Group admins / Plans.
-    final branches = superAdmin ? const [0, 1, 2, 3, 4] : const [0, 1, 4];
+    // Group admins don't see Group admins.
+    final branches = superAdmin ? const [0, 1, 2, 3] : const [0, 1, 3];
     final selected = branches.indexOf(shell.currentIndex).clamp(0, branches.length - 1);
     void go(int i) => shell.goBranch(branches[i], initialLocation: branches[i] == shell.currentIndex);
     final dests = [for (final b in branches) _all[b]];
@@ -144,11 +141,13 @@ class AdminDashboardScreen extends ConsumerWidget {
     final superAdmin = ref.watch(sessionProvider).value?.isSuperAdmin ?? false;
     return Scaffold(
       appBar: _adminAppBar(context, 'Dashboard'),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.go('/admin/subscribers/new'),
-        icon: const Icon(Icons.person_add_alt_1),
-        label: const Text('Add subscriber'),
-      ),
+      floatingActionButton: !ref.watch(accessProvider).has('add_subscriber')
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () => context.go('/admin/subscribers/new'),
+              icon: const Icon(Icons.person_add_alt_1),
+              label: const Text('Add subscriber'),
+            ),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(adminStatsProvider.future),
         child: AsyncView<List<Map<String, dynamic>>>(
@@ -168,7 +167,7 @@ class AdminDashboardScreen extends ConsumerWidget {
               ListTile(
                 leading: const Icon(Icons.groups),
                 title: const Text('Subscribers'),
-                subtitle: const Text('View, add, suspend or log in as a subscriber'),
+                subtitle: const Text('View, suspend or log in as a subscriber'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => context.go('/admin/subscribers'),
               ),
@@ -278,14 +277,17 @@ class _SubscriberListScreenState extends ConsumerState<SubscriberListScreen> {
     final repo = ref.watch(adminRepositoryProvider);
     return Scaffold(
       appBar: _adminAppBar(context, 'Subscribers'),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () async {
-          await context.push('/admin/subscribers/new');
-          _controller.refresh();
-        },
-        icon: const Icon(Icons.person_add_alt_1),
-        label: const Text('Add subscriber'),
-      ),
+      floatingActionButton: !ref.watch(accessProvider).has('add_subscriber')
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () async {
+                await context.push('/admin/subscribers/new');
+                ref.read(sessionProvider.notifier).refreshUser();
+                _controller.refresh();
+              },
+              icon: const Icon(Icons.person_add_alt_1),
+              label: const Text('Add subscriber'),
+            ),
       body: PagedListView<Subscriber>(
         controller: _controller,
         searchHint: 'Search name, email or mobile',
@@ -320,12 +322,7 @@ class _SubscriberListScreenState extends ConsumerState<SubscriberListScreen> {
           leading: CircleAvatar(child: Text(s.name.isEmpty ? '?' : s.name[0].toUpperCase())),
           title: Text(s.name),
           subtitle: Text(
-            [
-              s.email,
-              if (s.planName != null) s.planName!,
-              '${s.companiesCount} companies',
-              if (s.adminName != null) 'by ${s.adminName}',
-            ].join(' · '),
+            [s.email, '${s.companiesCount} companies', if (s.adminName != null) 'by ${s.adminName}'].join(' · '),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
@@ -388,7 +385,6 @@ class SubscriberDetailScreen extends ConsumerWidget {
               const SizedBox(height: 8),
               InfoRow('Email', s.email),
               InfoRow('Mobile', s.mobile),
-              InfoRow('Plan', s.planName),
               InfoRow('Group admin', s.adminName),
               if (ref.watch(sessionProvider).value?.isSuperAdmin ?? false)
                 Align(
@@ -613,7 +609,6 @@ class _AddSubscriberScreenState extends ConsumerState<AddSubscriberScreen> {
   final _mobile = TextEditingController();
   final _password = TextEditingController();
   final _errors = ServerErrors();
-  int? _planId;
   int? _adminId;
   bool _saving = false;
 
@@ -636,7 +631,6 @@ class _AddSubscriberScreenState extends ConsumerState<AddSubscriberScreen> {
         'email': _email.text.trim(),
         if (_mobile.text.trim().isNotEmpty) 'mobile': _mobile.text.trim(),
         if (_password.text.isNotEmpty) 'password': _password.text,
-        'plan_id': ?_planId,
         'admin_id': ?_adminId,
       });
       ref.invalidate(adminStatsProvider);
@@ -658,8 +652,7 @@ class _AddSubscriberScreenState extends ConsumerState<AddSubscriberScreen> {
   @override
   Widget build(BuildContext context) {
     final superAdmin = ref.watch(sessionProvider).value?.isSuperAdmin ?? false;
-    // Group admins can't pick a plan or owner: the server uses the default plan and the group admin.
-    final plans = superAdmin ? (ref.watch(adminPlansProvider).value ?? const <Plan>[]) : const <Plan>[];
+    // Group admins can't pick an owner: the server uses the group admin.
     final admins = superAdmin ? (ref.watch(groupAdminsProvider).value ?? const <GroupAdmin>[]) : const <GroupAdmin>[];
     return Scaffold(
       appBar: AppBar(title: const Text('Add subscriber')),
@@ -707,15 +700,6 @@ class _AddSubscriberScreenState extends ConsumerState<AddSubscriberScreen> {
               serverError: _errors['password'],
               validator: (v) => (v == null || v.isEmpty) ? null : Validators.password(v),
             ),
-            if (plans.isNotEmpty)
-              AppDropdown<int>(
-                label: 'Plan',
-                value: _planId ?? plans.where((p) => p.isDefault).firstOrNull?.id,
-                items: [for (final p in plans) p.id],
-                itemLabel: (id) => plans.firstWhere((p) => p.id == id).name,
-                serverError: _errors['plan_id'],
-                onChanged: (v) => setState(() => _planId = v),
-              ),
             if (admins.isNotEmpty)
               AppDropdown<int>(
                 label: 'Group admin (optional)',
@@ -738,134 +722,6 @@ class _AddSubscriberScreenState extends ConsumerState<AddSubscriberScreen> {
         ),
       ),
     );
-  }
-}
-
-// ---------------------------------------------------------------- ADM-06
-
-class PlansScreen extends ConsumerWidget {
-  const PlansScreen({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final plans = ref.watch(adminPlansProvider);
-    return Scaffold(
-      appBar: _adminAppBar(context, 'Plans'),
-      bottomNavigationBar: plans.value == null ? null : TotalsBar(count: plans.value!.length, countLabel: 'plans'),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _edit(context, ref, null),
-        icon: const Icon(Icons.add),
-        label: const Text('New plan'),
-      ),
-      body: AsyncView<List<Plan>>(
-        value: plans,
-        onRetry: () => ref.invalidate(adminPlansProvider),
-        builder: (list) => list.isEmpty
-            ? const EmptyView(message: 'No plans yet', icon: Icons.workspace_premium_outlined)
-            : ListView(
-                children: [
-                  for (final p in list)
-                    ListTile(
-                      leading: const Icon(Icons.workspace_premium_outlined),
-                      title: Text(p.name + (p.isDefault ? '  (default)' : '') + (p.isActive ? '' : '  (inactive)')),
-                      subtitle: Text(
-                        [
-                          (p.price == null || num.tryParse(p.price!) == 0)
-                              ? 'Free'
-                              : '₹ ${p.price}${p.interval == 'none' ? '' : ' / ${p.interval}'}',
-                          if (p.accountsCount != null) '${p.accountsCount} subscribers',
-                          if (p.limits.isEmpty) 'no limits',
-                          for (final e in p.limits.entries) '${e.key.replaceAll('_', ' ')}: ${e.value}',
-                        ].join(' · '),
-                      ),
-                      trailing: const Icon(Icons.edit_outlined),
-                      onTap: () => _edit(context, ref, p),
-                    ),
-                ],
-              ),
-      ),
-    );
-  }
-
-  Future<void> _edit(BuildContext context, WidgetRef ref, Plan? plan) async {
-    final code = TextEditingController(text: plan?.code ?? '');
-    final name = TextEditingController(text: plan?.name ?? '');
-    final price = TextEditingController(text: plan?.price ?? '0');
-    var interval = plan?.interval ?? 'month';
-    var isActive = plan?.isActive ?? true;
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setState) => AlertDialog(
-          title: Text(plan == null ? 'New plan' : 'Edit plan'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (plan == null)
-                  TextField(
-                    controller: code,
-                    decoration: const InputDecoration(labelText: 'Code *', hintText: 'e.g. pro'),
-                  ),
-                TextField(
-                  controller: name,
-                  decoration: const InputDecoration(labelText: 'Name *'),
-                ),
-                TextField(
-                  controller: price,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(labelText: 'Price', prefixText: '₹ '),
-                ),
-                DropdownButtonFormField<String>(
-                  initialValue: interval,
-                  decoration: const InputDecoration(labelText: 'Billing interval'),
-                  items: const [
-                    DropdownMenuItem(value: 'month', child: Text('Per month')),
-                    DropdownMenuItem(value: 'year', child: Text('Per year')),
-                    DropdownMenuItem(value: 'none', child: Text('One time / free')),
-                  ],
-                  onChanged: (v) => setState(() => interval = v ?? 'month'),
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Active'),
-                  value: isActive,
-                  onChanged: (v) => setState(() => isActive = v),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-            FilledButton(
-              onPressed: () {
-                if (name.text.trim().isEmpty || Validators.amount(price.text, isRequired: true) != null) return;
-                if (plan == null && code.text.trim().isEmpty) return;
-                Navigator.pop(ctx, true);
-              },
-              child: const Text('Save'),
-            ),
-          ],
-        ),
-      ),
-    );
-    final body = {
-      if (plan == null) 'code': code.text.trim(),
-      'name': name.text.trim(),
-      'price': price.text.trim(),
-      'interval': interval,
-      'is_active': isActive,
-    };
-    code.dispose();
-    name.dispose();
-    price.dispose();
-    if (saved != true || !context.mounted) return;
-    await runWithProgress(
-      context,
-      () => ref.read(adminRepositoryProvider).savePlan(plan?.id, body),
-      success: 'Plan saved',
-    );
-    ref.invalidate(adminPlansProvider);
   }
 }
 
