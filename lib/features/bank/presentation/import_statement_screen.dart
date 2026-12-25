@@ -23,6 +23,13 @@ String importResultLine(ImportResult r) => [
   if (r.failed > 0) '${r.failed} could not be saved, see the list.',
 ].join(' ');
 
+/// "12 entries moved to Rent." and what was left out (same facts as the web).
+String assignResultLine(AssignResult r, String ledger) => [
+  '${r.changed} ${r.changed == 1 ? 'entry' : 'entries'} moved to $ledger.',
+  if (r.skipped > 0) '${r.skipped} left out, because they will not be saved.',
+  if (r.failed > 0) '${r.failed} could not be changed, see the list.',
+].join(' ');
+
 /// Bank Book → Import bank statement (APP-BNK-02, web T-231). Only for admins inside a subscriber's books;
 /// the server refuses everyone else. PDF → password if needed → check the entries → save.
 class ImportStatementScreen extends ConsumerStatefulWidget {
@@ -92,6 +99,17 @@ class _ImportStatementScreenState extends ConsumerState<ImportStatementScreen> {
     if (l != null && mounted) await _run(() => _repo.setLedger(_statement!.id, line.id, l.id));
   }
 
+  /// True when done, so the list clears its selection.
+  Future<bool> _assign(List<int> lines) async {
+    final l = await pickLedger(context, ref);
+    if (l == null || !mounted) return false;
+    final r = await runWithProgress(context, () => _repo.assign(_statement!.id, lines, l.id));
+    if (r == null || !mounted) return false;
+    setState(() => _statement = r.statement);
+    showSnack(context, assignResultLine(r, l.name), error: r.failed > 0);
+    return true;
+  }
+
   /// Back to the first step. A PDF still waiting for its password is dropped on the server.
   Future<void> _another() async {
     final s = _statement;
@@ -118,7 +136,8 @@ class _ImportStatementScreenState extends ConsumerState<ImportStatementScreen> {
           ? _askPassword(s)
           : StatementReview(
               statement: s,
-              onSelected: (l, v) => _run(() => _repo.setSelected(s.id, l.id, v)),
+              onAssign: _assign,
+              onChoose: (lines, save) => _run(() => _repo.choose(s.id, lines, save)),
               onPickLedger: _pickLedger,
               onSave: _save,
               onAnother: _another,
@@ -215,32 +234,68 @@ class _ImportStatementScreenState extends ConsumerState<ImportStatementScreen> {
   );
 }
 
-/// The entries of a statement: tick, choose ledgers, save. Totals stay visible at the bottom.
-class StatementReview extends StatelessWidget {
+/// The entries of a statement: search, choose ledgers (one by one or for all selected), save.
+/// Totals of the entries shown stay visible at the bottom.
+class StatementReview extends StatefulWidget {
   const StatementReview({
     super.key,
     required this.statement,
-    required this.onSelected,
+    required this.onAssign,
+    required this.onChoose,
     required this.onPickLedger,
     required this.onSave,
     required this.onAnother,
   });
   final BankStatement statement;
-  final void Function(StatementLine line, bool selected) onSelected;
+  final Future<bool> Function(List<int> lines) onAssign;
+  final Future<bool> Function(List<int> lines, bool save) onChoose;
   final void Function(StatementLine line) onPickLedger;
   final VoidCallback onSave;
   final VoidCallback onAnother;
 
   @override
+  State<StatementReview> createState() => _StatementReviewState();
+}
+
+class _StatementReviewState extends State<StatementReview> {
+  final _search = TextEditingController();
+  final _picked = <int>{};
+
+  @override
+  void didUpdateWidget(StatementReview old) {
+    super.didUpdateWidget(old);
+    if (old.statement.id != widget.statement.id) {
+      _picked.clear();
+      _search.clear();
+    }
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  Future<void> _forPicked(Future<bool> Function(List<int> lines) change) async {
+    if (await change(_picked.toList()) && mounted) setState(_picked.clear);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final statement = widget.statement;
     final theme = Theme.of(context);
     final muted = theme.textTheme.bodySmall?.copyWith(color: AristoColors.muted);
     final lines = statement.lines;
     final ready = lines.where((l) => l.isOpen && l.selected).length;
     final blank = lines.where((l) => l.isOpen && l.selected && l.ledgerId == null).length;
     final doubtful = lines.where((l) => l.isOpen && l.isDoubtful).length;
-    final deposit = lines.fold(Decimal.zero, (a, l) => a + l.deposit);
-    final withdrawal = lines.fold(Decimal.zero, (a, l) => a + l.withdrawal);
+    final query = _search.text.trim();
+    final shown = query.isEmpty ? lines : lines.where((l) => l.matches(query)).toList();
+    final pickable = shown.where((l) => l.canPick).map((l) => l.id).toSet();
+    final allPicked = pickable.isNotEmpty && _picked.containsAll(pickable);
+    final canChoose = lines.any((l) => _picked.contains(l.id) && l.isOpen);
+    final deposit = shown.fold(Decimal.zero, (a, l) => a + l.deposit);
+    final withdrawal = shown.fold(Decimal.zero, (a, l) => a + l.withdrawal);
 
     final head = Padding(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
@@ -281,6 +336,42 @@ class StatementReview extends StatelessWidget {
               style: muted,
             ),
           ],
+          const SizedBox(height: 10),
+          TextField(
+            controller: _search,
+            decoration: InputDecoration(
+              hintText: 'Search name, amount, date, ledger…',
+              prefixIcon: const Icon(Icons.search),
+              suffixIcon: query.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Clear search',
+                      icon: const Icon(Icons.close),
+                      onPressed: () => setState(() {
+                        _search.clear();
+                        _picked.clear();
+                      }),
+                    ),
+              isDense: true,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+            ),
+            // Entries that are no longer shown must not stay selected.
+            onChanged: (_) => setState(_picked.clear),
+          ),
+          if (pickable.isNotEmpty)
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              dense: true,
+              title: Text(
+                query.isEmpty ? 'Select all ${pickable.length}' : 'Select all ${pickable.length} found',
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              value: allPicked,
+              onChanged: (v) => setState(() => v ?? false ? _picked.addAll(pickable) : _picked.clear()),
+            ),
+          if (shown.isEmpty)
+            const Padding(padding: EdgeInsets.only(top: 14), child: Text('Nothing matches your search.')),
         ],
       ),
     );
@@ -290,13 +381,14 @@ class StatementReview extends StatelessWidget {
         Expanded(
           child: ListView.builder(
             padding: const EdgeInsets.only(bottom: 12),
-            itemCount: lines.length + 1,
+            itemCount: shown.length + 1,
             itemBuilder: (c, i) => i == 0
                 ? head
                 : _LineCard(
-                    line: lines[i - 1],
-                    onSelected: (v) => onSelected(lines[i - 1], v),
-                    onPickLedger: () => onPickLedger(lines[i - 1]),
+                    line: shown[i - 1],
+                    picked: _picked.contains(shown[i - 1].id),
+                    onPicked: (v) => setState(() => v ? _picked.add(shown[i - 1].id) : _picked.remove(shown[i - 1].id)),
+                    onPickLedger: () => widget.onPickLedger(shown[i - 1]),
                   ),
           ),
         ),
@@ -312,19 +404,43 @@ class StatementReview extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    '${lines.length} ${lines.length == 1 ? 'entry' : 'entries'} · '
+                    '${shown.length}${query.isEmpty ? '' : ' of ${lines.length}'} ${lines.length == 1 ? 'entry' : 'entries'} · '
                     'Deposit ${formatInr(deposit)} · Withdrawal ${formatInr(withdrawal)}',
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
-                  if (blank > 0) Text('$blank without a ledger', style: muted),
+                  if (_picked.isEmpty && blank > 0) Text('$blank without a ledger', style: muted),
                   const SizedBox(height: 8),
-                  if (ready > 0)
+                  if (_picked.isNotEmpty) ...[
+                    FilledButton.icon(
+                      icon: const Icon(Icons.menu_book_outlined),
+                      label: Text('Assign ledger to ${_picked.length} selected'),
+                      onPressed: () => _forPicked(widget.onAssign),
+                    ),
+                    if (canChoose)
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextButton(
+                              onPressed: () => _forPicked((ids) => widget.onChoose(ids, false)),
+                              child: const Text("Don't save"),
+                            ),
+                          ),
+                          Expanded(
+                            child: TextButton(
+                              onPressed: () => _forPicked((ids) => widget.onChoose(ids, true)),
+                              child: const Text('Save these'),
+                            ),
+                          ),
+                        ],
+                      ),
+                  ] else if (ready > 0)
                     FilledButton.icon(
                       icon: const Icon(Icons.check),
                       label: Text('Save $ready ${ready == 1 ? 'entry' : 'entries'} in Bank Book'),
-                      onPressed: onSave,
+                      onPressed: widget.onSave,
                     ),
-                  TextButton(onPressed: onAnother, child: const Text('Import another statement')),
+                  if (_picked.isEmpty)
+                    TextButton(onPressed: widget.onAnother, child: const Text('Import another statement')),
                 ],
               ),
             ),
@@ -336,9 +452,10 @@ class StatementReview extends StatelessWidget {
 }
 
 class _LineCard extends StatelessWidget {
-  const _LineCard({required this.line, required this.onSelected, required this.onPickLedger});
+  const _LineCard({required this.line, required this.picked, required this.onPicked, required this.onPickLedger});
   final StatementLine line;
-  final ValueChanged<bool> onSelected;
+  final bool picked;
+  final ValueChanged<bool> onPicked;
   final VoidCallback onPickLedger;
 
   @override
@@ -359,12 +476,8 @@ class _LineCard extends StatelessWidget {
         children: [
           SizedBox(
             width: 44,
-            child: line.isOpen
-                ? Checkbox(
-                    value: line.selected,
-                    semanticLabel: 'Save this entry',
-                    onChanged: (v) => onSelected(v ?? false),
-                  )
+            child: line.canPick
+                ? Checkbox(value: picked, semanticLabel: 'Select this entry', onChanged: (v) => onPicked(v ?? false))
                 : const SizedBox.shrink(),
           ),
           Expanded(
@@ -403,6 +516,7 @@ class _LineCard extends StatelessWidget {
                       ?voucher,
                     ],
                   ),
+                if (line.isOpen && !line.selected && line.voucherId == null) Text("Won't be saved", style: muted),
                 if (line.isOpen && line.selected)
                   ActionChip(
                     avatar: const Icon(Icons.menu_book_outlined, size: 16),
