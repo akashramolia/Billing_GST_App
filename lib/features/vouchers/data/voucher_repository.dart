@@ -52,8 +52,26 @@ class VoucherRepository {
   Future<void> delete(VoucherType type, int id) => _api.delete('${_base(type)}/$id');
 
   /// Pre-filled, unsaved copy.
-  Future<Voucher> duplicate(VoucherType type, int id) async {
-    final v = Voucher.fromJson(await _api.postData('${_base(type)}/$id/duplicate'), type);
+  Future<Voucher> duplicate(VoucherType type, int id) async => copyOf([await get(type, id)], type);
+
+  /// Unsaved bill made from challans or proformas of one party (web module 26). The server checks them again on save.
+  Future<Voucher> billFrom(List<VoucherLink> links, VoucherType bill) async =>
+      copyOf([for (final l in links) await get(l.type, l.id)], bill, sources: links);
+
+  /// Challans and proformas of one party that are not billed yet.
+  Future<List<Voucher>> openSources(VoucherType bill, int partyId) async => [
+    for (final t in bill.sources)
+      ...Paged.fromJson(
+        ((await _api.get(_base(t), query: {'open': 1, 'party_id': partyId, 'per_page': 100})) as Map)
+            .cast<String, dynamic>(),
+        (j) => Voucher.fromJson(j, t),
+      ).items,
+  ];
+
+  /// A new voucher of [type] with the party and lines of [from].
+  static Voucher copyOf(List<Voucher> from, VoucherType type, {List<VoucherLink> sources = const []}) {
+    final v = from.first;
+    final sameType = v.type == type;
     return Voucher(
       type: type,
       date: DateTime.now(),
@@ -61,20 +79,32 @@ class VoucherRepository {
       partyName: v.partyName,
       partyGstin: v.partyGstin,
       partyStateCode: v.partyStateCode,
+      partyMobile: v.partyMobile,
+      billingName: v.billingName,
+      billingMobile: v.billingMobile,
       placeOfSupplyStateId: v.placeOfSupplyStateId,
       placeOfSupplyName: v.placeOfSupplyName,
       reverseCharge: v.reverseCharge,
       creditDays: v.creditDays,
-      accountLedgerId: v.accountLedgerId,
-      accountLedgerName: v.accountLedgerName,
-      template: v.template,
+      accountLedgerId: sameType ? v.accountLedgerId : null,
+      accountLedgerName: sameType ? v.accountLedgerName : null,
+      template: sameType ? v.template : null,
       narration: v.narration,
       financialNote: v.financialNote,
-      items: v.items.map((i) => i.copy()).toList(),
+      reason: type == VoucherType.stockJournal ? v.reason : null,
+      items: [
+        for (final s in from)
+          for (final i in s.items)
+            if (!i.isOtherCharge) i.copy(),
+      ],
       lines: v.lines,
       cashBankLedgerId: v.cashBankLedgerId,
       cashBankLedgerName: v.cashBankLedgerName,
       paymentMode: v.paymentMode,
+      salesmanId: v.salesmanId,
+      salesmanName: v.salesmanName,
+      itcEligible: v.itcEligible,
+      sources: sources,
     );
   }
 

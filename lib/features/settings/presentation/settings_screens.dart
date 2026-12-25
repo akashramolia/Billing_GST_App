@@ -61,10 +61,17 @@ class SettingsScreen extends ConsumerWidget {
               ),
               tile(
                 Icons.backup_outlined,
-                'Backup & Excel export',
+                'Data backup and restore',
                 '/settings/backup',
                 Accents.teal,
-                'Download company data',
+                'Whole company or one year',
+              ),
+              tile(
+                Icons.key_outlined,
+                'E-way bill and e-invoice login',
+                '/settings/portal-logins',
+                AristoColors.orange,
+                'User name and password of the portals',
               ),
             ],
           ),
@@ -802,7 +809,7 @@ class _GstSettingsScreenState extends ConsumerState<GstSettingsScreen> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
                 child: Text(
-                  'GST rates (0, 5, 12, 18, 28%) come from the server and update automatically.',
+                  'GST rates are kept in Masters → GST tax masters.',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AristoColors.muted),
                 ),
               ),
@@ -830,81 +837,6 @@ class _GstSettingsScreenState extends ConsumerState<GstSettingsScreen> {
       ),
     );
   }
-}
-
-/// Backup info and company data export (APP-SET-06).
-class BackupScreen extends ConsumerWidget {
-  const BackupScreen({super.key});
-
-  Future<void> _export(BuildContext context, WidgetRef ref) async {
-    final scope = ref.read(companyScopeProvider);
-    final api = ref.read(apiClientProvider);
-    final started = await runWithProgress(context, () => api.postData(scope.path('/backup-export')));
-    if (started == null || !context.mounted) return;
-    final id = started.intOrNull('export_id') ?? started.intOrNull('id');
-    if (id == null) return;
-    // Poll a few times; large exports finish in the background and can be downloaded later.
-    for (var i = 0; i < 10; i++) {
-      await Future<void>.delayed(const Duration(seconds: 3));
-      final s = await api.getData('/exports/$id');
-      final url = s.strOrNull('url');
-      if (url != null) {
-        if (context.mounted) {
-          await showDialog<void>(
-            context: context,
-            builder: (c) => AlertDialog(
-              title: const Text('Backup ready'),
-              content: SelectableText('Download link (valid 24 hours):\n$url'),
-              actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('OK'))],
-            ),
-          );
-        }
-        return;
-      }
-      if (s.str('status') == 'failed') break;
-    }
-    if (context.mounted) showSnack(context, 'Export is still running. Try again in a few minutes.');
-  }
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-    appBar: const CompanyAppBar(title: 'Backup & export'),
-    body: ListView(
-      padding: const EdgeInsets.only(bottom: 24),
-      children: [
-        const CardSection(
-          'Automatic backup',
-          color: Accents.green,
-          children: [
-            NavRow(
-              icon: Icons.cloud_done_outlined,
-              color: Accents.green,
-              title: 'Daily backup is on',
-              subtitle: 'All your data is backed up on our server every day. To restore, contact support.',
-            ),
-          ],
-        ),
-        CardSection(
-          'Export',
-          children: [
-            NavRow(
-              icon: Icons.download_outlined,
-              title: 'Download company data (ZIP)',
-              subtitle: 'You get a download link, valid for 24 hours',
-              onTap: () => _export(context, ref),
-            ),
-          ],
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-          child: Text(
-            'Every report can also be exported to PDF or Excel from its screen.',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AristoColors.muted),
-          ),
-        ),
-      ],
-    ),
-  );
 }
 
 /// Theme picker sheet. The same theme names are offered on the web panel.

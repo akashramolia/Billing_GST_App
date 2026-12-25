@@ -73,9 +73,21 @@ class RowLayout {
   /// Other numeric columns shown as "Label value" on the third line (zeros hidden).
   final List<ReportColumn> numbers;
 
+  /// A status column that says something about every row, not only "Cancelled".
+  static bool _isResult(ReportColumn c) => c.key == 'status' && c.label == 'Result';
+
   static RowLayout of(List<ReportColumn> cols) {
     // The Bank Book of all accounts starts with the account's name, which is not what the entry is about.
-    final title = cols.firstWhere((c) => c.type == ColType.text && c.key != 'account', orElse: () => cols.first);
+    // The same for the result ("Matched") that a GSTR-2A / 2B row starts with.
+    final title = cols.firstWhere(
+      // GSTR-3B: "Outward taxable supplies", not the table number before it.
+      (c) =>
+          c.type == ColType.text &&
+          c.key != 'account' &&
+          !_isResult(c) &&
+          !(c.key == 'table' && cols.any((x) => x.key == 'name')),
+      orElse: () => cols.first,
+    );
     final numeric = cols.where((c) => c.numeric).toList();
     ReportColumn? main;
     for (final k in _mainKeys) {
@@ -84,8 +96,10 @@ class RowLayout {
     }
     final keys = cols.map((c) => c.key).toSet();
     final drCr = main == null && keys.contains('debit') && keys.contains('credit');
+    // GST tables: the taxable value says more than the last tax column.
+    if (!drCr) main ??= numeric.where((c) => c.key == 'taxable').firstOrNull;
     if (!drCr) main ??= numeric.where((c) => c.type == ColType.money || c.type == ColType.drcr).lastOrNull;
-    final metaCols = cols.where((c) => c != title && !c.numeric && c.key != 'status').toList();
+    final metaCols = cols.where((c) => c != title && !c.numeric && (c.key != 'status' || _isResult(c))).toList();
     // A text "balance" (ledger running balance, "1,200.00 Dr") is the row's figure when nothing numeric is better.
     final textBalance = metaCols.where((c) => c.key == 'balance').firstOrNull;
     if (textBalance != null) metaCols.remove(textBalance);
@@ -197,6 +211,24 @@ String groupedQty(Decimal v) {
   final dot = s.indexOf('.');
   final whole = dot < 0 ? s : s.substring(0, dot);
   return '${v < Decimal.zero ? '-' : ''}${groupIndian(whole)}${dot < 0 ? '' : s.substring(dot)}';
+}
+
+/// The months of a GST return picker, newest first: this month back to [count] months ago, as YYYY-MM.
+List<String> returnMonths(DateTime now, {int count = 24}) => [
+  for (var i = 0; i < count; i++) monthKey(DateTime(now.year, now.month - i)),
+];
+
+String monthKey(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}';
+
+const _monthNames = [
+  'January', 'February', 'March', 'April', 'May', 'June', //
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
+
+/// "2026-12" → "December 2026".
+String monthLabel(String key) {
+  final p = key.split('-');
+  return '${_monthNames[int.parse(p[1]) - 1]} ${p[0]}';
 }
 
 /// Period presets: (key, label).

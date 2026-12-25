@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/context/app_context.dart';
-import '../../../core/files/file_service.dart';
+import '../../../core/files/save_or_share.dart';
 import '../../../core/widgets/fields.dart';
 import '../../../core/widgets/states.dart';
 import '../data/voucher_repository.dart';
@@ -31,43 +31,7 @@ Future<void> exportSalesToTally(BuildContext context, WidgetRef ref, {DateTime? 
         .tallySalesXml(from: request.from, to: request.to, voucherType: request.voucherType),
   );
   if (file == null || !context.mounted) return;
-  await _saveOrShare(context, ref, file);
-}
-
-Future<void> _saveOrShare(BuildContext context, WidgetRef ref, File file) async {
-  final files = ref.read(fileServiceProvider);
-  final choice = await showModalBottomSheet<String>(
-    context: context,
-    builder: (c) => SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ListTile(title: const Text('XML file ready'), subtitle: Text(file.uri.pathSegments.last)),
-          ListTile(
-            leading: const Icon(Icons.save_alt),
-            title: const Text('Save to phone'),
-            onTap: () => Navigator.pop(c, 'save'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.share),
-            title: const Text('Share (email, WhatsApp, Drive...)'),
-            onTap: () => Navigator.pop(c, 'share'),
-          ),
-        ],
-      ),
-    ),
-  );
-  if (!context.mounted) return;
-  try {
-    if (choice == 'save') {
-      final saved = await files.saveToDevice(file, mimeType: 'application/xml');
-      if (saved && context.mounted) showSnack(context, 'Saved ${file.uri.pathSegments.last}');
-    } else if (choice == 'share') {
-      await files.share(file, subject: 'Sales XML');
-    }
-  } catch (e) {
-    if (context.mounted) showError(context, e);
-  }
+  await saveOrShareFile(context, ref, file, title: 'XML file ready', mimeType: 'application/xml', subject: 'Sales XML');
 }
 
 /// Period + voucher type, like the web panel's "Export sales (XML)" form.

@@ -13,7 +13,7 @@ Work is tracked **by task and order, not by dates** (Akash, 15 Dec). Order of ph
 | Docs (DOC) | 3 | 2 | 67 % |
 | Infra (INF) | 8 | 4 | 50 % (INF-05 90 %; INF-02/07/08 release phase) |
 | P0 feature tasks (CORE…REL) | 79 | 6 | ~75 % (code done for all screens; API integration, E2E, release left) |
-| P1 / P2 feature tasks | 16 | 0 | 0 % |
+| P1 / P2 feature tasks | 27 | 0 | menu items of 25 Dec at 90 % |
 
 Update this table whenever task statuses change.
 
@@ -210,6 +210,17 @@ Update this table whenever task statuses change.
 | APP-BNK-02 | Import bank statement PDF (Akash 25 Dec): button in the Bank Book for the main admin and group admins only (`can_import_bank_statements`); choose account and PDF, password asked only when the saved patterns do not open it, check entries and ledgers, save as receipts and payments | P1 | 🟨 | 90 % | Needs web T-231 (`bank-statements`); `features/bank`, `18_import.md`; test `bank_statement_test.dart`. Not tried with a real statement yet |
 | APP-BNK-03 | Search in a bank statement, select all entries found and give them one ledger, before or after saving (Akash 25 Dec) | P1 | 🟨 | 90 % | Web T-231 `PUT bank-statements/{id}/lines`; `18_import.md`; test `bank_statement_test.dart` |
 | APP-MNU-01 | New menu (Akash 24 Dec, nine headings, same as web): tabs Dashboard, Masters, **Billing** (sales, purchase, credit/debit note with stock, accounting vouchers), Reports (Reports, Admin report, GST utility, Financial report) and **Tools**. Credit and debit notes with and without stock are separate lists and forms. Six new reports: supplier-wise, product-wise and monthly purchase, GST ITC and GST output registers, stock categories register | P0 | 🟨 | 90 % | Web T-236..T-238; `menus.dart`, `kReportMenu`; test `menu_test.dart` |
+| APP-NDC-01 | Delivery challan, proforma invoice, purchase challan (Akash 24 Dec menu): list, form, detail, PDF | P1 | 🟨 | 90 % | Web T-240; `20_challans_stock_expense.md`; test `new_documents_test.dart` |
+| APP-NDC-02 | Make a bill from open challans / a proforma ("Add from challan or proforma", "Make sales bill", "Not billed yet" filter) | P1 | 🟨 | 90 % | Web T-240; `source_picker.dart` |
+| APP-NDC-03 | GST expenses voucher and fixed asset GST voucher, input tax credit on / off | P1 | 🟨 | 90 % | Web T-242 |
+| APP-NDC-04 | Stock voucher: goods in or out with a reason | P1 | 🟨 | 90 % | Web T-241; `stock_voucher_form.dart` |
+| APP-SMN-01 | Salesmen master, salesman on sales bills, salesman-wise sales | P1 | 🟨 | 90 % | Web T-239; `tax_and_salesmen_screens.dart` |
+| APP-GRT-01 | GST tax masters: the company's own rates, 40 % included | P1 | 🟨 | 90 % | Web T-246; `tax_and_salesmen_screens.dart` |
+| APP-GSR-01 | GSTR-1 (monthly, IFF), GSTR-3B, GSTR-2A / 2B matching with the portal file | P1 | 🟨 | 90 % | Web T-243; `21_gst_portal.md`. Files not yet tried on the GST portal |
+| APP-EWB-01 | E-way bill: generate, cancel, register, print, login details | P1 | 🟨 | 90 % | Web T-245; `features/gst_portal`, `21_gst_portal.md`. Portal files, not a direct connection; not yet tried on the portal |
+| APP-EIN-01 | E-invoice: generate, cancel, register, login details | P1 | 🟨 | 90 % | Web T-245; same notes as APP-EWB-01 |
+| APP-SET-08 | Company and yearly backup, restore as a new company | P1 | 🟨 | 90 % | Web T-244; `backup_screen.dart`, `16_settings.md` |
+| APP-GRP-04 | Fix: accounting groups all showed "Assets" and a new top-level group was saved with the wrong nature; the app now uses the server's names (asset, liability, income, expense) | P1 | 🟨 | 90 % | `GroupNature.key`; test `new_documents_test.dart` |
 
 ## TST & RELEASE
 
@@ -265,10 +276,11 @@ Admin marks an app version "update required"; that version then shows only the U
 | APP-SAL-11 | Editable line amount (Akash 22 Dec, for rounding): the line editor has **Amount (before GST)**; typing it works the rate back at 4 dp (`GstCalculator.rateForTaxable`), typing qty, rate or discount updates it. Rate field takes 4 decimals and is sent with 2–4 (`formatRate`) | P1 | 🟨 | 90 % | Web T-214 (same rule on the web form) |
 
 ## Post-launch / later (P2) — see `docs/modules/19_future_roadmap.md`
-Offline SQLite sync · thermal/Bluetooth printer · barcode · e-Invoice / e-Way Bill · GSTR-1 ·
-multi-user roles · paid plans · contra voucher · stock journal.
+Offline SQLite sync · thermal/Bluetooth printer · barcode · direct e-invoice / e-way bill connection ·
+multi-user roles · paid plans · contra voucher.
 
 ## Notes log
+- 2026-12-25: APP-NDC-01..04, APP-SMN-01, APP-GRT-01, APP-GSR-01, APP-EWB-01, APP-EIN-01, APP-SET-08: the missing items of the new menu (web T-239..T-246). APP-GRP-04 group nature fix.
 - 2026-12-25: APP-MNU-01 new menu with nine headings; items Akash listed that do not exist yet appear once built (web T-239..T-246).
 - 2026-12-25: APP-BNK-03 search, select all and one ledger for many bank statement entries.
 - 2026-12-25: APP-BNK-01 Bank Book menu and APP-BNK-02 bank statement import for admins (web T-231).

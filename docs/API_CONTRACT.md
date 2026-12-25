@@ -178,3 +178,11 @@ subscribers for "Switch subscriber".
 - `POST …/{id}/password` {password} (422 `PDF_PASSWORD_WRONG`), `GET …/{id}`, `PUT …/{id}/lines/{line}` {counter_ledger_id, selected} → whole statement, `POST …/{id}/commit` → `meta.result` {imported, failed, suspense}, `DELETE …/{id}`.
 - `PUT …/{id}/lines` {line_ids, counter_ledger_id} gives one ledger to many entries, saved ones included; `meta.result` {changed, skipped, failed}. With {line_ids, selected} it sets which entries Save takes.
 - Bank Book rows carry `narration`, `reference` and `account` (all accounts together).
+
+### Missing menu items, 25 Dec (web T-239..T-246; source of truth: web 22-rest-api.md and modules 26, 27, 28)
+- New voucher resources: `delivery-challans`, `proforma-invoices`, `purchase-challans`, `stock-vouchers`, `gst-expenses`, `fixed-assets`; creates send `client_uuid`. A bill made from challans sends `source_voucher_ids`; vouchers carry `sources`, `billed_in`, `salesman`.
+- Masters: `salesmen`, company `gst-rates` (`?active=1` for forms).
+- Group `nature` is `asset`, `liability`, `income` or `expense`.
+- Report keys: `sales-register-salesman`, `gstr-1`, `gstr-3b`, `gstr-2a`, `gstr-2b`, `eway-bill-register`, `e-invoice-register`.
+- `eway-bills` and `e-invoices`: `GET` (register), `GET /pending`, `POST /file` (portal file), `POST /{id}/cancel`; e-way bill `POST`, `/{id}/number`, `GET /{id}/pdf`; e-invoice `POST`, `POST /import`. `portal-logins` `GET`, `PUT/DELETE /{service}` (never returns the password).
+- `gst-statements` `POST` {file, kind, month} for GSTR-2A / 2B; `backup-export` `POST` {financial_year_id?}; `restores` `POST` file → `GET /{id}` → `POST /{id}/start` {name}.

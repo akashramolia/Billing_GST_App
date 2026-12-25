@@ -71,6 +71,7 @@ class _LineEditorState extends ConsumerState<_LineEditor> {
     text: widget.initial == null || _item.discountPct == Decimal.zero ? '' : formatQty(_item.discountPct),
   );
   late final _desc = TextEditingController(text: _item.description ?? '');
+  late final _hsn = TextEditingController(text: _item.hsn ?? '');
 
   /// Line amount after discount, before GST (Akash 22 Dec): typing it works the rate back, e.g. to round the line.
   late final _amount = TextEditingController(text: widget.initial == null ? '' : toApi(_taxableNow()));
@@ -80,11 +81,11 @@ class _LineEditorState extends ConsumerState<_LineEditor> {
   String? _productDescription;
   String? _error;
 
-  bool get _usePurchaseRate => widget.type == VoucherType.purchase || widget.type == VoucherType.debitNote;
+  bool get _usePurchaseRate => !widget.type.isSalesSide;
 
   @override
   void dispose() {
-    for (final c in [_qty, _rate, _disc, _desc, _amount]) {
+    for (final c in [_qty, _rate, _disc, _desc, _hsn, _amount]) {
       c.dispose();
     }
     _amountFocus.dispose();
@@ -155,6 +156,7 @@ class _LineEditorState extends ConsumerState<_LineEditor> {
     _item.qty = widget.financial ? Decimal.one : (decOrNull(_qty.text) ?? Decimal.zero);
     _item.rate = decOrNull(_rate.text) ?? Decimal.zero;
     _item.discountPct = widget.financial ? Decimal.zero : (decOrNull(_disc.text) ?? Decimal.zero);
+    if (widget.type.hasLedgerLines) _item.hsn = _hsn.text.trim().isEmpty ? null : _hsn.text.trim();
     _item.description = _desc.text.trim().isEmpty ? null : _desc.text.trim();
   }
 
@@ -181,7 +183,7 @@ class _LineEditorState extends ConsumerState<_LineEditor> {
   @override
   Widget build(BuildContext context) {
     _sync();
-    final rates = ref.watch(gstRatesProvider).value ?? kDefaultGstRates;
+    final rates = ratesWith(ref.watch(gstRatesProvider).value ?? kDefaultGstRates, _item.gstRate);
     final r = const GstCalculator().line(
       GstLineInput(qty: _item.qty, rate: _item.rate, discountPct: _item.discountPct, gstRate: _item.gstRate),
       interState: widget.interState,
@@ -197,12 +199,16 @@ class _LineEditorState extends ConsumerState<_LineEditor> {
             Text(widget.initial == null ? 'Add line' : 'Edit line', style: Theme.of(context).textTheme.titleMedium),
             if (widget.financial)
               PickerField<String>(
-                label: 'Ledger',
+                label: switch (widget.type) {
+                  VoucherType.gstExpense => 'Expense ledger',
+                  VoucherType.assetPurchase => 'Fixed asset ledger',
+                  _ => 'Ledger',
+                },
                 required: true,
                 value: _item.ledgerName,
                 display: (s) => s,
                 pick: (c) async {
-                  final l = await pickLedger(c, ref, title: 'Select ledger');
+                  final l = await pickCostLedger(c, ref, widget.type);
                   if (l == null) return null;
                   _item.ledgerId = l.id;
                   _item.ledgerName = l.name;
@@ -303,6 +309,15 @@ class _LineEditorState extends ConsumerState<_LineEditor> {
                   prefixText: '₹ ',
                   onChanged: _amountTyped,
                 ),
+              ),
+            if (widget.type.hasLedgerLines)
+              AppTextField(
+                controller: _hsn,
+                label: 'HSN / SAC (optional)',
+                keyboardType: TextInputType.number,
+                validator: (v) => (v ?? '').trim().isEmpty || RegExp(r'^\d{4}(\d{2}(\d{2})?)?$').hasMatch(v!.trim())
+                    ? null
+                    : '4, 6 or 8 digits',
               ),
             AppTextField(controller: _desc, label: 'Description (optional)', maxLines: 3),
             Card(

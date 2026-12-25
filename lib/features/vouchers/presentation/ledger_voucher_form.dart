@@ -261,9 +261,7 @@ class _LedgerVoucherFormState extends ConsumerState<LedgerVoucherForm> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(
-            '${_isEdit ? 'Edit' : 'New'} ${t.label.toLowerCase()}${_v.number == null ? '' : ' ${_v.number}'}',
-          ),
+          title: Text('${_isEdit ? 'Edit' : 'New'} ${t.inText}${_v.number == null ? '' : ' ${_v.number}'}'),
         ),
         body: _loading
             ? const LoadingView()

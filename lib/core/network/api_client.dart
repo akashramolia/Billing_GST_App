@@ -155,12 +155,16 @@ class ApiClient {
     String path,
     String savePath, {
     Map<String, dynamic>? query,
+    String method = 'GET',
+    Object? data,
     CancelToken? cancelToken,
     ProgressCallback? onProgress,
   }) => _guard(() async {
     await _dio.download(
       path,
       savePath,
+      data: data,
+      options: Options(method: method),
       queryParameters: _clean(query),
       cancelToken: cancelToken,
       onReceiveProgress: onProgress,
