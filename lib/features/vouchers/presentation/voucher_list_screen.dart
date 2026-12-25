@@ -51,7 +51,7 @@ class _VoucherListScreenState extends ConsumerState<VoucherListScreen> {
               onSelected: (v) async {
                 if (v == 'tally') exportSalesToTally(context, ref, from: _from, to: _to);
                 if (v == 'import_xml') {
-                  await context.push('/settings/import-sales-xml');
+                  await context.push('/settings/import-sales-xml?only=sales');
                   _controller.refresh();
                 }
               },

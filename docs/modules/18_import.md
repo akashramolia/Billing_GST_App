@@ -1,7 +1,7 @@
 # 18 — Import (Tally / Excel)
 
 **Phase:** Launch — Excel import is needed before launch (Akash, 15 Dec); Tally XML is later ·
-**Tasks:** APP-IMP-01…03 · **API:** `POST /companies/{c}/imports`, `GET /imports/{id}`
+**Tasks:** APP-IMP-01…04 · **API:** `POST /companies/{c}/imports`, `GET /imports/{id}`
 
 ## Flow
 1. Choose import type: Clients, Suppliers, Products, Ledgers (with opening balances), and
@@ -19,6 +19,15 @@ preview of every bill (number, date, client with "(new)", items, total in the fi
 notes) and the lists of new clients and products → **Import N bills** commits the ready ones. Choice:
 import the good bills and skip the rest, or import nothing if any bill has a problem. Bills keep
 their own numbers; numbers already in the books show as "Already in your books" and are skipped.
+
+## Import XML and Export XML: everything (APP-IMP-04, web T-272)
+Tools → **Import XML**: the same screen with **Everything in the file** (default; `type=books_xml`, tick box
+for opening balances → `openings`) or **Sales bills only** (`type=sales_xml`, preselected from the Sales list).
+The preview shows counts and amount per kind with a total, new ledgers and items, and one line per entry with
+its status. Changing what to import clears the check. Commit takes the choices of the upload.
+Tools → **Export XML**: dates, kinds of entries, all masters, opening balances, separate voucher types →
+`GET /exports/books-xml` → save or share. No kinds ticked = masters only. The rules are on the server
+(web `docs/modules/20` and `21`). Both calls wait up to 4 minutes (`kLongRequest`).
 
 ## Import bank statement (APP-BNK-02, web T-231)
 Bank Book → **Import bank statement**, shown only when the user object has `can_import_bank_statements`

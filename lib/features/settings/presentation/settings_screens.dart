@@ -54,10 +54,17 @@ class SettingsScreen extends ConsumerWidget {
               ),
               tile(
                 Icons.upload_file_outlined,
-                'Import sales (XML)',
+                'Import XML',
                 '/settings/import-sales-xml',
                 Accents.green,
-                'Sales bills from your accounting software',
+                'Ledgers, items and every kind of entry',
+              ),
+              tile(
+                Icons.download_outlined,
+                'Export XML',
+                '/settings/export-xml',
+                Accents.green,
+                'For your accounting software or another company',
               ),
               tile(
                 Icons.backup_outlined,
