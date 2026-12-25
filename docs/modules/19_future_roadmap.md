@@ -6,7 +6,6 @@
 | Thermal / Bluetooth printer | 58/80 mm ESC/POS; needs compact invoice format from server (text/raster) |
 | Barcode scanning | `mobile_scanner`; product barcode field needed in Product master + API |
 | Direct e-invoice / e-way bill connection | Portal files work today (`21_gst_portal.md`); direct needs a paid provider (GSP), owner decides |
-| Paid plans / trial / in-app payments | Plan limits already read from API; payments via web or store billing (decision later) |
 | Composition scheme, TCS/TDS, cess, batch/expiry | Data model changes on server first |
 | Push notifications, crash reporting | Needs owner approval (privacy) |
 | Contra voucher (cash ↔ bank) | Not in client list; add if requested |

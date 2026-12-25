@@ -32,4 +32,4 @@ financial year. The user selects the active company at login and can switch from
 - Delete company: only if API allows (`can_delete`); strong confirmation (type company name).
 - Switching company/FY invalidates all company-scoped providers and returns to Dashboard.
 - Last active company id + FY persisted in prefs (ids only) and restored at startup if still valid.
-- Plan limit on number of companies enforced by server (403 `PLAN_LIMIT`).
+- The server may refuse another company (`NOT_AVAILABLE`); the New button is left out when `create_company` is in `unavailable`.

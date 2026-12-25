@@ -9,7 +9,7 @@ import 'session.dart';
 ///
 /// A need is `area.action` (`sales.create`), [any], [owner], or several joined with `|` of which one is enough.
 class Access {
-  const Access({required this.isOwner, this.permissions = const {}});
+  const Access({required this.isOwner, this.permissions = const {}, this.hidden = const {}});
 
   /// The owner, and any user of a server that has no roles yet.
   static const full = Access(isOwner: true);
@@ -22,6 +22,12 @@ class Access {
   /// Area → actions, as the API sends them.
   final Map<String, Set<String>> permissions;
 
+  /// Feature keys the server says this account does not have. Their screens are left out without a word;
+  /// the app must never say why (Akash, 25 Dec).
+  final Set<String> hidden;
+
+  bool has(String? feature) => feature == null || !hidden.contains(feature);
+
   bool can(String need) =>
       isOwner ||
       need.split('|').any((n) {
@@ -31,7 +37,7 @@ class Access {
       });
 
   /// May the user open this app route? A route without a rule in [routeNeeds] is for the owner only.
-  bool canOpen(String route) => can(routeNeeds(route));
+  bool canOpen(String route) => can(routeNeeds(route)) && routeFeatures(route).every(has);
 }
 
 final accessProvider = Provider<Access>((ref) => ref.watch(sessionProvider).value?.access ?? Access.full);
@@ -119,6 +125,20 @@ String reportNeeds(String key) {
   }
   return Access.owner;
 }
+
+/// Features a route needs (web `Features::ALL`), empty for most routes.
+List<String> routeFeatures(String route) => switch (Uri.parse(route).pathSegments) {
+  ['eway-bills', ...] || ['reports', 'eway-bill-register'] => const ['eway_bill'],
+  ['e-invoices', ...] || ['reports', 'e-invoice-register'] => const ['e_invoice'],
+  ['purchases', 'from-pdf', ...] => const ['purchase_pdf'],
+  ['reports', 'gstr-2a' || 'gstr-2b'] => const ['gst_matching'],
+  ['settings', 'import-sales-xml' || 'export-xml'] => const ['xml_transfer'],
+  // One screen for the logins of both portals; hidden when the account has neither.
+  ['settings', 'portal-logins'] => const ['portal_logins'],
+  ['settings', 'users' || 'roles'] => const ['team'],
+  ['companies', 'new'] => const ['create_company'],
+  _ => const [],
+};
 
 /// The permission that opens an app route.
 String routeNeeds(String route) {

@@ -73,7 +73,7 @@ class _ReportsMenuScreenState extends ConsumerState<ReportsMenuScreen> {
     final theme = Theme.of(context);
     final q = _query.trim().toLowerCase();
     final access = ref.watch(accessProvider);
-    bool allowed(ReportDef r) => access.can(reportNeeds(r.key));
+    bool allowed(ReportDef r) => access.canOpen('/reports/${r.key}');
     final sections = [
       for (final m in kReportMenu)
         (

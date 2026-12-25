@@ -33,6 +33,7 @@ flutter run --dart-define=FLAVOR=dev
 - Money/qty/rates are `Decimal`. Never `double`.
 - Posted vouchers: cancel, never delete. Creates send `client_uuid`.
 - Feature-first: `lib/features/<module>/{data,domain,presentation}`; no HTTP in widgets.
+- Never mention plans, prices, upgrades or purchases anywhere in the app (Akash, 25 Dec 2026); it must look as if there were none.
 - Token only in secure storage; no secrets or PII in logs or git.
 - Update `TASKS.md` (status, progress, notes) and the module doc in the same PR as the code.
 - Branch + PR for every change; never push to `main`.

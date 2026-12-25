@@ -31,7 +31,6 @@ void main() {
       'name': 'Shree Traders',
       'email': 's@x.in',
       'mobile': '9876543210',
-      'plan': {'id': 1, 'name': 'Free'},
       'status': 'suspended',
       'companies_count': 2,
       'users_count': 1,
@@ -46,7 +45,6 @@ void main() {
       'vouchers_count': 42,
     });
     expect(s.id, 5);
-    expect(s.planName, 'Free');
     expect(s.isSuspended, isTrue);
     expect(s.companiesCount, 2);
     expect(s.createdAt, isNotNull);
@@ -54,13 +52,6 @@ void main() {
     expect(s.users, hasLength(1));
     expect(s.companies.first['gstin'], '24AAAAA0000A1Z5');
     expect(s.vouchersCount, 42);
-  });
-
-  test('Plan parses price, default and limits', () {
-    final p = const Plan({'id': 1, 'name': 'Free', 'price': '0.00', 'is_default': true, 'limits': <String, dynamic>{}});
-    expect(p.isDefault, isTrue);
-    expect(p.price, '0.00');
-    expect(p.limits, isEmpty);
   });
 
   test('UpdateRequired falls back to the Play Store link', () {

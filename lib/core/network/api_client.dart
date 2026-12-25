@@ -76,7 +76,9 @@ final dioProvider = Provider<Dio>((ref) {
             error.requestOptions.extra['bearer'] == null) {
           ref.read(unauthorizedSignalProvider.notifier).fire();
         }
-        if (status == 403 && error.response?.data is Map && (error.response!.data as Map)['code'] == 'ROLE_FORBIDDEN') {
+        if (status == 403 &&
+            error.response?.data is Map &&
+            const {'ROLE_FORBIDDEN', 'NOT_AVAILABLE'}.contains((error.response!.data as Map)['code'])) {
           ref.read(roleChangedSignalProvider.notifier).fire();
         }
         handler.next(error);

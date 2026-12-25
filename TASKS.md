@@ -84,7 +84,7 @@ Update this table whenever task statuses change.
 | APP-AUTH-05 | Logout (revoke + wipe) and 401 handling | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
 | APP-AUTH-06 | Profile + change password | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
 | APP-AUTH-07 | Delete account (Apple requirement) | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7); Needs DEP-07 |
-| APP-AUTH-08 | Plan screen (limits from API) | P1 | ⬜ | 0 % | |
+| APP-AUTH-08 | Dropped (Akash, 25 Dec): the app never mentions plans | – | – | – | APP-PLN-01 |
 | APP-AUTH-09 | App lock with biometrics | P2 | ⬜ | 0 % | |
 | APP-AUTH-10 | Password self-service (Akash 18 Dec): "Change password" right in Settings → Account and in the admin Account tab; show/hide toggle; new must differ from current; "Forgot current password?" emails a reset link to the signed-in email. Mobile is required at sign-up and must be unique (server message shown under the field) | P0 | 🟨 | 90 % | Needs web PR (mobile unique, password-changed email); verify on device |
 
@@ -251,7 +251,7 @@ Coded 16 Dec (90 %): admin area (`lib/features/admin`), impersonation in `Sessio
 | APP-ADM-03 | Subscribers list (search, status filter, deletion requested) + detail (users, companies, vouchers) | P0 | 🟨 | 90 % | `GET /admin/accounts[/{id}]` |
 | APP-ADM-04 | Add subscriber (owner name, business, email, mobile, password optional → set-password email, plan) | P0 | 🟨 | 90 % | `POST /admin/accounts` |
 | APP-ADM-05 | Suspend / reactivate subscriber | P0 | 🟨 | 90 % | |
-| APP-ADM-06 | Plans page | P1 | 🟨 | 90 % | `GET/POST/PUT /admin/plans` (code, name, price, interval, active) |
+| APP-ADM-06 | Removed (Akash, 25 Dec): managed on the web only | – | – | – | APP-PLN-01 |
 | APP-ADM-07 | Impersonate subscriber (admin token kept safely, banner while impersonating, exit back to admin) | P0 | 🟨 | 90 % | `POST /admin/accounts/{id}/impersonate`, `POST /auth/impersonation/end` |
 | APP-ADM-08 | Switch subscriber from the header while impersonating | P0 | 🟨 | 90 % | |
 | APP-ADM-09 | Admin: locked months on the subscriber page with Unlock | P0 | 🟨 | 90 % | `GET/DELETE /admin/accounts/{id}/month-locks` |
@@ -281,12 +281,14 @@ Admin marks an app version "update required"; that version then shows only the U
 | APP-USR-01 | Roles decide which screens, reports and buttons a user gets (web T-201, Akash 25 Dec) | P0 | 🟨 | 90 % | `core/auth/access.dart`; module 22 |
 | APP-USR-02 | Users screen for the owner: add, edit, turn off, remove, password link | P0 | 🟨 | 90 % | `/users` |
 | APP-USR-03 | Roles screen for the owner | P0 | 🟨 | 90 % | `/roles` |
+| APP-PLN-01 | No word about plans anywhere in the app, admin area included; screens the account does not have are left out silently (Akash 25 Dec, web T-277) | P0 | 🟨 | 90 % | `unavailable` of `/auth/me`; `routeFeatures`; a test looks for the words |
 
 ## Post-launch / later (P2) — see `docs/modules/19_future_roadmap.md`
 Offline SQLite sync · thermal/Bluetooth printer · barcode · direct e-invoice / e-way bill connection ·
-paid plans · contra voucher.
+contra voucher.
 
 ## Notes log
+- 2026-12-25: APP-PLN-01 no word about plans in the app (web T-277).
 - 2026-12-25: APP-USR-01..03 users with roles and permissions (web T-201).
 - 2026-12-25: APP-MNU-02 collapsible menu sections, Cash book and Bank book in Billing (web T-271).
 - 2026-12-25: APP-PUR-07 purchase bill from the supplier's PDF (web T-247).

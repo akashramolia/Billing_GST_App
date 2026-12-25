@@ -13,7 +13,7 @@ import '../../../core/widgets/fields.dart';
 import '../../../core/widgets/states.dart';
 import '../../auth/data/auth_repository.dart';
 
-/// Profile, change password, plan and account deletion (APP-AUTH-06..08).
+/// Profile, change password and account deletion (APP-AUTH-06..08).
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
   @override
@@ -106,9 +106,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           padding: const EdgeInsets.only(bottom: 24),
           children: [
             DetailHeader(
-              pill: user?.roleName ?? user?.planName ?? 'Free',
+              pill: user?.roleName ?? 'Owner',
               pillColor: Accents.green,
-              meta: user?.roleName == null ? 'Plan' : 'Your role',
+              meta: 'Your role',
               title: user?.name ?? '',
               lines: [?user?.email],
               badges: [
