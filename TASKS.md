@@ -277,12 +277,16 @@ Admin marks an app version "update required"; that version then shows only the U
 | APP-NEW-07 | Bug: after logout/impersonation the old account's company list stayed cached (tap did nothing until app restart) | P0 | 🟨 | 90 % | companiesProvider now rebuilds per user |
 | APP-NEW-06 | Group admin role: role-aware admin area, Group admins page (super only), owner shown on subscribers | P0 | 🟨 | 90 % | `admin_role`, `/admin/admins` |
 | APP-SAL-11 | Editable line amount (Akash 22 Dec, for rounding): the line editor has **Amount (before GST)**; typing it works the rate back at 4 dp (`GstCalculator.rateForTaxable`), typing qty, rate or discount updates it. Rate field takes 4 decimals and is sent with 2–4 (`formatRate`) | P1 | 🟨 | 90 % | Web T-214 (same rule on the web form) |
+| APP-USR-01 | Roles decide which screens, reports and buttons a user gets (web T-201, Akash 25 Dec) | P0 | 🟨 | 90 % | `core/auth/access.dart`; module 22 |
+| APP-USR-02 | Users screen for the owner: add, edit, turn off, remove, password link | P0 | 🟨 | 90 % | `/users` |
+| APP-USR-03 | Roles screen for the owner | P0 | 🟨 | 90 % | `/roles` |
 
 ## Post-launch / later (P2) — see `docs/modules/19_future_roadmap.md`
 Offline SQLite sync · thermal/Bluetooth printer · barcode · direct e-invoice / e-way bill connection ·
-multi-user roles · paid plans · contra voucher.
+paid plans · contra voucher.
 
 ## Notes log
+- 2026-12-25: APP-USR-01..03 users with roles and permissions (web T-201).
 - 2026-12-25: APP-MNU-02 collapsible menu sections, Cash book and Bank book in Billing (web T-271).
 - 2026-12-25: APP-PUR-07 purchase bill from the supplier's PDF (web T-247).
 - 2026-12-25: APP-NDC-01..04, APP-SMN-01, APP-GRT-01, APP-GSR-01, APP-EWB-01, APP-EIN-01, APP-SET-08: the missing items of the new menu (web T-239..T-246). APP-GRP-04 group nature fix.

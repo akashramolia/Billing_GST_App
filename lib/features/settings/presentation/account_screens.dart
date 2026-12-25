@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/auth/access.dart';
 import '../../../app/theme.dart';
 import '../../../core/widgets/ui.dart';
 
@@ -51,7 +52,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     try {
       final user = await ref.read(authRepositoryProvider).updateProfile({
         'name': _name.text.trim(),
-        'business_name': _business.text.trim(),
+        if (ref.read(accessProvider).isOwner) 'business_name': _business.text.trim(),
         'mobile': _mobile.text.trim(),
       });
       ref.read(sessionProvider.notifier).setUser(user);
@@ -96,6 +97,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(sessionProvider).value;
+    final isOwner = ref.watch(accessProvider).isOwner;
     return Scaffold(
       appBar: AppBar(title: const Text('Profile & account')),
       body: Form(
@@ -104,9 +106,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           padding: const EdgeInsets.only(bottom: 24),
           children: [
             DetailHeader(
-              pill: user?.planName ?? 'Free',
+              pill: user?.roleName ?? user?.planName ?? 'Free',
               pillColor: Accents.green,
-              meta: 'Plan',
+              meta: user?.roleName == null ? 'Plan' : 'Your role',
               title: user?.name ?? '',
               lines: [?user?.email],
               badges: [
@@ -143,12 +145,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   capitalizeWords: true,
                   serverError: _errors['name'],
                 ),
-                AppTextField(
-                  controller: _business,
-                  label: 'Business name',
-                  capitalizeWords: true,
-                  serverError: _errors['business_name'],
-                ),
+                if (isOwner)
+                  AppTextField(
+                    controller: _business,
+                    label: 'Business name',
+                    capitalizeWords: true,
+                    serverError: _errors['business_name'],
+                  ),
                 AppTextField(
                   controller: _mobile,
                   label: 'Mobile',
@@ -179,19 +182,20 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
               ],
             ),
-            CardSection(
-              'Danger zone',
-              color: Accents.red,
-              children: [
-                NavRow(
-                  icon: Icons.delete_forever_outlined,
-                  title: 'Delete account',
-                  subtitle: 'Removes your account and all companies after 30 days',
-                  destructive: true,
-                  onTap: _deleteAccount,
-                ),
-              ],
-            ),
+            if (isOwner)
+              CardSection(
+                'Danger zone',
+                color: Accents.red,
+                children: [
+                  NavRow(
+                    icon: Icons.delete_forever_outlined,
+                    title: 'Delete account',
+                    subtitle: 'Removes your account and all companies after 30 days',
+                    destructive: true,
+                    onTap: _deleteAccount,
+                  ),
+                ],
+              ),
           ],
         ),
       ),

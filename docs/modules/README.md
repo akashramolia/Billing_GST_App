@@ -23,9 +23,10 @@ validation, edge cases, phase (v1 launch / post-launch) and task IDs in `TASKS.m
 | 16 | [16_settings.md](16_settings.md) | FY, numbering, GST config, invoice format, profile | Launch |
 | 17 | [17_pdf_print_share.md](17_pdf_print_share.md) | PDF view, print, WhatsApp share, exports | Launch |
 | 18 | [18_import.md](18_import.md) | Tally / Excel import | Launch (Excel) / Later (Tally) |
-| 19 | [19_future_roadmap.md](19_future_roadmap.md) | Offline sync, printer, barcode, multi-user | Later |
+| 19 | [19_future_roadmap.md](19_future_roadmap.md) | Offline sync, printer, barcode | Later |
 | 20 | [20_challans_stock_expense.md](20_challans_stock_expense.md) | Challans, proforma, stock, GST expense, fixed asset, salesmen | Post-launch |
 | 21 | [21_gst_portal.md](21_gst_portal.md) | GST returns, e-way bill, e-invoice | Post-launch |
+| 22 | [22_users_roles.md](22_users_roles.md) | Users with roles and permissions | Post-launch |
 
 Common to every business module:
 - Works inside the **active company + financial year** (shown in app bar).

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/auth/access.dart';
 import '../../../app/theme.dart';
 import '../../../app/theme_controller.dart';
 import '../../../core/auth/session.dart';
@@ -29,108 +30,122 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(sessionProvider).value;
     final primary = Theme.of(context).colorScheme.primary;
-    NavRow tile(IconData i, String t, String route, Color c, [String? sub]) =>
-        NavRow(icon: i, title: t, subtitle: sub, color: c, onTap: () => context.push(route));
+    final access = ref.watch(accessProvider);
+    // Nothing for a screen the role does not open.
+    List<Widget> tile(IconData i, String t, String route, Color c, [String? sub]) => [
+      if (access.canOpen(route)) NavRow(icon: i, title: t, subtitle: sub, color: c, onTap: () => context.push(route)),
+    ];
+    final tools = [
+      ...tile(Icons.format_list_numbered, 'Invoice & voucher numbering', '/settings/numbering', Accents.purple),
+      ...tile(
+        Icons.upload_file_outlined,
+        'Import from Excel',
+        '/settings/import',
+        Accents.green,
+        'Clients, suppliers, products, ledgers',
+      ),
+      ...tile(
+        Icons.upload_file_outlined,
+        'Import XML',
+        '/settings/import-sales-xml',
+        Accents.green,
+        'Ledgers, items and every kind of entry',
+      ),
+      ...tile(
+        Icons.download_outlined,
+        'Export XML',
+        '/settings/export-xml',
+        Accents.green,
+        'For your accounting software or another company',
+      ),
+      ...tile(
+        Icons.backup_outlined,
+        'Data backup and restore',
+        '/settings/backup',
+        Accents.teal,
+        'Whole company or one year',
+      ),
+      ...tile(
+        Icons.key_outlined,
+        'E-way bill and e-invoice login',
+        '/settings/portal-logins',
+        AristoColors.orange,
+        'User name and password of the portals',
+      ),
+    ];
+    final company = [
+      ...tile(
+        Icons.business_outlined,
+        'Company details',
+        '/companies/${ref.watch(appContextProvider).value?.company?.id}/edit',
+        primary,
+        'Name, GSTIN, address, logo',
+      ),
+      ...tile(
+        Icons.calendar_month_outlined,
+        'Financial years',
+        '/settings/financial-years',
+        Accents.green,
+        'April to March, lock old years',
+      ),
+      ...tile(
+        Icons.lock_outline,
+        'Month lock',
+        '/settings/month-lock',
+        Accents.red,
+        'Stop changes to bills of a finished month',
+      ),
+      ...tile(
+        Icons.receipt_outlined,
+        'Invoice design & printing',
+        '/settings/invoice',
+        AristoColors.orange,
+        'Classic, Modern or Compact',
+      ),
+      ...tile(
+        Icons.percent,
+        'GST & stock settings',
+        '/settings/gst',
+        Accents.teal,
+        'Round off, negative stock, default ledgers',
+      ),
+    ];
     return Scaffold(
       appBar: const CompanyAppBar(title: 'Tools & utilities'),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
-          CardSection(
-            'Tools & utilities',
-            color: Accents.green,
-            children: [
-              tile(Icons.format_list_numbered, 'Invoice & voucher numbering', '/settings/numbering', Accents.purple),
-              tile(
-                Icons.upload_file_outlined,
-                'Import from Excel',
-                '/settings/import',
-                Accents.green,
-                'Clients, suppliers, products, ledgers',
-              ),
-              tile(
-                Icons.upload_file_outlined,
-                'Import XML',
-                '/settings/import-sales-xml',
-                Accents.green,
-                'Ledgers, items and every kind of entry',
-              ),
-              tile(
-                Icons.download_outlined,
-                'Export XML',
-                '/settings/export-xml',
-                Accents.green,
-                'For your accounting software or another company',
-              ),
-              tile(
-                Icons.backup_outlined,
-                'Data backup and restore',
-                '/settings/backup',
-                Accents.teal,
-                'Whole company or one year',
-              ),
-              tile(
-                Icons.key_outlined,
-                'E-way bill and e-invoice login',
-                '/settings/portal-logins',
-                AristoColors.orange,
-                'User name and password of the portals',
-              ),
-            ],
-          ),
-          CardSection(
-            'Company & settings',
-            children: [
-              tile(
-                Icons.business_outlined,
-                'Company details',
-                '/companies/${ref.watch(appContextProvider).value?.company?.id}/edit',
-                primary,
-                'Name, GSTIN, address, logo',
-              ),
-              tile(
-                Icons.calendar_month_outlined,
-                'Financial years',
-                '/settings/financial-years',
-                Accents.green,
-                'April to March, lock old years',
-              ),
-              tile(
-                Icons.lock_outline,
-                'Month lock',
-                '/settings/month-lock',
-                Accents.red,
-                'Stop changes to bills of a finished month',
-              ),
-              tile(
-                Icons.receipt_outlined,
-                'Invoice design & printing',
-                '/settings/invoice',
-                AristoColors.orange,
-                'Classic, Modern or Compact',
-              ),
-              tile(
-                Icons.percent,
-                'GST & stock settings',
-                '/settings/gst',
-                Accents.teal,
-                'Round off, negative stock, default ledgers',
-              ),
-            ],
-          ),
+          if (tools.isNotEmpty) CardSection('Tools & utilities', color: Accents.green, children: tools),
+          if (company.isNotEmpty) CardSection('Company & settings', children: company),
           CardSection(
             'Account',
             color: Accents.purple,
             children: [
-              tile(Icons.person_outline, 'Profile & account', '/settings/profile', Accents.purple, user?.email),
-              tile(
+              ...tile(Icons.person_outline, 'Profile & account', '/settings/profile', Accents.purple, user?.email),
+              if (access.isOwner) ...[
+                ...tile(
+                  Icons.group_outlined,
+                  'Users',
+                  '/settings/users',
+                  Accents.green,
+                  'People who work in your account',
+                ),
+                ...tile(
+                  Icons.admin_panel_settings_outlined,
+                  'Roles',
+                  '/settings/roles',
+                  Accents.teal,
+                  'What each user may see and do',
+                ),
+              ],
+              ...tile(
                 Icons.password,
                 'Change password',
                 '/settings/password',
                 Accents.purple,
                 'Or email yourself a reset link',
               ),
-              tile(Icons.business_center_outlined, 'Manage companies', '/companies', primary),
+              ...tile(Icons.business_center_outlined, 'Manage companies', '/companies', primary),
             ],
           ),
           CardSection(
@@ -229,25 +244,27 @@ class FinancialYearsScreen extends ConsumerWidget {
                     if (y.isLocked) 'Locked',
                   ].join(' · '),
                   onTap: () => ref.read(appContextProvider.notifier).selectFy(y),
-                  trailing: TextButton(
-                    child: Text(y.isLocked ? 'Unlock' : 'Lock'),
-                    onPressed: () async {
-                      final ok = await confirmDialog(
-                        context,
-                        title: '${y.isLocked ? 'Unlock' : 'Lock'} FY ${y.label}?',
-                        message: y.isLocked
-                            ? 'Vouchers in this year can be created, edited and cancelled again.'
-                            : 'No voucher dated in this year can be created, edited or cancelled until unlocked.',
-                        confirmLabel: y.isLocked ? 'Unlock' : 'Lock',
-                      );
-                      if (!ok || !context.mounted) return;
-                      final done = await runWithProgress(
-                        context,
-                        () => repo.setFyLock(company.id, y.id, !y.isLocked).then((_) => true),
-                      );
-                      if (done == true) await ref.read(appContextProvider.notifier).reload();
-                    },
-                  ),
+                  trailing: y.isLocked && !ref.watch(accessProvider).isOwner
+                      ? null
+                      : TextButton(
+                          child: Text(y.isLocked ? 'Unlock' : 'Lock'),
+                          onPressed: () async {
+                            final ok = await confirmDialog(
+                              context,
+                              title: '${y.isLocked ? 'Unlock' : 'Lock'} FY ${y.label}?',
+                              message: y.isLocked
+                                  ? 'Vouchers in this year can be created, edited and cancelled again.'
+                                  : 'No voucher dated in this year can be created, edited or cancelled until unlocked.',
+                              confirmLabel: y.isLocked ? 'Unlock' : 'Lock',
+                            );
+                            if (!ok || !context.mounted) return;
+                            final done = await runWithProgress(
+                              context,
+                              () => repo.setFyLock(company.id, y.id, !y.isLocked).then((_) => true),
+                            );
+                            if (done == true) await ref.read(appContextProvider.notifier).reload();
+                          },
+                        ),
                 ),
             ],
           ),

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/auth/session.dart';
 import '../core/context/app_context.dart';
+import '../core/widgets/states.dart';
 import '../features/admin/presentation/admin_screens.dart';
 import '../features/auth/presentation/auth_screens.dart';
 import '../features/company/presentation/company_form_screen.dart';
@@ -51,7 +52,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         return '/select-company';
       }
       if (_publicPaths.contains(loc) || loc == '/splash' || loc == '/select-company') return '/dashboard';
-      return null;
+      return user.access.canOpen(state.uri.path) ? null : '/no-access';
     },
     routes: [
       GoRoute(path: '/splash', builder: (_, _) => const _SplashGate()),
@@ -59,6 +60,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/register', builder: (_, _) => const RegisterScreen()),
       GoRoute(path: '/forgot-password', builder: (_, _) => const ForgotPasswordScreen()),
       GoRoute(path: '/select-company', builder: (_, _) => const SelectCompanyScreen()),
+      GoRoute(path: '/no-access', builder: (_, _) => const NoAccessScreen()),
       GoRoute(path: '/companies', builder: (_, _) => const CompanyListScreen()),
       GoRoute(path: '/companies/new', builder: (_, _) => const CompanyFormScreen()),
       GoRoute(
@@ -100,6 +102,20 @@ final routerProvider = Provider<GoRouter>((ref) {
     ],
   );
 });
+
+/// Shown for a screen the user's role does not open (APP-USR-01).
+class NoAccessScreen extends StatelessWidget {
+  const NoAccessScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(),
+    body: const EmptyView(
+      icon: Icons.lock_outline,
+      message: 'Your role does not allow this screen.\nAsk the owner of the business if you need it.',
+    ),
+  );
+}
 
 /// Splash: loading, or an error with retry (server unreachable).
 class _SplashGate extends ConsumerWidget {

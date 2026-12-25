@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/auth/access.dart';
 import '../../core/context/app_context.dart';
 import '../../core/money/money.dart';
 import '../../core/network/api_client.dart';
@@ -25,6 +26,25 @@ class DashboardScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // A role without the figures still gets its quick actions.
+    if (!ref.watch(accessProvider).can('dashboard.view')) {
+      return Scaffold(
+        appBar: const CompanyAppBar(title: 'Dashboard'),
+        body: ListView(
+          padding: const EdgeInsets.all(12),
+          children: const [
+            _QuickActions(),
+            SizedBox(
+              height: 240,
+              child: EmptyView(
+                icon: Icons.waving_hand_outlined,
+                message: 'Welcome. Open your screens from the tabs below.',
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     final value = ref.watch(dashboardProvider);
     return Scaffold(
       appBar: const CompanyAppBar(title: 'Dashboard'),
@@ -175,13 +195,13 @@ class _Kpi {
   final bool alert;
 }
 
-class _KpiCard extends StatelessWidget {
+class _KpiCard extends ConsumerWidget {
   const _KpiCard(this.k, this.color);
   final _Kpi k;
   final Color color;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     // Outlined, colour only on the icon and value (APP-UI-01); low stock shows a red border, not a red box.
     final c = k.alert ? Accents.red : color;
@@ -189,7 +209,7 @@ class _KpiCard extends StatelessWidget {
       margin: EdgeInsets.zero,
       padding: const EdgeInsets.all(12),
       borderColor: k.alert ? Accents.red.withValues(alpha: .45) : null,
-      onTap: () => context.push(k.route),
+      onTap: ref.watch(accessProvider).canOpen(k.route) ? () => context.push(k.route) : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -236,11 +256,12 @@ class _KpiCard extends StatelessWidget {
   }
 }
 
-class _QuickActions extends StatelessWidget {
+class _QuickActions extends ConsumerWidget {
   const _QuickActions();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final access = ref.watch(accessProvider);
     final actions = [
       ('New sale', Icons.receipt_long, '/vouchers/sales/new', Theme.of(context).colorScheme.primary),
       ('Purchase', Icons.shopping_cart, '/vouchers/purchase/new', AristoColors.orange),
@@ -248,7 +269,8 @@ class _QuickActions extends StatelessWidget {
       ('Payment', Icons.call_made, '/vouchers/payment/new', Accents.red),
       ('Add client', Icons.person_add, '/clients/new', Accents.purple),
       ('Add product', Icons.add_box, '/products/new', Accents.teal),
-    ];
+    ].where((a) => access.canOpen(a.$3)).toList();
+    if (actions.isEmpty) return const SizedBox.shrink();
     return SizedBox(
       height: 84,
       child: ListView(

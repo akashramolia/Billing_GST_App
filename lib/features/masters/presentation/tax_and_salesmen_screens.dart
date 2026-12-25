@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/auth/access.dart';
 import '../../../app/theme.dart';
 import '../../../core/data/crud_repository.dart';
 import '../../../core/lookups/lookups.dart';
@@ -89,7 +90,7 @@ class GstTaxMastersScreen extends ConsumerWidget {
 Future<bool?> _openForm(BuildContext context, Widget form) =>
     showModalBottomSheet<bool>(context: context, isScrollControlled: true, useSafeArea: true, builder: (_) => form);
 
-class _MasterList<T> extends StatelessWidget {
+class _MasterList<T> extends ConsumerWidget {
   const _MasterList({
     required this.title,
     required this.countLabel,
@@ -110,10 +111,12 @@ class _MasterList<T> extends StatelessWidget {
   final ValueChanged<T> onTap;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context, WidgetRef ref) => Scaffold(
     appBar: CompanyAppBar(title: title),
     bottomNavigationBar: value.value == null ? null : TotalsBar(count: value.value!.length, countLabel: countLabel),
-    floatingActionButton: FloatingActionButton(onPressed: onAdd, child: const Icon(Icons.add)),
+    floatingActionButton: !ref.watch(accessProvider).can('other_masters.create')
+        ? null
+        : FloatingActionButton(onPressed: onAdd, child: const Icon(Icons.add)),
     body: AsyncView<List<T>>(
       value: value,
       onRetry: onRetry,
@@ -133,7 +136,7 @@ class _MasterList<T> extends StatelessWidget {
                           color: r.active ? Accents.green : AristoColors.muted,
                           title: r.title,
                           subtitle: [?r.subtitle, if (!r.active) 'Not in use'].join(' · '),
-                          onTap: () => onTap(item),
+                          onTap: ref.watch(accessProvider).can('other_masters.edit') ? () => onTap(item) : null,
                         ),
                   ],
                 ),
@@ -235,10 +238,13 @@ class _MasterFormState extends State<_MasterForm> {
             children: [
               Expanded(child: Text(widget.title, style: Theme.of(context).textTheme.titleMedium)),
               if (widget.id != null)
-                IconButton(
-                  tooltip: 'Delete',
-                  icon: const Icon(Icons.delete_outline),
-                  onPressed: _busy ? null : _delete,
+                IfAllowed(
+                  'other_masters.delete',
+                  child: IconButton(
+                    tooltip: 'Delete',
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: _busy ? null : _delete,
+                  ),
                 ),
             ],
           ),

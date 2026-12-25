@@ -32,10 +32,10 @@ customer panel). Its docs define the API and server-side accounting engine.
 - Backend: Laravel REST API + MySQL on Hostinger shared hosting at `aristo.org.in/billing/api/v1`.
   No Firebase.
 - v1 decisions: free plan only (design for future plans), no trial/payments, email+password
-  login, multi-company per subscriber, no per-user permissions, online-only, FIFO stock,
+  login, multi-company per subscriber, users with roles (25 Dec 2026), online-only, FIFO stock,
   selectable invoice formats, WhatsApp share, daily server backups. Work is tracked by task order (see `PLAN.md`), not by dates.
 - Later: offline SQLite sync, thermal/Bluetooth printer, barcode, e-Invoice/e-Way Bill, GSTR-1,
-  multi-user, composition/TCS/TDS/cess/batch, Tally import (P2). Excel import is needed **before launch**.
+  composition/TCS/TDS/cess/batch, Tally import (P2). Excel import is needed **before launch**.
 
 ## 3. Rules an AI must never break
 

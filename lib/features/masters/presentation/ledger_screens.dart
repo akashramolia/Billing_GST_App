@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/auth/access.dart';
 import '../../../core/money/money.dart';
 import '../../../core/network/json.dart';
 import '../../../core/widgets/fields.dart';
@@ -52,12 +53,14 @@ class _LedgerListScreenState extends ConsumerState<LedgerListScreen> {
     final isParty = widget.mode != LedgerMode.ledger;
     return Scaffold(
       appBar: CompanyAppBar(title: _title),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () async {
-          if (await context.push<Ledger>('${_base(widget.mode)}/new') != null) _controller.refresh();
-        },
-        child: const Icon(Icons.add),
-      ),
+      floatingActionButton: !ref.watch(accessProvider).canOpen('${_base(widget.mode)}/new')
+          ? null
+          : FloatingActionButton(
+              onPressed: () async {
+                if (await context.push<Ledger>('${_base(widget.mode)}/new') != null) _controller.refresh();
+              },
+              child: const Icon(Icons.add),
+            ),
       body: PagedListView<Ledger>(
         controller: _controller,
         fetch: repo.list,
@@ -118,6 +121,11 @@ class _LedgerDetailScreenState extends ConsumerState<LedgerDetailScreen> {
 
   String get _txLabel => widget.mode == LedgerMode.client ? 'Sales invoices' : 'Purchases';
 
+  /// New bill, new receipt or payment of this party.
+  List<String> get _quickRoutes => widget.mode == LedgerMode.client
+      ? const ['/vouchers/sales/new', '/vouchers/receipt/new']
+      : const ['/vouchers/purchase/new', '/vouchers/payment/new'];
+
   Future<void> _delete(Ledger l) async {
     final ok = await confirmDialog(
       context,
@@ -156,6 +164,8 @@ class _LedgerDetailScreenState extends ConsumerState<LedgerDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final isParty = widget.mode != LedgerMode.ledger;
+    final access = ref.watch(accessProvider);
+    final area = widget.mode.resource;
     return FutureBuilder<Ledger>(
       future: _future,
       builder: (context, snap) {
@@ -182,7 +192,7 @@ class _LedgerDetailScreenState extends ConsumerState<LedgerDetailScreen> {
               title: Text(l.name),
               bottom: TabBar(tabs: tabs),
               actions: [
-                if (!l.isSystem)
+                if (!l.isSystem && access.can('$area.edit'))
                   IconButton(
                     tooltip: 'Edit',
                     icon: const Icon(Icons.edit),
@@ -198,7 +208,9 @@ class _LedgerDetailScreenState extends ConsumerState<LedgerDetailScreen> {
                   itemBuilder: (_) => [
                     if (isParty) PopupMenuItem(value: 'transactions', child: Text(_txLabel)),
                     const PopupMenuItem(value: 'history', child: Text('History')),
-                    if (l.canDelete)
+                    if (!access.can('$area.delete'))
+                      ...const <PopupMenuEntry<String>>[]
+                    else if (l.canDelete)
                       PopupMenuItem(
                         value: 'delete',
                         child: Text('Delete', style: TextStyle(color: Theme.of(context).colorScheme.error)),
@@ -283,25 +295,24 @@ class _LedgerDetailScreenState extends ConsumerState<LedgerDetailScreen> {
           rows: [('Bank', l.bankName), ('Account no.', l.accountNo), ('IFSC', l.ifsc)],
         ),
         if (widget.mode != LedgerMode.ledger) ...[
-          const SectionTitle('Quick actions', color: Accents.teal),
+          if (_quickRoutes.any(ref.watch(accessProvider).canOpen))
+            const SectionTitle('Quick actions', color: Accents.teal),
           TileGrid(
             children: [
-              MenuTile(
-                title: widget.mode == LedgerMode.client ? 'New sales invoice' : 'New purchase',
-                icon: widget.mode == LedgerMode.client ? Icons.receipt_long : Icons.shopping_cart_outlined,
-                color: Theme.of(context).colorScheme.primary,
-                onTap: () => context.push(
-                  '/vouchers/${widget.mode == LedgerMode.client ? 'sales' : 'purchase'}/new?party_id=${l.id}',
+              if (ref.watch(accessProvider).canOpen(_quickRoutes.first))
+                MenuTile(
+                  title: widget.mode == LedgerMode.client ? 'New sales invoice' : 'New purchase',
+                  icon: widget.mode == LedgerMode.client ? Icons.receipt_long : Icons.shopping_cart_outlined,
+                  color: Theme.of(context).colorScheme.primary,
+                  onTap: () => context.push('${_quickRoutes.first}?party_id=${l.id}'),
                 ),
-              ),
-              MenuTile(
-                title: widget.mode == LedgerMode.client ? 'Record receipt' : 'Record payment',
-                icon: Icons.payments_outlined,
-                color: Accents.green,
-                onTap: () => context.push(
-                  '/vouchers/${widget.mode == LedgerMode.client ? 'receipt' : 'payment'}/new?party_id=${l.id}',
+              if (ref.watch(accessProvider).canOpen(_quickRoutes.last))
+                MenuTile(
+                  title: widget.mode == LedgerMode.client ? 'Record receipt' : 'Record payment',
+                  icon: Icons.payments_outlined,
+                  color: Accents.green,
+                  onTap: () => context.push('${_quickRoutes.last}?party_id=${l.id}'),
                 ),
-              ),
             ],
           ),
         ],

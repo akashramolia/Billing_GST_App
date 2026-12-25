@@ -256,10 +256,14 @@ class TotalsBar extends StatefulWidget {
     this.totals = const {},
     this.labels = const {},
     this.extra = const [],
+    this.belowFab = false,
   });
 
   /// Pre-formatted totals for local lists, e.g. ['Total: ₹ 1,200.00'].
   final List<String> extra;
+
+  /// The bar is the scaffold's bottom bar, so the + button floats above it and never covers it.
+  final bool belowFab;
   final int count;
   final String countLabel;
   final Map<String, dynamic> totals;
@@ -296,7 +300,7 @@ class _TotalsBarState extends State<TotalsBar> {
 
   @override
   Widget build(BuildContext context) {
-    _checkFab();
+    if (!widget.belowFab) _checkFab();
     final theme = Theme.of(context);
     final strong = theme.textTheme.labelLarge?.copyWith(
       fontWeight: FontWeight.w800,

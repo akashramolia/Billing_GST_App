@@ -13,6 +13,7 @@ class SessionController extends AsyncNotifier<AppUser?> {
   @override
   Future<AppUser?> build() async {
     ref.listen(unauthorizedSignalProvider, (_, _) => _expire());
+    ref.listen(roleChangedSignalProvider, (_, _) => refreshUser());
     final token = await ref.read(tokenStoreProvider).read();
     if (token == null) return null;
     try {

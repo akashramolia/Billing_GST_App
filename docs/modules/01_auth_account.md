@@ -4,7 +4,7 @@
 
 ## Purpose
 Subscriber (business owner) signs up and logs in with email + password. One login = one
-subscriber account. End clients never log in. No per-user roles in v1.
+subscriber account. End clients never log in. The owner can add users with roles, see `22_users_roles.md`.
 
 ## Screens
 | Screen | Notes |

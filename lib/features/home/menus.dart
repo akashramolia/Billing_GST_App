@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/auth/access.dart';
+import '../../core/widgets/states.dart';
 import '../../core/widgets/folded_menu.dart';
 import '../../core/widgets/ui.dart';
 import '../company/presentation/company_screens.dart';
@@ -29,13 +31,22 @@ class MenuScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final access = ref.watch(accessProvider);
+    final allowed = [
+      for (final s in sections)
+        MenuSection(s.title, [
+          for (final i in s.items)
+            if (access.canOpen(i.route)) i,
+        ]),
+    ].where((s) => s.items.isNotEmpty).toList();
     final folded = ref.watch(foldedMenuProvider).value ?? const <String>{};
     return Scaffold(
       appBar: CompanyAppBar(title: title),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
-          for (final (n, s) in sections.indexed) ...[
+          if (allowed.isEmpty) const SizedBox(height: 240, child: EmptyView(message: 'Your role has no screens here')),
+          for (final (n, s) in allowed.indexed) ...[
             SectionTitle(
               s.title,
               color: Accents.at(context, n),
