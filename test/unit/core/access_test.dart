@@ -43,7 +43,7 @@ void main() {
 
   test('a billing operator opens only their screens', () {
     final a = operator.access;
-    expect(operator.roleName, 'Billing operator');
+    expect(a.roleName, 'Billing operator');
     for (final r in [
       '/vouchers/sales',
       '/vouchers/sales/new?party_id=4',

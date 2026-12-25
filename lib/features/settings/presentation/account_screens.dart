@@ -8,6 +8,7 @@ import '../../../core/widgets/ui.dart';
 
 import '../../company/presentation/company_screens.dart';
 import '../../../core/auth/session.dart';
+import '../../../core/context/app_context.dart';
 import '../../../core/validators/validators.dart';
 import '../../../core/widgets/fields.dart';
 import '../../../core/widgets/states.dart';
@@ -52,7 +53,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     try {
       final user = await ref.read(authRepositoryProvider).updateProfile({
         'name': _name.text.trim(),
-        if (ref.read(accessProvider).isOwner) 'business_name': _business.text.trim(),
+        if (ref.read(sessionProvider).value?.hasOwnAccount ?? false) 'business_name': _business.text.trim(),
         'mobile': _mobile.text.trim(),
       });
       ref.read(sessionProvider.notifier).setUser(user);
@@ -97,7 +98,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(sessionProvider).value;
-    final isOwner = ref.watch(accessProvider).isOwner;
+    final hasOwnAccount = user?.hasOwnAccount ?? false;
+    final company = ref.watch(appContextProvider).value?.company;
     return Scaffold(
       appBar: AppBar(title: const Text('Profile & account')),
       body: Form(
@@ -106,9 +108,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           padding: const EdgeInsets.only(bottom: 24),
           children: [
             DetailHeader(
-              pill: user?.roleName ?? 'Owner',
+              pill: ref.watch(accessProvider).roleName ?? 'Owner',
               pillColor: Accents.green,
-              meta: 'Your role',
+              meta: company == null ? 'Your role' : 'Your role in ${company.name}',
               title: user?.name ?? '',
               lines: [?user?.email],
               badges: [
@@ -145,7 +147,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   capitalizeWords: true,
                   serverError: _errors['name'],
                 ),
-                if (isOwner)
+                if (hasOwnAccount)
                   AppTextField(
                     controller: _business,
                     label: 'Business name',
@@ -182,7 +184,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
               ],
             ),
-            if (isOwner)
+            if (hasOwnAccount)
               CardSection(
                 'Danger zone',
                 color: Accents.red,

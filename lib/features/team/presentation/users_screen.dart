@@ -14,7 +14,7 @@ import '../../company/data/company.dart';
 import '../../company/data/company_repository.dart';
 import '../data/team.dart';
 
-/// Tools → Users (APP-USR-02): the people who log in to the owner's account, each with a role.
+/// Tools → Users (APP-USR-02): the people who work in the owner's companies, each with a role.
 class UsersScreen extends ConsumerWidget {
   const UsersScreen({super.key});
 
@@ -58,7 +58,7 @@ class UsersScreen extends ConsumerWidget {
       context,
       title: 'Remove ${u.name}?',
       message:
-          'They are logged out and can no longer log in to your account. '
+          'They can no longer open your companies. '
           'Bills and entries they made stay, with their name in History.',
       confirmLabel: 'Remove',
       destructive: true,
@@ -159,7 +159,6 @@ class _UserFormState extends ConsumerState<UserForm> {
   late final _name = TextEditingController(text: widget.user?.name);
   late final _email = TextEditingController(text: widget.user?.email);
   late final _mobile = TextEditingController(text: widget.user?.mobile);
-  final _password = TextEditingController();
   late TeamRole? _role = widget.roles.where((r) => r.id == widget.user?.roleId).firstOrNull;
   late final Set<int> _companies = {for (final c in widget.user?.companies ?? const []) c.id};
   String? _companyError;
@@ -170,7 +169,7 @@ class _UserFormState extends ConsumerState<UserForm> {
 
   @override
   void dispose() {
-    for (final c in [_name, _email, _mobile, _password]) {
+    for (final c in [_name, _email, _mobile]) {
       c.dispose();
     }
     super.dispose();
@@ -186,24 +185,17 @@ class _UserFormState extends ConsumerState<UserForm> {
     );
     if (!valid || _companyError != null) return;
     setState(() => _busy = true);
-    final mobile = _mobile.text.trim();
     try {
       await ref.read(teamRepositoryProvider).saveUser(widget.user?.id, {
         'name': _name.text.trim(),
-        'mobile': mobile.isEmpty ? null : mobile,
+        'mobile': _mobile.text.trim(),
         'account_role_id': _role?.id,
         'company_ids': _companies.toList(),
         if (_isNew) 'email': _email.text.trim(),
-        if (_isNew && _password.text.isNotEmpty) 'password': _password.text,
         if (!_isNew) 'is_active': _active,
       });
       if (!mounted) return;
-      showSnack(
-        context,
-        _isNew && _password.text.isEmpty
-            ? 'User added. We emailed them a link to set their password.'
-            : (_isNew ? 'User added' : 'User saved'),
-      );
+      showSnack(context, _isNew ? 'User added. We sent them an email.' : 'User saved');
       Navigator.pop(context, true);
     } catch (e) {
       if (mounted) {
@@ -294,29 +286,24 @@ class _UserFormState extends ConsumerState<UserForm> {
           if (widget.companies.isNotEmpty) ..._companyTicks(context),
           AppTextField(
             controller: _mobile,
-            label: 'Mobile',
+            label: 'Mobile number',
+            required: true,
             keyboardType: TextInputType.phone,
             maxLength: 10,
             validator: Validators.mobile,
             serverError: _errors['mobile'],
           ),
-          if (_isNew) ...[
-            AppTextField(
-              controller: _password,
-              label: 'Password (optional)',
-              obscureText: true,
-              validator: (v) => v == null || v.isEmpty ? null : Validators.password(v),
-              serverError: _errors['password'],
-            ),
+          if (_isNew)
             Text(
-              'Leave the password empty to email them a link to set their own.',
+              'We email them a login ID and password. If they already use Aristo, they keep their login '
+              'and get an email that you added them.',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AristoColors.muted),
-            ),
-          ] else
+            )
+          else
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Can log in'),
-              subtitle: const Text('Turn off to log them out everywhere'),
+              title: const Text('Has access'),
+              subtitle: const Text('Turn off to stop them opening your companies'),
               value: _active,
               onChanged: (v) => setState(() => _active = v),
             ),

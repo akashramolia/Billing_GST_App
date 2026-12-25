@@ -7,6 +7,7 @@ import '../../../core/auth/session.dart';
 import '../../admin/presentation/admin_screens.dart' show showSwitchSubscriber, exitImpersonation;
 import '../../../core/auth/token_store.dart';
 import '../../../core/context/app_context.dart';
+import '../../../core/widgets/ui.dart';
 import '../../../core/widgets/fields.dart';
 import '../../../core/widgets/paged_list.dart' show TotalsBar;
 import '../../../core/widgets/states.dart';
@@ -39,7 +40,7 @@ class SelectCompanyScreen extends ConsumerWidget {
           ),
         ],
       ),
-      floatingActionButton: !ref.watch(accessProvider).canOpen('/companies/new')
+      floatingActionButton: !ref.watch(mayCreateCompanyProvider)
           ? null
           : FloatingActionButton.extended(
               onPressed: () => context.push('/companies/new'),
@@ -50,7 +51,7 @@ class SelectCompanyScreen extends ConsumerWidget {
         value: companies,
         onRetry: () => ref.invalidate(companiesProvider),
         builder: (list) => list.isEmpty
-            ? !ref.watch(accessProvider).isOwner
+            ? !(ref.watch(sessionProvider).value?.hasOwnAccount ?? false)
                   ? const EmptyView(
                       message: 'No company is assigned to you yet. Ask the owner of the business.',
                       icon: Icons.business,
@@ -65,7 +66,9 @@ class SelectCompanyScreen extends ConsumerWidget {
                     )
             : ListView(
                 children: [
-                  for (final c in list)
+                  for (final (n, c) in _byBusiness(list).indexed) ...[
+                    if (_severalBusinesses(list) && (n == 0 || _byBusiness(list)[n - 1].businessName != c.businessName))
+                      SectionTitle(c.businessName ?? ''),
                     ListTile(
                       leading: companyAvatar(c),
                       title: Text(c.name),
@@ -82,12 +85,22 @@ class SelectCompanyScreen extends ConsumerWidget {
                         }
                       },
                     ),
+                  ],
                 ],
               ),
       ),
     );
   }
 }
+
+/// Companies of several subscribers: show whose each one is (APP-USR-05).
+bool _severalBusinesses(List<Company> list) => {for (final c in list) c.businessName}.length > 1;
+
+List<Company> _byBusiness(List<Company> list) => [...list]
+  ..sort((a, b) {
+    final business = (a.businessName ?? '').compareTo(b.businessName ?? '');
+    return business != 0 ? business : a.name.compareTo(b.name);
+  });
 
 /// Company master list (APP-COM-02).
 class CompanyListScreen extends ConsumerWidget {
@@ -126,13 +139,14 @@ class CompanyListScreen extends ConsumerWidget {
     final companies = ref.watch(companiesProvider);
     final active = ref.watch(appContextProvider).value?.company?.id;
     final access = ref.watch(accessProvider);
-    final mayEdit = access.can('company.use');
+    bool mayEdit(Company c) => (c.access ?? access).can('company.use');
+    final several = _severalBusinesses(companies.value ?? const []);
     return Scaffold(
       appBar: AppBar(title: const Text('Companies')),
       bottomNavigationBar: companies.value == null
           ? null
-          : TotalsBar(count: companies.value!.length, countLabel: 'companies'),
-      floatingActionButton: !access.canOpen('/companies/new')
+          : TotalsBar(belowFab: true, count: companies.value!.length, countLabel: 'companies'),
+      floatingActionButton: !ref.watch(mayCreateCompanyProvider)
           ? null
           : FloatingActionButton(onPressed: () => context.push('/companies/new'), child: const Icon(Icons.add)),
       body: AsyncView<List<Company>>(
@@ -146,8 +160,8 @@ class CompanyListScreen extends ConsumerWidget {
                 ListTile(
                   leading: companyAvatar(c),
                   title: Text(c.name),
-                  subtitle: Text([c.gstin, c.stateName].whereType<String>().join(' · ')),
-                  trailing: !mayEdit && c.id == active
+                  subtitle: Text([if (several) c.businessName, c.gstin, c.stateName].whereType<String>().join(' · ')),
+                  trailing: !mayEdit(c) && c.id == active
                       ? null
                       : PopupMenuButton<String>(
                           onSelected: (v) async {
@@ -164,13 +178,13 @@ class CompanyListScreen extends ConsumerWidget {
                           itemBuilder: (_) => [
                             if (c.id != active)
                               const PopupMenuItem(value: 'switch', child: Text('Switch to this company')),
-                            if (mayEdit) const PopupMenuItem(value: 'edit', child: Text('Edit')),
-                            if (c.canDelete && access.isOwner)
+                            if (mayEdit(c)) const PopupMenuItem(value: 'edit', child: Text('Edit')),
+                            if (c.canDelete && (c.access ?? access).isOwner)
                               const PopupMenuItem(value: 'delete', child: Text('Delete')),
                           ],
                         ),
                   selected: c.id == active,
-                  onTap: mayEdit ? () => context.push('/companies/${c.id}/edit') : null,
+                  onTap: mayEdit(c) ? () => context.push('/companies/${c.id}/edit') : null,
                 ),
             ],
           ),
@@ -230,7 +244,13 @@ class _ContextSwitcher extends ConsumerWidget {
                 ListTile(
                   leading: companyAvatar(c),
                   title: Text(c.name),
-                  subtitle: c.gstin == null ? null : Text(c.gstin!),
+                  subtitle: switch ([
+                    if (_severalBusinesses(list)) c.businessName,
+                    c.gstin,
+                  ].whereType<String>().join(' · ')) {
+                    '' => null,
+                    final s => Text(s),
+                  },
                   trailing: c.id == ctx.company?.id ? const Icon(Icons.check) : null,
                   onTap: () {
                     Navigator.pop(context);

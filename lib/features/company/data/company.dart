@@ -1,3 +1,4 @@
+import '../../../core/auth/access.dart';
 import '../../../core/network/json.dart';
 
 class Company {
@@ -16,6 +17,8 @@ class Company {
     this.pincode,
     this.logoUrl,
     this.canDelete = true,
+    this.businessName,
+    this.access,
   });
 
   final int id;
@@ -32,6 +35,12 @@ class Company {
   final String? pincode;
   final String? logoUrl;
   final bool canDelete;
+
+  /// The subscriber the company belongs to; a user can work for several (APP-USR-05).
+  final String? businessName;
+
+  /// What the user may do in this company. Only the list of companies sends it.
+  final Access? access;
 
   factory Company.fromJson(Map<String, dynamic> j) {
     final state = j.mapOrNull('state');
@@ -50,6 +59,11 @@ class Company {
       pincode: j.strOrNull('pincode'),
       logoUrl: j.strOrNull('logo_url'),
       canDelete: j.boolOf('can_delete', true),
+      businessName: j.strOrNull('business_name'),
+      access: switch (j.mapOrNull('access')) {
+        null => null,
+        final a => Access.fromJson(a),
+      },
     );
   }
 }

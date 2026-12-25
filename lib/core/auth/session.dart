@@ -28,6 +28,8 @@ class SessionController extends AsyncNotifier<AppUser?> {
 
   Future<void> login(String email, String password) async {
     final result = await _repo.login(email, password);
+    // Whoever has several companies chooses one after every login (Akash, 25 Dec).
+    await AppContextController.clearSaved();
     await ref.read(tokenStoreProvider).save(result.token);
     state = AsyncData(result.user);
     // Reload the full profile in the background.
