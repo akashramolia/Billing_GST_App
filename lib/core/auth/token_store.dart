@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart' show ImageProvider, NetworkImage;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import '../config/env.dart';
+
 /// Holds the Sanctum token. Persisted only in secure storage
 /// (Keychain / Keystore), cached in memory for request headers.
 class TokenStore {
@@ -72,5 +74,13 @@ class TokenStore {
 final tokenStoreProvider = Provider<TokenStore>((ref) => TokenStore());
 
 /// Image from an authenticated API URL (e.g. company logo), sent with the Bearer token.
+/// The token goes only to the API's own host over https, never to another server (security review, Dec 2026).
 ImageProvider authNetworkImage(String url, String? token) =>
-    NetworkImage(url, headers: token == null ? null : {'Authorization': 'Bearer $token'});
+    NetworkImage(url, headers: token == null || !sendsTokenTo(url) ? null : {'Authorization': 'Bearer $token'});
+
+/// True when [url] is on the same https host as the API.
+bool sendsTokenTo(String url) {
+  final target = Uri.tryParse(url);
+  final api = Uri.tryParse(Env.apiBaseUrl);
+  return target != null && api != null && target.scheme == 'https' && target.host == api.host;
+}
