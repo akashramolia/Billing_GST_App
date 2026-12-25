@@ -17,8 +17,12 @@ Narration.
   of the purchase voucher, if provided).
 - Supplier-wise history lives on the supplier detail screen; Purchase Register in reports.
 
+A purchase can also hold charges typed by hand: **Add charge** under the items, with a charges ledger, the amount before
+GST and the GST % (web T-273).
+
 ## Purchase bill from PDF (APP-PUR-07, Akash 25 Dec; web T-247)
 Vouchers → Purchase → **Purchase bill from PDF**, or the PDF button on the purchase list. Choose the supplier's
 PDF, check the supplier, bill no., dates and lines (tap a line to change it), save. The server reads the PDF and does
 all sums and checks again after every change; problems stop the save, warnings do not. New suppliers and products are
-marked and added on save. A bill already in the books shows **Open the saved bill**. Scans and photos cannot be read.
+marked and added on save. Loading, freight, packing and the like are marked **CHARGE** and go to an expense ledger, not to
+a product (web T-273); in the line editor choose Product or Charge, and the ledger. A bill already in the books shows **Open the saved bill**. Scans and photos cannot be read.

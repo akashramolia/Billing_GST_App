@@ -144,6 +144,10 @@ class VoucherItem {
   /// A charge after tax on a bill from Tally; it is not copied to a new bill.
   final bool isOtherCharge;
 
+  /// Loading, freight and the like on a purchase bill (web T-273), or a line of a voucher made of ledgers:
+  /// a ledger and an amount before GST, no product.
+  bool get isLedgerLine => productId == null && ledgerId != null && !isOtherCharge;
+
   factory VoucherItem.fromJson(Map<String, dynamic> j) {
     final p = j.mapOrNull('product');
     final l = j.mapOrNull('ledger');
@@ -155,12 +159,12 @@ class VoucherItem {
       productName: j.str('product_name', p?.str('name') ?? j.str('ledger_name', l?.str('name') ?? '')),
       description: j.strOrNull('description'),
       hsn: j.strOrNull('hsn_sac') ?? j.strOrNull('hsn_code') ?? p?.strOrNull('hsn_sac'),
-      qty: j.decOrNull('qty') ?? Decimal.one,
+      qty: ledgerLine ? Decimal.one : j.decOrNull('qty') ?? Decimal.one,
       unitCode: j.strOrNull('unit') ?? j.strOrNull('unit_code') ?? p?.mapOrNull('unit')?.strOrNull('code'),
       rate:
           (ledgerLine ? j.decOrNull('taxable_amount') : null) ??
           j.dec('rate').let((r) => r == Decimal.zero && !stockLine ? j.dec('amount') : r),
-      discountPct: j.dec('discount_pct'),
+      discountPct: ledgerLine ? Decimal.zero : j.dec('discount_pct'),
       gstRate: j.dec('gst_rate'),
       taxable: j.decOrNull('taxable_amount') ?? j.decOrNull('taxable'),
       cgst: j.decOrNull('cgst_amount') ?? j.decOrNull('cgst'),
@@ -599,7 +603,7 @@ class Voucher {
             'reason': reason,
             'note_type': financialNote ? 'financial' : 'item',
           },
-          'items': items.map((i) => i.toJson(financial: usesLedgerLines)).toList(),
+          'items': items.map((i) => i.toJson(financial: usesLedgerLines || i.isLedgerLine)).toList(),
         };
       case VoucherType.stockJournal:
         return {...base, 'reason': reason, 'items': items.map((i) => i.toStockJson()).toList()};

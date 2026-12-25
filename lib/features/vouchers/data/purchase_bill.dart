@@ -47,6 +47,12 @@ class BillLine {
 
   /// The name on the PDF, which can differ from the product it is saved under.
   String get billName => raw.str('bill_name');
+
+  /// Loading, freight and the like: booked to the expense [ledger] instead of a product (web T-273).
+  bool get isCharge => raw.boolOf('charge');
+
+  /// Empty = the server picks the one that fits.
+  String get ledger => raw.str('ledger');
   String get qty => raw.str('qty');
   String get rate => raw.str('rate');
   String get discount => raw.str('discount_pct', '0');

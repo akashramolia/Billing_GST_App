@@ -185,6 +185,8 @@ subscribers for "Switch subscriber".
 
 ### Purchase bill from PDF (25 Dec, web T-247, web module 29)
 - `POST /companies/{c}/purchases/from-pdf` multipart `file` (PDF ≤ 10 MB) → a draft; nothing is stored. The app changes the draft and sends all of it to `POST …/check` (sums, `problems`, `warnings` in `meta.check`) and `POST …/save` (the purchase; same `client_uuid` = same purchase).
+- Lines with `charge` true go to the expense ledger named in `ledger` (null = the server picks); the check gives `ledger_id` (null = added on save) and `ledger_name` (web T-273).
+- `POST`/`PUT /purchases` also take charges: items `{ledger_id, amount, gst_rate, description, hsn_sac}` without `product_id`; they come back with `is_purchase_charge` true. An edit must send them back.
 - `product_id` / `supplier_id` null in the check = added on save. Error codes: `BILL_SCANNED`, `BILL_LOCKED`, `BILL_UNREADABLE`, `BILL_EMPTY`, `DUPLICATE_BILL`, `VALIDATION_FAILED`.
 
 ### Missing menu items, 25 Dec (web T-239..T-246; source of truth: web 22-rest-api.md and modules 26, 27, 28)

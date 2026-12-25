@@ -88,7 +88,7 @@ class _Repo implements PurchaseBillRepository {
 
 /// APP-PUR-07: purchase bill from the supplier's PDF.
 void main() {
-  Future<int?> Function() pump(WidgetTester t, _Repo repo) {
+  Future<int?> Function() pump(WidgetTester t, _Repo repo, [Map<String, dynamic>? bill]) {
     int? opened;
     return () async {
       if (opened != null) return opened;
@@ -105,7 +105,11 @@ void main() {
           child: MaterialApp(
             theme: AppTheme.build(AppThemeKey.aristo),
             home: Scaffold(
-              body: PurchaseBillReview(draft: BillDraft(_bill()), onAnother: () {}, onSaved: (id) => opened = id),
+              body: PurchaseBillReview(
+                draft: BillDraft(bill ?? _bill()),
+                onAnother: () {},
+                onSaved: (id) => opened = id,
+              ),
             ),
           ),
         ),
@@ -151,6 +155,66 @@ void main() {
     await t.tap(find.text('Remove'));
     await t.pumpAndSettle();
     expect(repo.sent.last['items'], hasLength(1));
+  });
+
+  testWidgets('a charge goes to a ledger and can be made a product', (t) async {
+    final repo = _Repo();
+    final bill = _bill();
+    (bill['items'] as List).add({
+      'name': 'FORWORDING',
+      'bill_name': 'FORWORDING',
+      'charge': true,
+      'ledger': 'Freight & Forwarding Charges',
+      'qty': '1',
+      'rate': '250',
+      'discount_pct': '0',
+      'gst_rate': '18',
+    });
+    await pump(t, repo, bill)();
+    expect(find.text('Freight & Forwarding Charges'), findsOneWidget);
+    expect(find.text('On the bill: FORWORDING'), findsOneWidget);
+    expect(find.text('CHARGE'), findsOneWidget);
+    expect(find.text('NEW LEDGER'), findsOneWidget);
+
+    await t.tap(find.text('Freight & Forwarding Charges'));
+    await t.pumpAndSettle();
+    await t.enterText(find.widgetWithText(TextFormField, 'Freight & Forwarding Charges'), 'Freight Inward');
+    await t.tap(find.text('Done'));
+    await t.pumpAndSettle();
+    final sent = (repo.sent.last['items'] as List).last as Map;
+    expect([sent['charge'], sent['ledger'], sent['rate']], [true, 'Freight Inward', '250']);
+
+    await t.tap(find.text('Freight Inward'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Product'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Done'));
+    await t.pumpAndSettle();
+    final product = (repo.sent.last['items'] as List).last as Map;
+    expect([product['charge'], product['ledger'], product['name']], [false, null, 'FORWORDING']);
+  });
+
+  test('an edited purchase sends its charges back as ledger lines', () {
+    final v = Voucher.fromJson({
+      'id': 1,
+      'date': '2026-12-25',
+      'items': [
+        {'product_id': 4, 'product_name': 'Bright bar', 'qty': '154.000', 'rate': '88.0000', 'gst_rate': '18.00'},
+        {
+          'ledger_id': 9,
+          'ledger_name': 'Freight Inward',
+          'description': 'FORWORDING',
+          'qty': '2.000',
+          'rate': '125.0000',
+          'taxable_amount': '250.00',
+          'gst_rate': '18.00',
+          'line_total': '295.00',
+        },
+      ],
+    }, VoucherType.purchase);
+    final items = v.toRequest(clientUuid: 'x')['items'] as List;
+    expect((items.first as Map)['product_id'], 4);
+    expect(items.last, {'ledger_id': 9, 'description': 'FORWORDING', 'amount': '250.00', 'gst_rate': '18.00'});
   });
 
   testWidgets('a problem stops the save, a bill already entered can be opened', (t) async {

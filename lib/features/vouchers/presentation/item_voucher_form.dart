@@ -200,7 +200,7 @@ class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
 
   String? _stockCheck(VoucherItem item, CompanySettings settings, {VoucherItem? replacing}) {
     if (!t.reducesStock || item.isService || item.availableStock == null || settings.allowNegativeStock) return null;
-    if (_ledgerLines) return null;
+    if (_ledgerLines || item.productId == null) return null;
     final others = _v.items
         .where((i) => !identical(i, replacing) && i.productId == item.productId)
         .fold(Decimal.zero, (a, i) => a + i.qty);
@@ -212,13 +212,13 @@ class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
     return null;
   }
 
-  Future<void> _editLine(List<IndianState> states, CompanySettings settings, [int? index]) async {
+  Future<void> _editLine(List<IndianState> states, CompanySettings settings, {int? index, bool charge = false}) async {
     final current = index == null ? null : _v.items[index];
     final result = await showLineEditor(
       context,
       type: t,
       interState: _interState(states),
-      financial: _ledgerLines,
+      financial: _ledgerLines || charge || (current?.isLedgerLine ?? false),
       initial: current,
       extraValidation: (item) => _stockCheck(item, settings, replacing: current),
     );
@@ -270,7 +270,11 @@ class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
     if (full != null && mounted) {
       setState(() {
         _v.isInterState = full.isInterState;
-        _v.items = full.items.map((i) => i.copy()).toList();
+        // Charges of a purchase bill are not returned with the goods.
+        _v.items = [
+          for (final i in full.items)
+            if (i.productId != null) i.copy(),
+        ];
         if (_usesPos) {
           _v.placeOfSupplyStateId = full.placeOfSupplyStateId;
           _v.placeOfSupplyName = full.placeOfSupplyName;
@@ -562,6 +566,15 @@ class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
               label: Text(_ledgerLines ? 'Add line' : 'Add item'),
             ),
           for (var i = 0; i < _v.items.length; i++) _lineCard(i, inter, stateList, settings),
+          if (t == VoucherType.purchase)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                icon: const Icon(Icons.add),
+                label: const Text('Add charge (loading, freight, packing)'),
+                onPressed: () => _editLine(stateList, settings, charge: true),
+              ),
+            ),
           if (_v.items.isNotEmpty) _taxSummary(inter, settings),
         ],
       ),
@@ -677,7 +690,7 @@ class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
       GstLineInput(qty: item.qty, rate: item.rate, discountPct: item.discountPct, gstRate: item.gstRate),
       interState: inter,
     );
-    final financial = _ledgerLines;
+    final financial = _ledgerLines || item.isLedgerLine;
     return Dismissible(
       key: ObjectKey(item),
       direction: DismissDirection.endToStart,
@@ -694,7 +707,7 @@ class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
       child: Card(
         margin: const EdgeInsets.symmetric(vertical: 4),
         child: ListTile(
-          onTap: () => _editLine(states, settings, i),
+          onTap: () => _editLine(states, settings, index: i),
           title: Text(item.productName),
           subtitle: Text(
             [

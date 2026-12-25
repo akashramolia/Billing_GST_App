@@ -201,6 +201,7 @@ class _LineEditorState extends ConsumerState<_LineEditor> {
               PickerField<String>(
                 label: switch (widget.type) {
                   VoucherType.gstExpense => 'Expense ledger',
+                  VoucherType.purchase => 'Charges ledger',
                   VoucherType.assetPurchase => 'Fixed asset ledger',
                   _ => 'Ledger',
                 },
