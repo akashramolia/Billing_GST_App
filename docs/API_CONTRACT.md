@@ -161,7 +161,7 @@ subscribers for "Switch subscriber".
 
 - `GET /companies/{c}/ledgers/{id}/balance?as_of=` → `{balance (signed, + = Dr), amount, balance_type}` (closing as of date); ledger/client/supplier list rows carry `balance`, `balance_type`.
 - `DELETE` on each voucher type's path → 204; 422 `FY_LOCKED` / `VOUCHER_HAS_NOTES` / `BILL_HAS_ADJUSTMENTS` when refused.
-- `POST /companies/{c}/invoice-qr` (multipart `qr`), `DELETE /companies/{c}/invoice-qr`; settings return `invoice_qr_url`.
+- Payment QR (web T-265): bills print a QR made from the `upi_id` setting (`name@bank`, 422 otherwise). No QR image upload; `invoice_qr_url` is gone.
 - PDF without `format` → invoice's own `template`, else company default. App sends `template` on create only when the user picked one ("Company default" = null).
 - Lists return `meta.totals` over the whole filtered result: vouchers `{amount}`, ledgers `{debit, credit}`, products `{stock_value}`, admin accounts `{companies, users}`.
 - Group admin: `/auth/me.admin_role` = `super|group`; `GET/POST /admin/admins`, `PUT /admin/admins/{id}` (super only); subscriber rows `admin: {id, name}`; super: `PUT /admin/accounts/{id}/admin {admin_id|null}`, `admin_id` on POST /admin/accounts; admins meta.totals `{count, accounts}`.
@@ -179,6 +179,10 @@ subscribers for "Switch subscriber".
 - `POST …/{id}/password` {password} (422 `PDF_PASSWORD_WRONG`), `GET …/{id}`, `PUT …/{id}/lines/{line}` {counter_ledger_id, selected} → whole statement, `POST …/{id}/commit` → `meta.result` {imported, failed, suspense}, `DELETE …/{id}`.
 - `PUT …/{id}/lines` {line_ids, counter_ledger_id} gives one ledger to many entries, saved ones included; `meta.result` {changed, skipped, failed}. With {line_ids, selected} it sets which entries Save takes.
 - Bank Book rows carry `narration`, `reference` and `account` (all accounts together).
+
+### Purchase bill from PDF (25 Dec, web T-247, web module 29)
+- `POST /companies/{c}/purchases/from-pdf` multipart `file` (PDF ≤ 10 MB) → a draft; nothing is stored. The app changes the draft and sends all of it to `POST …/check` (sums, `problems`, `warnings` in `meta.check`) and `POST …/save` (the purchase; same `client_uuid` = same purchase).
+- `product_id` / `supplier_id` null in the check = added on save. Error codes: `BILL_SCANNED`, `BILL_LOCKED`, `BILL_UNREADABLE`, `BILL_EMPTY`, `DUPLICATE_BILL`, `VALIDATION_FAILED`.
 
 ### Missing menu items, 25 Dec (web T-239..T-246; source of truth: web 22-rest-api.md and modules 26, 27, 28)
 - New voucher resources: `delivery-challans`, `proforma-invoices`, `purchase-challans`, `stock-vouchers`, `gst-expenses`, `fixed-assets`; creates send `client_uuid`. A bill made from challans sends `source_voucher_ids`; vouchers carry `sources`, `billed_in`, `salesman`.

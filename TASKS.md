@@ -203,6 +203,7 @@ Update this table whenever task statuses change.
 | APP-SET-05 | About, legal links, theme | P0 | 🟨 | 80 % | About + support email done; legal URLs need OWN-04 |
 | APP-SET-06 | Backup info screen | P1 | 🟨 | 90 % | Code done; verify on staging (phase 7) |
 | APP-SET-07 | Month lock (Akash 24 Dec): Settings → Month lock; bills of a locked month open read-only until the owner or an Aristo admin unlocks | P0 | 🟨 | 90 % | Web T-227; `month_lock_screen.dart`, `16_settings.md` |
+| APP-PUR-07 | Purchase bill from the supplier's PDF (Akash 25 Dec): choose the PDF, check and correct supplier, bill no., dates and lines, save as a purchase; new supplier and products are added | P1 | 🟨 | 90 % | Web T-247 (live); `purchase_from_pdf_screen.dart`; `10_purchase.md`; test `purchase_from_pdf_test.dart` |
 | APP-IMP-01 | Excel import (clients, suppliers, products, ledgers) | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7); `18_import.md`; Akash: needed before launch for verifying |
 | APP-IMP-03 | Import follow-up (Akash 22 Dec): commit sends the on-screen `mode` / `on_existing`; when names already exist the screen offers **Import and update N existing** or **Import N new only**; result shows New / Updated / Skipped and a message | P0 | 🟨 | 90 % | Needs web T-147 (API commit body); tests `import_screen_test.dart` |
 | APP-IMP-02 | Import sales (XML) (Akash 24 Dec): Sales list menu and Settings → **Import sales (XML)**; pick an XML export of sales vouchers (Tally's layout), see every bill (number, client new/existing, items, total in file vs here, notes) and the new clients/products, then **Import N bills**. Bills keep their numbers; numbers already in the books are skipped (server) | P1 | 🟨 | 90 % | Needs web T-217 (`imports` with `type=sales_xml`); `sales_xml_import_screen.dart`; tests `sales_xml_import_test.dart` |
@@ -270,7 +271,7 @@ Admin marks an app version "update required"; that version then shows only the U
 |---|---|---|---|---|---|
 | APP-NEW-01 | Show the current ledger balance when a ledger is picked (party, cash/bank, sales ledger, journal lines) + balances in pickers | P0 | 🟨 | 90 % | `GET /ledgers/{id}/balance` |
 | APP-NEW-02 | Delete option for every voucher type (with confirmation; cancel stays) | P0 | 🟨 | 90 % | `DELETE` per-type path; RULES §3.2 changed |
-| APP-NEW-03 | Upload / replace / remove payment QR image in Invoice design; printed on invoices | P0 | 🟨 | 90 % | `POST/DELETE /invoice-qr`, `invoice_qr_url` |
+| APP-NEW-03 | Payment QR on bills from the UPI ID in Invoice design (Akash 25 Dec: QR image upload removed) | P0 | 🟨 | 90 % | `upi_id` setting; web T-265 |
 | APP-NEW-04 | Bug: default invoice design not used for View / Share / copies | P0 | 🟨 | 90 % | App now sends the company default `format` |
 | APP-NEW-05 | Totals in every list and grid + rule (RULES §2.9) | P0 | 🟨 | 90 % | `meta.totals`; `TotalsBar` |
 | APP-NEW-07 | Bug: after logout/impersonation the old account's company list stayed cached (tap did nothing until app restart) | P0 | 🟨 | 90 % | companiesProvider now rebuilds per user |
@@ -283,6 +284,7 @@ multi-user roles · paid plans · contra voucher.
 
 ## Notes log
 - 2026-12-25: APP-MNU-02 collapsible menu sections, Cash book and Bank book in Billing (web T-271).
+- 2026-12-25: APP-PUR-07 purchase bill from the supplier's PDF (web T-247).
 - 2026-12-25: APP-NDC-01..04, APP-SMN-01, APP-GRT-01, APP-GSR-01, APP-EWB-01, APP-EIN-01, APP-SET-08: the missing items of the new menu (web T-239..T-246). APP-GRP-04 group nature fix.
 - 2026-12-25: APP-IMP-04 Import XML and Export XML for masters and every kind of entry (web T-272).
 - 2026-12-25: APP-MNU-01 new menu with nine headings; items Akash listed that do not exist yet appear once built (web T-239..T-246).

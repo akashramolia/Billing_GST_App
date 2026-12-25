@@ -21,6 +21,7 @@ import '../features/settings/presentation/settings_screens.dart';
 import '../features/vouchers/data/voucher.dart';
 import '../features/vouchers/presentation/item_voucher_form.dart';
 import '../features/vouchers/presentation/books_xml_export_screen.dart';
+import '../features/vouchers/presentation/purchase_from_pdf_screen.dart';
 import '../features/vouchers/presentation/sales_xml_import_screen.dart';
 import '../features/vouchers/presentation/ledger_voucher_form.dart';
 import '../features/vouchers/presentation/stock_voucher_form.dart';
@@ -96,6 +97,7 @@ final List<RouteBase> businessRoutes = [
       ),
     ),
   // Vouchers
+  GoRoute(path: '/purchases/from-pdf', builder: (_, _) => const PurchaseFromPdfScreen()),
   GoRoute(
     path: '/vouchers/:type',
     builder: (_, s) =>

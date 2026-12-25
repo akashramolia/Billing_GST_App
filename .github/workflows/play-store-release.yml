@@ -164,6 +164,7 @@ jobs:
         with:
           name: play-store-bundle-${{ steps.version.outputs.name }}-${{ steps.version.outputs.code }}
           path: build/app/outputs/bundle/release/app-release.aab
+          retention-days: 7
 
       - name: Upload to Google Play
         if: github.event_name == 'push' || inputs.upload

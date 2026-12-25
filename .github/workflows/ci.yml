@@ -1,9 +1,12 @@
 name: CI
 
+# main is analyzed and tested by build-apk.yml.
 on:
   pull_request:
-  push:
-    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:

@@ -45,6 +45,15 @@ class _VoucherListScreenState extends ConsumerState<VoucherListScreen> {
       appBar: CompanyAppBar(
         title: _title,
         actions: [
+          if (widget.type == VoucherType.purchase)
+            IconButton(
+              tooltip: 'Add from PDF',
+              icon: const Icon(Icons.picture_as_pdf),
+              onPressed: () async {
+                await context.push('/purchases/from-pdf');
+                _controller.refresh();
+              },
+            ),
           if (widget.type == VoucherType.sales)
             PopupMenuButton<String>(
               tooltip: 'More',
