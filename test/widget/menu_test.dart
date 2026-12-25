@@ -48,4 +48,18 @@ void main() {
     expect(find.text('Supplier-wise purchase'), findsOneWidget);
     expect(find.text('Financial report'), findsNothing);
   });
+
+  testWidgets('a section closes on a tap, stays closed, and opens again; Cash and Bank book are in Billing', (t) async {
+    await show(t, const MenuScreen(title: 'Billing', sections: vouchersMenu));
+    expect(find.text('Cash book'), findsOneWidget);
+    expect(find.text('Bank book'), findsOneWidget);
+    await t.tap(find.text('Accounting voucher'));
+    await t.pumpAndSettle();
+    expect(find.text('Bank book'), findsNothing);
+    expect(find.text('Sales invoice'), findsOneWidget);
+    expect((await SharedPreferences.getInstance()).getStringList('folded_menu'), ['Billing/Accounting voucher']);
+    await t.tap(find.text('Accounting voucher'));
+    await t.pumpAndSettle();
+    expect(find.text('Bank book'), findsOneWidget);
+  });
 }

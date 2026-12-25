@@ -26,10 +26,10 @@ class FileService {
       name.replaceAll(RegExp(r'[^A-Za-z0-9._-]+'), '_').replaceAll(RegExp(r'_+'), '_');
 
   /// Downloads [path] (API path) with [query] into a temp file named [fileName].
-  Future<File> download(String path, String fileName, {Map<String, dynamic>? query}) async {
+  Future<File> download(String path, String fileName, {Map<String, dynamic>? query, Duration? receiveTimeout}) async {
     final dir = await _dir();
     final file = File('${dir.path}/${safeName(fileName)}');
-    await _api.download(path, file.path, query: query);
+    await _api.download(path, file.path, query: query, receiveTimeout: receiveTimeout);
     return file;
   }
 

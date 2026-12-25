@@ -170,7 +170,7 @@ String routeNeeds(String route) {
       null || 'profile' || 'password' => Access.any,
       'financial-years' || 'month-lock' || 'numbering' || 'invoice' || 'gst' || 'portal-logins' => 'company.use',
       'import' || 'import-sales-xml' => 'import.use',
-      'backup' => 'backup.use',
+      'backup' || 'export-xml' => 'backup.use',
       _ => Access.owner,
     },
     _ => Access.owner,

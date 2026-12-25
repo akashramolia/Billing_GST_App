@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/auth/access.dart';
 import '../../core/widgets/states.dart';
+import '../../core/widgets/folded_menu.dart';
 import '../../core/widgets/ui.dart';
 import '../company/presentation/company_screens.dart';
 
@@ -38,6 +39,7 @@ class MenuScreen extends ConsumerWidget {
             if (access.canOpen(i.route)) i,
         ]),
     ].where((s) => s.items.isNotEmpty).toList();
+    final folded = ref.watch(foldedMenuProvider).value ?? const <String>{};
     return Scaffold(
       appBar: CompanyAppBar(title: title),
       body: ListView(
@@ -45,20 +47,27 @@ class MenuScreen extends ConsumerWidget {
         children: [
           if (allowed.isEmpty) const SizedBox(height: 240, child: EmptyView(message: 'Your role has no screens here')),
           for (final (n, s) in allowed.indexed) ...[
-            SectionTitle(s.title, color: Accents.at(context, n), count: s.items.length),
-            TileGrid(
-              height: 62,
-              children: [
-                for (final i in s.items)
-                  MenuTile(
-                    title: i.title,
-                    subtitle: i.subtitle,
-                    icon: i.icon,
-                    color: Accents.at(context, n),
-                    onTap: () => context.push(i.route),
-                  ),
-              ],
+            SectionTitle(
+              s.title,
+              color: Accents.at(context, n),
+              count: s.items.length,
+              open: !folded.contains('$title/${s.title}'),
+              onToggle: () => ref.read(foldedMenuProvider.notifier).toggle('$title/${s.title}'),
             ),
+            if (!folded.contains('$title/${s.title}'))
+              TileGrid(
+                height: 62,
+                children: [
+                  for (final i in s.items)
+                    MenuTile(
+                      title: i.title,
+                      subtitle: i.subtitle,
+                      icon: i.icon,
+                      color: Accents.at(context, n),
+                      onTap: () => context.push(i.route),
+                    ),
+                ],
+              ),
           ],
         ],
       ),
@@ -113,6 +122,8 @@ const vouchersMenu = [
     MenuItemData('Journal voucher', Icons.swap_horiz, '/vouchers/journal'),
     MenuItemData('Credit note without stock', Icons.trending_down, '/vouchers/credit_note?note=financial'),
     MenuItemData('Debit note without stock', Icons.trending_up, '/vouchers/debit_note?note=financial'),
+    MenuItemData('Cash book', Icons.point_of_sale, '/reports/cash-book'),
+    MenuItemData('Bank book', Icons.account_balance, '/reports/bank-book'),
   ]),
   MenuSection('GST expenses voucher', [
     MenuItemData('GST expenses voucher', Icons.payments, '/vouchers/gst_expense'),

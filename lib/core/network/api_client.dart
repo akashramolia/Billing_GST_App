@@ -28,6 +28,9 @@ class RoleChangedSignal extends Notifier<int> {
 
 final roleChangedSignalProvider = NotifierProvider<RoleChangedSignal, int>(RoleChangedSignal.new);
 
+/// For files the server works on while we wait: a large XML import or export.
+const kLongRequest = Duration(minutes: 4);
+
 final dioProvider = Provider<Dio>((ref) {
   final tokens = ref.watch(tokenStoreProvider);
   final dio = Dio(
@@ -141,6 +144,17 @@ class ApiClient {
   Future<Map<String, dynamic>> postData(String path, {Object? data, bool noAuth = false}) async =>
       unwrapData(await post(path, data: data, noAuth: noAuth));
 
+  /// [postData] for work that takes the server longer than usual.
+  Future<Map<String, dynamic>> postLong(String path, {Object? data}) => _guard(
+    () async => unwrapData(
+      (await _dio.post<dynamic>(
+        path,
+        data: data,
+        options: Options(receiveTimeout: kLongRequest),
+      )).data,
+    ),
+  );
+
   Future<Map<String, dynamic>> putData(String path, {Object? data}) =>
       _guard(() async => unwrapData((await _dio.put<dynamic>(path, data: data)).data));
 
@@ -153,14 +167,25 @@ class ApiClient {
   });
 
   /// Multipart upload of one file field.
-  Future<Map<String, dynamic>> upload(String path, String field, File file, {Map<String, dynamic>? fields}) =>
-      _guard(() async {
-        final form = FormData.fromMap({
-          ...?fields,
-          field: await MultipartFile.fromFile(file.path, filename: file.uri.pathSegments.last),
-        });
-        return unwrapData((await _dio.post<dynamic>(path, data: form)).data);
-      });
+  Future<Map<String, dynamic>> upload(
+    String path,
+    String field,
+    File file, {
+    Map<String, dynamic>? fields,
+    Duration? receiveTimeout,
+  }) => _guard(() async {
+    final form = FormData.fromMap({
+      ...?fields,
+      field: await MultipartFile.fromFile(file.path, filename: file.uri.pathSegments.last),
+    });
+    return unwrapData(
+      (await _dio.post<dynamic>(
+        path,
+        data: form,
+        options: Options(receiveTimeout: receiveTimeout),
+      )).data,
+    );
+  });
 
   /// Downloads a binary (PDF/XLSX) to [savePath].
   Future<void> download(
@@ -171,12 +196,13 @@ class ApiClient {
     Object? data,
     CancelToken? cancelToken,
     ProgressCallback? onProgress,
+    Duration? receiveTimeout,
   }) => _guard(() async {
     await _dio.download(
       path,
       savePath,
       data: data,
-      options: Options(method: method),
+      options: Options(method: method, receiveTimeout: receiveTimeout),
       queryParameters: _clean(query),
       cancelToken: cancelToken,
       onReceiveProgress: onProgress,

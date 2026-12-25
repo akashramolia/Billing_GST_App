@@ -207,10 +207,12 @@ Update this table whenever task statuses change.
 | APP-IMP-01 | Excel import (clients, suppliers, products, ledgers) | P0 | 🟨 | 90 % | Code done; verify on staging (phase 7); `18_import.md`; Akash: needed before launch for verifying |
 | APP-IMP-03 | Import follow-up (Akash 22 Dec): commit sends the on-screen `mode` / `on_existing`; when names already exist the screen offers **Import and update N existing** or **Import N new only**; result shows New / Updated / Skipped and a message | P0 | 🟨 | 90 % | Needs web T-147 (API commit body); tests `import_screen_test.dart` |
 | APP-IMP-02 | Import sales (XML) (Akash 24 Dec): Sales list menu and Settings → **Import sales (XML)**; pick an XML export of sales vouchers (Tally's layout), see every bill (number, client new/existing, items, total in file vs here, notes) and the new clients/products, then **Import N bills**. Bills keep their numbers; numbers already in the books are skipped (server) | P1 | 🟨 | 90 % | Needs web T-217 (`imports` with `type=sales_xml`); `sales_xml_import_screen.dart`; tests `sales_xml_import_test.dart` |
+| APP-IMP-04 | Import XML and Export XML for masters and every kind of entry, not only sales bills (Akash 25 Dec, "Import and export all type of XML") | P1 | 🟨 | 90 % | Web T-272; `books_xml_export_screen.dart`, `sales_xml_import_screen.dart`; tests `books_xml_test.dart`; verify on a phone |
 | APP-BNK-01 | Bank Book menu (Akash 25 Dec): Vouchers → Accounting → **Bank Book**, all bank transactions, filter by bank account only, the bank's text under each entry | P1 | 🟨 | 90 % | Web T-231; `bank-book` report; `15_accounting_reports.md` |
 | APP-BNK-02 | Import bank statement PDF (Akash 25 Dec): button in the Bank Book for the main admin and group admins only (`can_import_bank_statements`); choose account and PDF, password asked only when the saved patterns do not open it, check entries and ledgers, save as receipts and payments | P1 | 🟨 | 90 % | Needs web T-231 (`bank-statements`); `features/bank`, `18_import.md`; test `bank_statement_test.dart`. Not tried with a real statement yet |
 | APP-BNK-03 | Search in a bank statement, select all entries found and give them one ledger, before or after saving (Akash 25 Dec) | P1 | 🟨 | 90 % | Web T-231 `PUT bank-statements/{id}/lines`; `18_import.md`; test `bank_statement_test.dart` |
 | APP-MNU-01 | New menu (Akash 24 Dec, nine headings, same as web): tabs Dashboard, Masters, **Billing** (sales, purchase, credit/debit note with stock, accounting vouchers), Reports (Reports, Admin report, GST utility, Financial report) and **Tools**. Credit and debit notes with and without stock are separate lists and forms. Six new reports: supplier-wise, product-wise and monthly purchase, GST ITC and GST output registers, stock categories register | P0 | 🟨 | 90 % | Web T-236..T-238; `menus.dart`, `kReportMenu`; test `menu_test.dart` |
+| APP-MNU-02 | Menu sections open and close with a tap and stay that way; Cash book and Bank book in Billing → Accounting voucher too (Akash 25 Dec) | P1 | 🟨 | 90 % | Web T-271; `core/widgets/folded_menu.dart`; test `menu_test.dart` |
 | APP-NDC-01 | Delivery challan, proforma invoice, purchase challan (Akash 24 Dec menu): list, form, detail, PDF | P1 | 🟨 | 90 % | Web T-240; `20_challans_stock_expense.md`; test `new_documents_test.dart` |
 | APP-NDC-02 | Make a bill from open challans / a proforma ("Add from challan or proforma", "Make sales bill", "Not billed yet" filter) | P1 | 🟨 | 90 % | Web T-240; `source_picker.dart` |
 | APP-NDC-03 | GST expenses voucher and fixed asset GST voucher, input tax credit on / off | P1 | 🟨 | 90 % | Web T-242 |
@@ -285,8 +287,10 @@ paid plans · contra voucher.
 
 ## Notes log
 - 2026-12-25: APP-USR-01..03 users with roles and permissions (web T-201).
+- 2026-12-25: APP-MNU-02 collapsible menu sections, Cash book and Bank book in Billing (web T-271).
 - 2026-12-25: APP-PUR-07 purchase bill from the supplier's PDF (web T-247).
 - 2026-12-25: APP-NDC-01..04, APP-SMN-01, APP-GRT-01, APP-GSR-01, APP-EWB-01, APP-EIN-01, APP-SET-08: the missing items of the new menu (web T-239..T-246). APP-GRP-04 group nature fix.
+- 2026-12-25: APP-IMP-04 Import XML and Export XML for masters and every kind of entry (web T-272).
 - 2026-12-25: APP-MNU-01 new menu with nine headings; items Akash listed that do not exist yet appear once built (web T-239..T-246).
 - 2026-12-25: APP-BNK-03 search, select all and one ledger for many bank statement entries.
 - 2026-12-25: APP-BNK-01 Bank Book menu and APP-BNK-02 bank statement import for admins (web T-231).

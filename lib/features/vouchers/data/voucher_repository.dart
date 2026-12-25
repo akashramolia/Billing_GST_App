@@ -127,7 +127,42 @@ class VoucherRepository {
     tallySalesFileName(_scope.company.name, from, to),
     query: tallySalesQuery(from: from, to: to, voucherType: voucherType),
   );
+
+  /// Masters and entries of any kind as one XML file (`GET /exports/books-xml`, web T-272).
+  Future<File> booksXml(BooksXmlRequest r) => _files.download(
+    _scope.path('/exports/books-xml'),
+    booksXmlFileName(_scope.company.name, r),
+    query: booksXmlQuery(r),
+    receiveTimeout: kLongRequest,
+  );
 }
+
+/// What the Export XML screen asks for. No [types] means masters only.
+typedef BooksXmlRequest = ({
+  DateTime from,
+  DateTime to,
+  List<VoucherType> types,
+  bool masters,
+  bool openings,
+  bool ownTypes,
+});
+
+/// Query for `GET /exports/books-xml`.
+Map<String, dynamic> booksXmlQuery(BooksXmlRequest r) => {
+  if (r.types.isNotEmpty) ...{
+    'from': apiDate(r.from),
+    'to': apiDate(r.to),
+    'types[]': [for (final t in r.types) t.key],
+  },
+  'masters': r.masters ? 1 : 0,
+  'openings': r.masters && r.openings ? 1 : 0,
+  'own_types': r.ownTypes ? 1 : 0,
+};
+
+/// Same name the server sends.
+String booksXmlFileName(String company, BooksXmlRequest r) => r.types.isEmpty
+    ? 'Masters-XML-${_fileSafe(company)}.xml'
+    : 'Books-XML-${_fileSafe(company)}-${apiDate(r.from)}-to-${apiDate(r.to)}.xml';
 
 /// Query for `GET /exports/tally-sales`.
 Map<String, dynamic> tallySalesQuery({required DateTime from, required DateTime to, String? voucherType}) {
@@ -136,9 +171,12 @@ Map<String, dynamic> tallySalesQuery({required DateTime from, required DateTime 
 }
 
 /// Same name the server sends: `Sales-XML-{Company}-{from}-to-{to}.xml`.
-String tallySalesFileName(String company, DateTime from, DateTime to) {
+String tallySalesFileName(String company, DateTime from, DateTime to) =>
+    'Sales-XML-${_fileSafe(company)}-${apiDate(from)}-to-${apiDate(to)}.xml';
+
+String _fileSafe(String company) {
   final name = company.replaceAll(RegExp(r'[^A-Za-z0-9]+'), '-').replaceAll(RegExp(r'^-+|-+$'), '');
-  return 'Sales-XML-${name.isEmpty ? 'Company' : name}-${apiDate(from)}-to-${apiDate(to)}.xml';
+  return name.isEmpty ? 'Company' : name;
 }
 
 final voucherRepositoryProvider = Provider(

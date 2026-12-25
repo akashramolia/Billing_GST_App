@@ -14,6 +14,7 @@ import '../../../core/files/save_or_share.dart';
 import '../../../core/money/money.dart';
 import '../../../core/network/json.dart';
 import '../../../core/widgets/fields.dart';
+import '../../../core/widgets/folded_menu.dart';
 import '../../../core/widgets/search_picker.dart';
 import '../../../core/widgets/states.dart';
 import '../../../core/widgets/ui.dart';
@@ -83,6 +84,7 @@ class _ReportsMenuScreenState extends ConsumerState<ReportsMenuScreen> {
           ],
         ),
     ].where((s) => s.$2.isNotEmpty).toList();
+    final folded = ref.watch(foldedMenuProvider).value ?? const <String>{};
     final pinned = ref.watch(pinnedReportsProvider).value ?? const <String>[];
     final pinnedDefs = [
       for (final k in pinned)
@@ -161,49 +163,42 @@ class _ReportsMenuScreenState extends ConsumerState<ReportsMenuScreen> {
                   ),
                 ),
               ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-              child: Row(
-                children: [
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(color: headingColor(context, menu.heading), shape: BoxShape.circle),
-                  ),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: Text(menu.title, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-                  ),
-                  const SizedBox(width: 6),
-                  Text('${reports.length}', style: theme.textTheme.labelSmall?.copyWith(color: AristoColors.muted)),
-                ],
-              ),
+            SectionTitle(
+              menu.title,
+              color: headingColor(context, menu.heading),
+              count: reports.length,
+              // A search shows every match, also in closed sections.
+              open: q.isEmpty ? !folded.contains('Reports/${menu.heading}/${menu.title}') : null,
+              onToggle: q.isEmpty
+                  ? () => ref.read(foldedMenuProvider.notifier).toggle('Reports/${menu.heading}/${menu.title}')
+                  : null,
             ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: LayoutBuilder(
-                builder: (context, c) {
-                  final perRow = c.maxWidth >= 900 ? 4 : (c.maxWidth >= 600 ? 3 : 2);
-                  final w = (c.maxWidth - 8 * (perRow - 1)) / perRow;
-                  return Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final r in reports)
-                        SizedBox(
-                          width: w,
-                          height: 58,
-                          child: _ReportTile(
-                            def: r,
-                            color: headingColor(context, menu.heading),
-                            pinned: pinned.contains(r.key),
+            if (q.isNotEmpty || !folded.contains('Reports/${menu.heading}/${menu.title}'))
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: LayoutBuilder(
+                  builder: (context, c) {
+                    final perRow = c.maxWidth >= 900 ? 4 : (c.maxWidth >= 600 ? 3 : 2);
+                    final w = (c.maxWidth - 8 * (perRow - 1)) / perRow;
+                    return Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final r in reports)
+                          SizedBox(
+                            width: w,
+                            height: 58,
+                            child: _ReportTile(
+                              def: r,
+                              color: headingColor(context, menu.heading),
+                              pinned: pinned.contains(r.key),
+                            ),
                           ),
-                        ),
-                    ],
-                  );
-                },
+                      ],
+                    );
+                  },
+                ),
               ),
-            ),
           ],
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
