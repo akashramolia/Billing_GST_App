@@ -333,7 +333,7 @@ class _Details extends StatelessWidget {
                 Icon(Icons.lock_outline, color: AristoColors.orange, size: 20),
                 SizedBox(width: 10),
                 Expanded(
-                  child: Text('This month is locked, so this voucher can\'t be changed until an admin unlocks it.'),
+                  child: Text('This month is locked, so this voucher can\'t be changed until the month is unlocked.'),
                 ),
               ],
             ),
