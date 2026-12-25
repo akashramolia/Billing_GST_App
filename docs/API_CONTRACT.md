@@ -179,6 +179,10 @@ subscribers for "Switch subscriber".
 - `PUT …/{id}/lines` {line_ids, counter_ledger_id} gives one ledger to many entries, saved ones included; `meta.result` {changed, skipped, failed}. With {line_ids, selected} it sets which entries Save takes.
 - Bank Book rows carry `narration`, `reference` and `account` (all accounts together).
 
+### Purchase bill from PDF (25 Dec, web T-247, web module 29)
+- `POST /companies/{c}/purchases/from-pdf` multipart `file` (PDF ≤ 10 MB) → a draft; nothing is stored. The app changes the draft and sends all of it to `POST …/check` (sums, `problems`, `warnings` in `meta.check`) and `POST …/save` (the purchase; same `client_uuid` = same purchase).
+- `product_id` / `supplier_id` null in the check = added on save. Error codes: `BILL_SCANNED`, `BILL_LOCKED`, `BILL_UNREADABLE`, `BILL_EMPTY`, `DUPLICATE_BILL`, `VALIDATION_FAILED`.
+
 ### Missing menu items, 25 Dec (web T-239..T-246; source of truth: web 22-rest-api.md and modules 26, 27, 28)
 - New voucher resources: `delivery-challans`, `proforma-invoices`, `purchase-challans`, `stock-vouchers`, `gst-expenses`, `fixed-assets`; creates send `client_uuid`. A bill made from challans sends `source_voucher_ids`; vouchers carry `sources`, `billed_in`, `salesman`.
 - Masters: `salesmen`, company `gst-rates` (`?active=1` for forms).

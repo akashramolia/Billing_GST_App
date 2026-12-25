@@ -76,6 +76,7 @@ const vouchersMenu = [
   ]),
   MenuSection('Purchase', [
     MenuItemData('Purchase invoice', Icons.shopping_cart, '/vouchers/purchase'),
+    MenuItemData('Purchase bill from PDF', Icons.picture_as_pdf, '/purchases/from-pdf'),
     MenuItemData('Purchase challan', Icons.move_to_inbox, '/vouchers/purchase_challan'),
   ]),
   MenuSection('Credit / debit note', [
