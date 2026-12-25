@@ -2,8 +2,7 @@ import 'package:aristo_billing/app/theme.dart';
 import 'package:aristo_billing/core/auth/access.dart';
 import 'package:aristo_billing/features/company/data/company.dart';
 import 'package:aristo_billing/features/company/data/company_repository.dart';
-import 'package:aristo_billing/features/home/menus.dart';
-import 'package:aristo_billing/features/reports/presentation/report_screen.dart';
+import 'package:aristo_billing/features/home/menu_screen.dart';
 import 'package:aristo_billing/features/team/data/team.dart';
 import 'package:aristo_billing/features/team/presentation/roles_screen.dart';
 import 'package:aristo_billing/features/team/presentation/users_screen.dart';
@@ -114,30 +113,19 @@ void main() {
     },
   );
 
-  testWidgets('menus show only what the role opens', (t) async {
-    await show(
-      t,
-      const MenuScreen(title: 'Billing', sections: vouchersMenu),
-      access: operator,
-    );
-    expect(find.text('Sales invoice'), findsOneWidget);
-    expect(find.text('Purchase invoice'), findsNothing);
-    expect(find.text('Accounting voucher'), findsNothing);
-
-    await show(
-      t,
-      const MenuScreen(title: 'Masters', sections: mastersMenu),
-      access: operator,
-    );
-    expect(find.text('Clients'), findsNothing);
-    expect(find.text('Companies'), findsOneWidget);
-  });
-
-  testWidgets('the reports tab shows only the allowed reports', (t) async {
-    await show(t, const ReportsMenuScreen(), access: operator);
-    expect(find.text('Financial report'), findsNothing);
-    expect(find.textContaining('tock'), findsWidgets);
-    expect(find.text('Trial balance'), findsNothing);
+  testWidgets('the menu shows only what the role opens', (t) async {
+    await show(t, const MenuScreen(), access: operator);
+    for (final h in ['Masters', 'Accounting Voucher', 'Financial Report', 'Tools & Utilities']) {
+      expect(find.text(h), findsNothing, reason: h);
+    }
+    await t.tap(find.text('Billing'));
+    await t.pumpAndSettle();
+    expect(find.text('Sales'), findsOneWidget);
+    expect(find.text('Purchase'), findsNothing);
+    await t.tap(find.text('Reports'));
+    await t.pumpAndSettle();
+    expect(find.text('Stock Report'), findsOneWidget);
+    expect(find.text('Register'), findsNothing);
   });
 
   testWidgets('lists users and adds one', (t) async {

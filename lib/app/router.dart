@@ -11,7 +11,7 @@ import '../features/auth/presentation/auth_screens.dart';
 import '../features/company/presentation/company_form_screen.dart';
 import '../features/company/presentation/company_screens.dart';
 import '../features/home/home_shell.dart';
-import '../features/home/menus.dart';
+import '../features/home/menu_screen.dart';
 import 'routes_business.dart';
 
 /// Bridges Riverpod state changes to GoRouter refreshes.
@@ -84,23 +84,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [GoRoute(path: '/dashboard', builder: (_, _) => dashboardScreen())],
           ),
           StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: '/masters',
-                builder: (_, _) => const MenuScreen(title: 'Masters', sections: mastersMenu),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: '/vouchers',
-                builder: (_, _) => const MenuScreen(title: 'Billing & vouchers', sections: vouchersMenu),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [GoRoute(path: '/reports', builder: (_, _) => reportsMenuScreen())],
+            routes: [GoRoute(path: '/menu', builder: (_, _) => const MenuScreen())],
           ),
           StatefulShellBranch(
             routes: [GoRoute(path: '/settings', builder: (_, _) => settingsScreen())],

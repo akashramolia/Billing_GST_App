@@ -168,7 +168,11 @@ List<String> routeFeatures(String route) => switch (Uri.parse(route).pathSegment
   ['reports', 'gstr-2a' || 'gstr-2b'] => const ['gst_matching'],
   ['settings', 'import-sales-xml' || 'export-xml'] => const ['xml_transfer'],
   // One screen for the logins of both portals; hidden when the account has neither.
-  ['settings', 'portal-logins'] => const ['portal_logins'],
+  ['settings', 'portal-logins'] => switch (Uri.parse(route).queryParameters['service']) {
+    'eway' => const ['portal_logins', 'eway_bill'],
+    'einvoice' => const ['portal_logins', 'e_invoice'],
+    _ => const ['portal_logins'],
+  },
   ['settings', 'users' || 'roles'] => const ['team'],
   ['companies', 'new'] => const ['create_company'],
   _ => const [],
@@ -195,7 +199,7 @@ String routeNeeds(String route) {
     'select-company' ||
     'no-access' ||
     'dashboard' ||
-    'masters' => Access.any,
+    'menu' => Access.any,
     'clients' || 'suppliers' || 'products' || 'ledgers' => master(first),
     'groups' => master('ledgers'),
     'categories' => 'products.view',
@@ -224,7 +228,9 @@ String routeNeeds(String route) {
       null || 'profile' || 'password' => Access.any,
       'financial-years' || 'month-lock' || 'numbering' || 'invoice' || 'gst' || 'portal-logins' => 'company.use',
       'import' || 'import-sales-xml' => 'import.use',
-      'backup' || 'export-xml' => 'backup.use',
+      // Only the owner restores, which makes a new company.
+      'backup' when (Uri.parse(route).queryParameters['do'] ?? '').startsWith('restore') => Access.owner,
+      'backup' || 'export-xml' || 'export-excel' => 'backup.use',
       _ => Access.owner,
     },
     _ => Access.owner,

@@ -213,7 +213,9 @@ Update this table whenever task statuses change.
 | APP-BNK-02 | Import bank statement PDF (Akash 25 Dec): button in the Bank Book for the main admin and group admins only (`can_import_bank_statements`); choose account and PDF, password asked only when the saved patterns do not open it, check entries and ledgers, save as receipts and payments | P1 | 🟨 | 90 % | Needs web T-231 (`bank-statements`); `features/bank`, `18_import.md`; test `bank_statement_test.dart`. Not tried with a real statement yet |
 | APP-BNK-03 | Search in a bank statement, select all entries found and give them one ledger, before or after saving (Akash 25 Dec) | P1 | 🟨 | 90 % | Web T-231 `PUT bank-statements/{id}/lines`; `18_import.md`; test `bank_statement_test.dart` |
 | APP-MNU-01 | New menu (Akash 24 Dec, nine headings, same as web): tabs Dashboard, Masters, **Billing** (sales, purchase, credit/debit note with stock, accounting vouchers), Reports (Reports, Admin report, GST utility, Financial report) and **Tools**. Credit and debit notes with and without stock are separate lists and forms. Six new reports: supplier-wise, product-wise and monthly purchase, GST ITC and GST output registers, stock categories register | P0 | 🟨 | 90 % | Web T-236..T-238; `menus.dart`, `kReportMenu`; test `menu_test.dart` |
-| APP-MNU-02 | Menu sections open and close with a tap and stay that way; Cash book and Bank book in Billing → Accounting voucher too (Akash 25 Dec) | P1 | 🟨 | 90 % | Web T-271; `core/widgets/folded_menu.dart`; test `menu_test.dart` |
+| APP-MNU-02 | Menu sections open and close with a tap and stay that way; Cash book and Bank book in Billing → Accounting voucher too (Akash 25 Dec) | P1 | 🟨 | 90 % | Web T-271; Replaced by APP-MNU-03; test `menu_test.dart` |
+| APP-MNU-03 | One **Menu** tab with the same nine sections as the web, exactly Akash's list, one open at a time; the rest under Other; tabs Dashboard, Menu, Account (Akash 25 Dec). Replaces the tabs of APP-MNU-01 and the folding of APP-MNU-02 | P1 | 🟨 | 90 % | Web T-280; `menus.dart`, `menu_screen.dart`; test `menu_test.dart` |
+| APP-SET-09 | Data Export Excel: masters and entries as one Excel file | P1 | 🟨 | 90 % | Web T-280; `excel_export_screen.dart`, `16_settings.md` |
 | APP-NDC-01 | Delivery challan, proforma invoice, purchase challan (Akash 24 Dec menu): list, form, detail, PDF | P1 | 🟨 | 90 % | Web T-240; `20_challans_stock_expense.md`; test `new_documents_test.dart` |
 | APP-NDC-02 | Make a bill from open challans / a proforma ("Add from challan or proforma", "Make sales bill", "Not billed yet" filter) | P1 | 🟨 | 90 % | Web T-240; `source_picker.dart` |
 | APP-NDC-03 | GST expenses voucher and fixed asset GST voucher, input tax credit on / off | P1 | 🟨 | 90 % | Web T-242 |
@@ -293,6 +295,7 @@ contra voucher.
 - 2026-12-25: APP-PLN-01 no word about plans in the app (web T-277).
 - 2026-12-25: APP-USR-01..03 users with roles and permissions (web T-201).
 - 2026-12-25: APP-USR-04 companies assigned to users (web T-276).
+- 2026-12-25: APP-MNU-03 Menu tab as Akash's list, one section open at a time; APP-SET-09 Data Export Excel (web T-280).
 - 2026-12-25: APP-USR-05 one login across subscribers (web T-279).
 - 2026-12-25: APP-MNU-02 collapsible menu sections, Cash book and Bank book in Billing (web T-271).
 - 2026-12-25: APP-PUR-07 purchase bill from the supplier's PDF (web T-247).

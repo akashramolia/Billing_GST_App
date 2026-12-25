@@ -1,132 +1,179 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/auth/access.dart';
-import '../../core/widgets/states.dart';
-import '../../core/widgets/folded_menu.dart';
-import '../../core/widgets/ui.dart';
-import '../company/presentation/company_screens.dart';
+import '../../app/theme.dart';
 
-class MenuItemData {
-  const MenuItemData(this.title, this.icon, this.route, {this.subtitle});
+/// One line of the menu: a screen ([route]) or a heading with [children].
+class MenuNode {
+  const MenuNode(this.title, String this.route) : children = const [];
+  const MenuNode.group(this.title, this.children) : route = null;
+  final String title;
+  final String? route;
+  final List<MenuNode> children;
+}
+
+/// One of the main headings, with its own icon and colour (the same as in the web menu).
+class MenuHeading {
+  const MenuHeading(this.title, this.icon, this.color, this.children);
   final String title;
   final IconData icon;
-  final String route;
-  final String? subtitle;
+  final Color color;
+  final List<MenuNode> children;
 }
 
-class MenuSection {
-  const MenuSection(this.title, this.items);
-  final String title;
-  final List<MenuItemData> items;
-}
+/// The company menu, exactly as Akash listed it on 24 Dec: same names, order and levels as the web `PanelMenu`.
+/// What is not in that list sits under "Other", so the nine headings hold only the listed items.
+const kMenu = [
+  MenuHeading('Masters', Icons.layers_outlined, AristoColors.blue, [
+    MenuNode('Clients', '/clients'),
+    MenuNode('Suppliers', '/suppliers'),
+    MenuNode('Ledgers', '/ledgers'),
+    MenuNode('Accounting Groups', '/groups'),
+    MenuNode('Products', '/products'),
+    MenuNode('Product Categories', '/categories'),
+    MenuNode('GST Tax Masters', '/gst-rates'),
+  ]),
+  MenuHeading('Billing', Icons.description_outlined, Color(0xFF0F9D58), [
+    MenuNode.group('Sales', [
+      MenuNode('Sales Invoice', '/vouchers/sales'),
+      MenuNode('Delivery Challan', '/vouchers/delivery_challan'),
+      MenuNode('Proforma Invoice', '/vouchers/proforma'),
+    ]),
+    MenuNode.group('Purchase', [
+      MenuNode('Purchase Invoice', '/vouchers/purchase'),
+      MenuNode('Purchase Challan', '/vouchers/purchase_challan'),
+    ]),
+    MenuNode.group('Credit / Debit Note', [
+      MenuNode('Credit Note with Stock', '/vouchers/credit_note?note=item'),
+      MenuNode('Debit Note with Stock', '/vouchers/debit_note?note=item'),
+    ]),
+    MenuNode('Stock Voucher', '/vouchers/stock_journal'),
+    MenuNode.group('E-Way Bill', [
+      MenuNode('Generate E-Way Bill', '/eway-bills/generate'),
+      MenuNode('Cancel E-Way Bill', '/eway-bills/cancel'),
+      MenuNode('E-Way Bill Register', '/reports/eway-bill-register'),
+      MenuNode('Print E-Way Bill', '/eway-bills/print'),
+    ]),
+    MenuNode.group('E-Invoice', [
+      MenuNode('Generate E-Invoice', '/e-invoices/generate'),
+      MenuNode('Cancel E-Invoice', '/e-invoices/cancel'),
+      MenuNode('E-Invoice Register', '/reports/e-invoice-register'),
+    ]),
+  ]),
+  MenuHeading('Accounting Voucher', Icons.payments_outlined, Color(0xFF7C3AED), [
+    MenuNode('Payment Voucher', '/vouchers/payment'),
+    MenuNode('Receipt Voucher', '/vouchers/receipt'),
+    MenuNode.group('Journals', [
+      MenuNode('Journal Voucher', '/vouchers/journal'),
+      MenuNode('Credit Note without Stock', '/vouchers/credit_note?note=financial'),
+      MenuNode('Debit Note without Stock', '/vouchers/debit_note?note=financial'),
+    ]),
+  ]),
+  MenuHeading('GST Expenses Voucher', Icons.receipt_long_outlined, Color(0xFFD97706), [
+    MenuNode('GST Expenses Voucher', '/vouchers/gst_expense'),
+    MenuNode('Fixed Asset GST Voucher', '/vouchers/asset_purchase'),
+  ]),
+  MenuHeading('Reports', Icons.bar_chart, Color(0xFF0891B2), [
+    MenuNode.group('Register', [
+      MenuNode.group('Sales Register', [
+        MenuNode('GST Sales Register', '/reports/sales-register'),
+        MenuNode('Product Wise Sales Register', '/reports/sales-register-product'),
+      ]),
+      MenuNode.group('Purchase Register', [
+        MenuNode('GST Purchase Register', '/reports/purchase-register'),
+        MenuNode('Product Wise Purchase Register', '/reports/purchase-register-product'),
+      ]),
+      MenuNode('Cashbook Register', '/reports/cash-book'),
+      MenuNode('Bank Book Register', '/reports/bank-book'),
+      MenuNode('Journal Register', '/reports/journal-register'),
+    ]),
+    MenuNode('Ledgers', '/reports/ledger'),
+    MenuNode.group('Stock Report', [
+      MenuNode('Stock Categories Register', '/reports/stock-category-register'),
+      MenuNode('Stock Item Register', '/reports/stock-current'),
+      MenuNode('Stock Movement Register', '/reports/stock-register'),
+      MenuNode('HSN Summary', '/reports/hsn-summary'),
+    ]),
+  ]),
+  MenuHeading('Admin Report', Icons.insights, Color(0xFFDB2777), [
+    MenuNode.group('Sales Report', [
+      MenuNode('Customer Wise', '/reports/sales-register-customer'),
+      MenuNode('Product Wise', '/reports/sales-register-product'),
+      MenuNode('Monthly', '/reports/sales-summary-monthly'),
+      MenuNode('Salesmen Wise', '/reports/sales-register-salesman'),
+    ]),
+    MenuNode.group('Purchase Report', [
+      MenuNode('Supplier Wise', '/reports/purchase-register-supplier'),
+      MenuNode('Product Wise', '/reports/purchase-register-product'),
+      MenuNode('Monthly', '/reports/purchase-summary-monthly'),
+    ]),
+    MenuNode.group('Outstanding Report', [
+      MenuNode('Customer Outstanding', '/reports/outstanding-customer'),
+      MenuNode('Supplier Outstanding', '/reports/outstanding-supplier'),
+      MenuNode('Bill Wise Outstanding', '/reports/bill-wise'),
+    ]),
+  ]),
+  MenuHeading('GST Utility', Icons.calculate_outlined, Color(0xFFDC2626), [
+    MenuNode.group('GSTR 1 Return', [
+      MenuNode('GSTR 1 Monthly Return', '/reports/gstr-1'),
+      MenuNode('GSTR IFF Return', '/reports/gstr-1?return_type=iff'),
+    ]),
+    MenuNode('GSTR 3B Return', '/reports/gstr-3b'),
+    MenuNode('GSTR 2A Return', '/reports/gstr-2a'),
+    MenuNode('GSTR 2B Return', '/reports/gstr-2b'),
+    MenuNode('GST ITC Register', '/reports/gst-itc-register'),
+    MenuNode('GST Output Register', '/reports/gst-output-register'),
+  ]),
+  MenuHeading('Financial Report', Icons.balance, Color(0xFF4F46E5), [
+    MenuNode('Trial Balance', '/reports/trial-balance'),
+    MenuNode('Balance Sheet', '/reports/balance-sheet'),
+    MenuNode('Trading & Profit Loss', '/reports/profit-loss'),
+  ]),
+  MenuHeading('Tools & Utilities', Icons.build_outlined, Color(0xFF0D9488), [
+    MenuNode('Invoice and Voucher Numbering', '/settings/numbering'),
+    MenuNode.group('Data Import Export', [
+      MenuNode('Data Export Excel', '/settings/export-excel'),
+      MenuNode('Data Export XML', '/settings/export-xml'),
+      MenuNode('Data Import Excel', '/settings/import'),
+      MenuNode('Data Import XML', '/settings/import-sales-xml'),
+    ]),
+    MenuNode.group('Data Backup & Restore', [
+      MenuNode('Company Backup', '/settings/backup?do=backup'),
+      MenuNode('Yearly Backup', '/settings/backup?do=backup-year'),
+      MenuNode('Company Restore', '/settings/backup?do=restore'),
+      MenuNode('Yearly Restore', '/settings/backup?do=restore-year'),
+    ]),
+    MenuNode('E-Way Bill Login User Credential', '/settings/portal-logins?service=eway'),
+    MenuNode('E-Invoice Login User Credential', '/settings/portal-logins?service=einvoice'),
+  ]),
+  MenuHeading('Other', Icons.grid_view_outlined, AristoColors.muted, [
+    MenuNode('Salesmen', '/salesmen'),
+    MenuNode('Purchase Bill from PDF', '/purchases/from-pdf'),
+    MenuNode.group('More Reports', [
+      MenuNode('Day Book', '/reports/day-book'),
+      MenuNode('Receipt Register', '/reports/receipt-register'),
+      MenuNode('Payment Register', '/reports/payment-register'),
+      MenuNode('Credit Note Register', '/reports/credit-note-register'),
+      MenuNode('Debit Note Register', '/reports/debit-note-register'),
+      MenuNode('Voucher Register', '/reports/voucher-register'),
+      MenuNode('Group Summary', '/reports/group-summary'),
+      MenuNode('Quantity Sold by Product', '/reports/quantity-product'),
+      MenuNode('Quantity Sold by Month', '/reports/quantity-monthly'),
+      MenuNode('Quantity Sold by Category', '/reports/quantity-category'),
+      MenuNode('Quantity Sold in Total', '/reports/quantity-total'),
+      MenuNode('GST Rate Wise', '/reports/gst-rate-wise'),
+      MenuNode('GST Input Tax', '/reports/gst-input'),
+      MenuNode('Profit & Loss Summary', '/reports/pl-summary'),
+    ]),
+  ]),
+];
 
-/// Menu used by the Masters and Vouchers tabs, in the Reports-menu style (APP-UI-01):
-/// "● Section" headings and outlined tiles with a coloured icon, 2 per row on phones.
-class MenuScreen extends ConsumerWidget {
-  const MenuScreen({super.key, required this.title, required this.sections});
-  final String title;
-  final List<MenuSection> sections;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final access = ref.watch(accessProvider);
-    final allowed = [
-      for (final s in sections)
-        MenuSection(s.title, [
-          for (final i in s.items)
-            if (access.canOpen(i.route)) i,
-        ]),
-    ].where((s) => s.items.isNotEmpty).toList();
-    final folded = ref.watch(foldedMenuProvider).value ?? const <String>{};
-    return Scaffold(
-      appBar: CompanyAppBar(title: title),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 24),
-        children: [
-          if (allowed.isEmpty) const SizedBox(height: 240, child: EmptyView(message: 'Your role has no screens here')),
-          for (final (n, s) in allowed.indexed) ...[
-            SectionTitle(
-              s.title,
-              color: Accents.at(context, n),
-              count: s.items.length,
-              open: !folded.contains('$title/${s.title}'),
-              onToggle: () => ref.read(foldedMenuProvider.notifier).toggle('$title/${s.title}'),
-            ),
-            if (!folded.contains('$title/${s.title}'))
-              TileGrid(
-                height: 62,
-                children: [
-                  for (final i in s.items)
-                    MenuTile(
-                      title: i.title,
-                      subtitle: i.subtitle,
-                      icon: i.icon,
-                      color: Accents.at(context, n),
-                      onTap: () => context.push(i.route),
-                    ),
-                ],
-              ),
-          ],
-        ],
-      ),
-    );
+/// Every screen under [nodes] with the headings above it ("Reports › Register").
+Iterable<(String path, MenuNode node)> menuScreens(List<MenuNode> nodes, String path) sync* {
+  for (final n in nodes) {
+    if (n.route != null) {
+      yield (path, n);
+    } else {
+      yield* menuScreens(n.children, '$path › ${n.title}');
+    }
   }
 }
-
-const mastersMenu = [
-  MenuSection('Masters', [
-    MenuItemData('Clients', Icons.people, '/clients', subtitle: 'Sundry Debtors'),
-    MenuItemData('Suppliers', Icons.local_shipping, '/suppliers', subtitle: 'Sundry Creditors'),
-    MenuItemData('Ledgers', Icons.menu_book, '/ledgers'),
-    MenuItemData('Accounting groups', Icons.account_tree, '/groups'),
-    MenuItemData('Products', Icons.inventory_2, '/products'),
-    MenuItemData('Product categories', Icons.category, '/categories'),
-    MenuItemData('GST tax masters', Icons.percent, '/gst-rates'),
-    MenuItemData('Salesmen', Icons.badge, '/salesmen'),
-  ]),
-  MenuSection('Business', [MenuItemData('Companies', Icons.business, '/companies')]),
-];
-
-const vouchersMenu = [
-  MenuSection('Sales', [
-    MenuItemData('Sales invoice', Icons.receipt_long, '/vouchers/sales'),
-    MenuItemData('Delivery challan', Icons.local_shipping, '/vouchers/delivery_challan'),
-    MenuItemData('Proforma invoice', Icons.request_quote, '/vouchers/proforma'),
-  ]),
-  MenuSection('Purchase', [
-    MenuItemData('Purchase invoice', Icons.shopping_cart, '/vouchers/purchase'),
-    MenuItemData('Purchase bill from PDF', Icons.picture_as_pdf, '/purchases/from-pdf'),
-    MenuItemData('Purchase challan', Icons.move_to_inbox, '/vouchers/purchase_challan'),
-  ]),
-  MenuSection('Credit / debit note', [
-    MenuItemData('Credit note with stock', Icons.assignment_return, '/vouchers/credit_note?note=item'),
-    MenuItemData('Debit note with stock', Icons.assignment_returned, '/vouchers/debit_note?note=item'),
-  ]),
-  MenuSection('Stock', [MenuItemData('Stock voucher', Icons.inventory, '/vouchers/stock_journal')]),
-  MenuSection('E-way bill', [
-    MenuItemData('Generate e-way bill', Icons.add_road, '/eway-bills/generate'),
-    MenuItemData('Cancel e-way bill', Icons.block, '/eway-bills/cancel'),
-    MenuItemData('E-way bill register', Icons.list_alt, '/reports/eway-bill-register'),
-    MenuItemData('Print e-way bill', Icons.print, '/eway-bills/print'),
-  ]),
-  MenuSection('E-invoice', [
-    MenuItemData('Generate e-invoice', Icons.qr_code_2, '/e-invoices/generate'),
-    MenuItemData('Cancel e-invoice', Icons.block, '/e-invoices/cancel'),
-    MenuItemData('E-invoice register', Icons.list_alt, '/reports/e-invoice-register'),
-  ]),
-  MenuSection('Accounting voucher', [
-    MenuItemData('Payment voucher', Icons.call_made, '/vouchers/payment'),
-    MenuItemData('Receipt voucher', Icons.call_received, '/vouchers/receipt'),
-    MenuItemData('Journal voucher', Icons.swap_horiz, '/vouchers/journal'),
-    MenuItemData('Credit note without stock', Icons.trending_down, '/vouchers/credit_note?note=financial'),
-    MenuItemData('Debit note without stock', Icons.trending_up, '/vouchers/debit_note?note=financial'),
-    MenuItemData('Cash book', Icons.point_of_sale, '/reports/cash-book'),
-    MenuItemData('Bank book', Icons.account_balance, '/reports/bank-book'),
-  ]),
-  MenuSection('GST expenses voucher', [
-    MenuItemData('GST expenses voucher', Icons.payments, '/vouchers/gst_expense'),
-    MenuItemData('Fixed asset GST voucher', Icons.chair, '/vouchers/asset_purchase'),
-  ]),
-];

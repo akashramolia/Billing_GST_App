@@ -135,6 +135,15 @@ class VoucherRepository {
     query: booksXmlQuery(r),
     receiveTimeout: kLongRequest,
   );
+
+  /// The chosen [sheets] as one Excel file (`GET /exports/excel`, web T-280).
+  Future<File> booksExcel({required DateTime from, required DateTime to, required List<String> sheets}) =>
+      _files.download(
+        _scope.path('/exports/excel'),
+        'Data-Excel-${_fileSafe(_scope.company.name)}-${apiDate(DateTime.now())}.xlsx',
+        query: {'from': apiDate(from), 'to': apiDate(to), 'sheets[]': sheets},
+        receiveTimeout: kLongRequest,
+      );
 }
 
 /// What the Export XML screen asks for. No [types] means masters only.
