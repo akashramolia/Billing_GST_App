@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/bank/presentation/import_statement_screen.dart';
 import '../features/dashboard/dashboard_screen.dart';
 import '../features/masters/presentation/groups_screens.dart';
 import '../features/masters/presentation/ledger_form_screen.dart';
@@ -93,6 +94,7 @@ final List<RouteBase> businessRoutes = [
     builder: (_, s) => _voucherForm(_type(s), id: _id(s)),
   ),
   // Reports
+  GoRoute(path: '/bank-book/import', builder: (_, _) => const ImportStatementScreen()),
   GoRoute(
     path: '/reports/:key',
     builder: (_, s) {

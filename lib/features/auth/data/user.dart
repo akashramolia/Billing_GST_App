@@ -14,6 +14,7 @@ class AppUser {
     this.isPlatformAdmin = false,
     this.impersonatorName,
     this.adminRole,
+    this.canImportBankStatements = false,
   });
 
   final int id;
@@ -42,6 +43,9 @@ class AppUser {
   bool get isGroupAdmin => isPlatformAdmin && adminRole == 'group';
   bool get isSuperAdmin => isPlatformAdmin && adminRole != 'group';
 
+  /// Main admin or group admin, also while viewing a subscriber (the server decides).
+  final bool canImportBankStatements;
+
   factory AppUser.fromJson(Map<String, dynamic> j) {
     final plan = j.mapOrNull('plan');
     return AppUser(
@@ -57,6 +61,7 @@ class AppUser {
       isPlatformAdmin: j.boolOf('is_platform_admin'),
       impersonatorName: j.mapOrNull('impersonator')?.strOrNull('name'),
       adminRole: j.strOrNull('admin_role'),
+      canImportBankStatements: j.boolOf('can_import_bank_statements'),
     );
   }
 }

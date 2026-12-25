@@ -11,7 +11,7 @@ class ReportColumn {
   bool get numeric => type != ColType.text && type != ColType.date;
 }
 
-enum ReportFilter { dateRange, asOn, party, customer, supplier, product, category, ledger, group, cashBank }
+enum ReportFilter { dateRange, asOn, party, customer, supplier, product, category, ledger, group, bank }
 
 class ReportDef {
   const ReportDef({
@@ -283,9 +283,9 @@ const kReports = <ReportDef>[
   ReportDef(key: 'cash-book', title: 'Cash book', section: kAccountsSection, columns: _bookCols),
   ReportDef(
     key: 'bank-book',
-    title: 'Bank book',
+    title: 'Bank Book',
     section: kAccountsSection,
-    filters: [ReportFilter.dateRange, ReportFilter.cashBank],
+    filters: [ReportFilter.dateRange, ReportFilter.bank],
     columns: _bookCols,
   ),
   ReportDef(

@@ -171,3 +171,9 @@ subscribers for "Switch subscriber".
 - Voucher objects have `month_locked`; changes in a locked month → 422 `MONTH_LOCKED`.
 - `GET/POST /companies/{c}/month-locks`, `DELETE /companies/{c}/month-locks/{YYYY-MM}`; Unlock shows only when `meta.can_unlock`.
 - Admin: `GET /admin/accounts/{id}/month-locks`, `DELETE /admin/accounts/{id}/month-locks/{lockId}`.
+
+### Bank statements (25 Dec, web T-231)
+- User object: `can_import_bank_statements` (main admin / group admin, also while viewing a subscriber). Everyone else gets 403 on these calls.
+- `GET /companies/{c}/bank-statements` → earlier statements, `meta.accounts`; `POST` multipart `ledger_id`, `file` (PDF ≤ 10 MB) → statement; `needs_password` true = still locked.
+- `POST …/{id}/password` {password} (422 `PDF_PASSWORD_WRONG`), `GET …/{id}`, `PUT …/{id}/lines/{line}` {counter_ledger_id, selected} → whole statement, `POST …/{id}/commit` → `meta.result` {imported, failed, suspense}, `DELETE …/{id}`.
+- Bank Book rows carry `narration`, `reference` and `account` (all accounts together).

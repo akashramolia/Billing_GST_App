@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../app/theme.dart';
+import '../../../core/auth/session.dart';
 import '../../../core/context/app_context.dart';
 import '../../../core/files/file_service.dart';
 import '../../../core/money/money.dart';
@@ -272,7 +273,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
     ReportFilter.category: 'category_id',
     ReportFilter.ledger: 'ledger_id',
     ReportFilter.group: 'group_id',
-    ReportFilter.cashBank: 'ledger_id',
+    ReportFilter.bank: 'ledger_id',
   };
 
   @override
@@ -428,12 +429,12 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
       case ReportFilter.ledger:
         final l = await pickLedger(context, ref);
         if (l != null) chosen = (l.id, l.name);
-      case ReportFilter.cashBank:
-        final list = await ref.read(cashBankLedgersProvider.future);
+      case ReportFilter.bank:
+        final list = await ref.read(bankLedgersProvider.future);
         if (!mounted) return;
         final l = await showSearchPicker<Ledger>(
           context,
-          title: 'Select bank / cash',
+          title: 'Select bank account',
           search: (s) async => list.where((x) => x.name.toLowerCase().contains(s.toLowerCase())).toList(),
           label: (x) => x.name,
         );
@@ -469,7 +470,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
     ReportFilter.supplier => 'Supplier',
     ReportFilter.party => 'Party',
     ReportFilter.ledger => 'Ledger',
-    ReportFilter.cashBank => 'Bank',
+    ReportFilter.bank => 'Bank account',
     ReportFilter.product => 'Product',
     ReportFilter.category => 'Category',
     ReportFilter.group => 'Group',
@@ -641,6 +642,21 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
               ],
             ),
           ),
+          if (def.key == 'bank-book' && (ref.watch(sessionProvider).value?.canImportBankStatements ?? false))
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+              child: SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  icon: const Icon(Icons.upload_file),
+                  label: const Text('Import bank statement'),
+                  onPressed: () async {
+                    await context.push('/bank-book/import');
+                    if (mounted) _run();
+                  },
+                ),
+              ),
+            ),
           Expanded(
             child: FutureBuilder<ReportResult>(
               future: _future,
@@ -1101,7 +1117,13 @@ class _ReportBody extends StatelessWidget {
           final grouped = depth > 0 || r.containsKey('level') || r.containsKey('kind');
           return grouped
               ? _TreeRow(row: r, layout: layout!, onTap: () => _drill(context, r))
-              : _RowCard(row: r, layout: layout!, maxMain: maxMain, onTap: () => _drill(context, r));
+              : _RowCard(
+                  row: r,
+                  layout: layout!,
+                  maxMain: maxMain,
+                  onTap: () => _drill(context, r),
+                  bank: def.key == 'bank-book',
+                );
         },
       );
     }
@@ -1152,7 +1174,16 @@ class _SummaryCard extends StatelessWidget {
 
 /// One row as a card: title + main amount, details line, other figures, share bar.
 class _RowCard extends StatelessWidget {
-  const _RowCard({required this.row, required this.layout, required this.maxMain, required this.onTap});
+  const _RowCard({
+    required this.row,
+    required this.layout,
+    required this.maxMain,
+    required this.onTap,
+    this.bank = false,
+  });
+
+  /// Bank Book: shows + and − instead of Dr and Cr, and the bank's own text of the entry.
+  final bool bank;
   final Map<String, dynamic> row;
   final RowLayout layout;
   final Decimal? maxMain;
@@ -1163,6 +1194,8 @@ class _RowCard extends StatelessWidget {
     final theme = Theme.of(context);
     final muted = theme.textTheme.bodySmall?.copyWith(color: AristoColors.muted);
     final main = layout.main;
+    final narration = bank ? row.strOrNull('narration') : null;
+    final side = !layout.drCr ? '' : (bank ? bankText(row) : drCrText(row));
     final cancelled = isCancelledRow(row);
     final details = [
       for (final c in layout.meta)
@@ -1205,13 +1238,15 @@ class _RowCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                    if (layout.drCr && drCrText(row).isNotEmpty) ...[
+                    if (side.isNotEmpty) ...[
                       const SizedBox(width: 8),
                       Text(
-                        drCrText(row),
+                        side,
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w800,
-                          color: drCrText(row).endsWith('Cr') ? const Color(0xFF15803D) : AristoColors.figure(theme),
+                          color: side.endsWith('Cr') || side.startsWith('+')
+                              ? const Color(0xFF15803D)
+                              : AristoColors.figure(theme),
                           fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
@@ -1249,6 +1284,11 @@ class _RowCard extends StatelessWidget {
                       ),
                       style: muted,
                     ),
+                  ),
+                if (narration != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(narration, style: muted, maxLines: 2, overflow: TextOverflow.ellipsis),
                   ),
                 if (numbers.isNotEmpty)
                   Padding(

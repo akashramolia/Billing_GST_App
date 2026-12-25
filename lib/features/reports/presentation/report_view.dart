@@ -74,7 +74,8 @@ class RowLayout {
   final List<ReportColumn> numbers;
 
   static RowLayout of(List<ReportColumn> cols) {
-    final title = cols.firstWhere((c) => c.type == ColType.text, orElse: () => cols.first);
+    // The Bank Book of all accounts starts with the account's name, which is not what the entry is about.
+    final title = cols.firstWhere((c) => c.type == ColType.text && c.key != 'account', orElse: () => cols.first);
     final numeric = cols.where((c) => c.numeric).toList();
     ReportColumn? main;
     for (final k in _mainKeys) {
@@ -108,6 +109,15 @@ String drCrText(Map<String, dynamic> row) {
   final c = dec(row['credit']);
   if (d != Decimal.zero) return '${formatInr(d, symbol: false)} Dr';
   if (c != Decimal.zero) return '${formatInr(c, symbol: false)} Cr';
+  return '';
+}
+
+/// Right-hand figure of a Bank Book row: "+ 1,200.00" for money in, "− 500.00" for money out.
+String bankText(Map<String, dynamic> row) {
+  final d = dec(row['debit']);
+  final c = dec(row['credit']);
+  if (d != Decimal.zero) return '+ ${formatInr(d, symbol: false)}';
+  if (c != Decimal.zero) return '− ${formatInr(c, symbol: false)}';
   return '';
 }
 
