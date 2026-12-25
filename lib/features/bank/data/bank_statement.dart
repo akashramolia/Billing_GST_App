@@ -5,7 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/context/app_context.dart';
 import '../../../core/network/api_client.dart';
+import '../../../core/money/money.dart';
 import '../../../core/network/json.dart';
+import '../../../core/widgets/fields.dart' show displayDate;
 
 /// One entry of a bank statement (APP-BNK-02).
 class StatementLine {
@@ -33,6 +35,23 @@ class StatementLine {
 
   /// Saved entries and entries of an earlier statement cannot be changed here.
   bool get isOpen => !isSaved && status != 'duplicate';
+
+  /// Entries of an earlier statement, and saved ones whose voucher was deleted, cannot be selected.
+  bool get canPick => status != 'duplicate' && (!isSaved || voucherId != null);
+
+  /// Every word of [query] is in the text, reference, date, amount, ledger or voucher number (same as the web).
+  bool matches(String query) {
+    final text = [
+      narration,
+      reference ?? '',
+      displayDate(date),
+      amount.toStringAsFixed(2),
+      formatInr(amount, symbol: false),
+      ledgerName ?? 'Suspense A/c',
+      voucherNumber ?? '',
+    ].join(' ').toLowerCase();
+    return query.toLowerCase().split(RegExp(r'\s+')).every(text.contains);
+  }
 
   /// The amount does not agree with the balance printed beside it.
   bool get isDoubtful => raw['balance_ok'] == false;
@@ -76,6 +95,9 @@ class BankStatements {
 /// What was saved: `imported`, `failed` (kept in the list with a reason) and `suspense` (no ledger chosen).
 typedef ImportResult = ({BankStatement statement, int imported, int failed, int suspense});
 
+/// `skipped` = not going to be saved; `failed` = kept as it was, with the reason on the entry.
+typedef AssignResult = ({BankStatement statement, int changed, int skipped, int failed});
+
 class BankStatementRepository {
   BankStatementRepository(this._api, this._scope);
   final ApiClient _api;
@@ -97,8 +119,21 @@ class BankStatementRepository {
   Future<BankStatement> setLedger(int id, int line, int? ledgerId) async =>
       BankStatement(await _api.putData(_path('/$id/lines/$line'), data: {'counter_ledger_id': ledgerId}));
 
-  Future<BankStatement> setSelected(int id, int line, bool selected) async =>
-      BankStatement(await _api.putData(_path('/$id/lines/$line'), data: {'selected': selected}));
+  /// Whether Save takes these entries.
+  Future<BankStatement> choose(int id, List<int> lines, bool save) async =>
+      BankStatement(await _api.putData(_path('/$id/lines'), data: {'line_ids': lines, 'selected': save}));
+
+  /// One ledger for all these entries, saved ones included.
+  Future<AssignResult> assign(int id, List<int> lines, int ledgerId) async {
+    final body = await _api.put(_path('/$id/lines'), data: {'line_ids': lines, 'counter_ledger_id': ledgerId});
+    final r = body.mapOrNull('meta')?.mapOrNull('result') ?? const <String, dynamic>{};
+    return (
+      statement: BankStatement(unwrapData(body)),
+      changed: r.intOrNull('changed') ?? 0,
+      skipped: r.intOrNull('skipped') ?? 0,
+      failed: r.intOrNull('failed') ?? 0,
+    );
+  }
 
   Future<ImportResult> save(int id) async {
     final body = (await _api.post(_path('/$id/commit')) as Map).cast<String, dynamic>();

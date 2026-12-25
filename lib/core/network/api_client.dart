@@ -132,6 +132,10 @@ class ApiClient {
   Future<Map<String, dynamic>> putData(String path, {Object? data}) =>
       _guard(() async => unwrapData((await _dio.put<dynamic>(path, data: data)).data));
 
+  /// Like [putData], with `meta` too.
+  Future<Map<String, dynamic>> put(String path, {Object? data}) =>
+      _guard(() async => ((await _dio.put<dynamic>(path, data: data)).data as Map).cast<String, dynamic>());
+
   Future<void> delete(String path) => _guard(() async {
     await _dio.delete<dynamic>(path);
   });

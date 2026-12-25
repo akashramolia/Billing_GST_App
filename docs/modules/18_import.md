@@ -27,3 +27,8 @@ server opens it with its saved password patterns; only when none fits, the passw
 with a suggested ledger, tick boxes and "Check amount" marks → **Save N entries**. Entries without a
 ledger go to Suspense A/c. Entries already in the books cannot be saved twice. The app never stores or
 logs the password; patterns stay on the server and are not shown.
+
+Many entries at once (APP-BNK-03): search (text, amount, date, ledger, voucher number; "suspense" finds
+entries without a ledger) → **Select all found** → **Assign ledger to N selected**. It works on saved
+entries too: the server changes the ledger in their voucher. **Don't save** / **Save these** set which
+entries Save takes. The tick box means "selected"; a new search clears the selection.

@@ -79,10 +79,13 @@ class _Repo implements BankStatementRepository {
   }
 
   @override
-  Future<BankStatement> setSelected(int id, int line, bool selected) async {
-    calls.add('select $line $selected');
-    return BankStatement(_statement([_line(1, selected: selected), _line(2, ledger: 'Nilkanth Stores')]));
+  Future<BankStatement> choose(int id, List<int> lines, bool save) async {
+    calls.add('choose $lines $save');
+    return BankStatement(_statement([_line(1, selected: save), _line(2, ledger: 'Nilkanth Stores')]));
   }
+
+  @override
+  Future<AssignResult> assign(int id, List<int> lines, int ledgerId) => throw UnimplementedError();
 
   @override
   Future<ImportResult> save(int id) async {
@@ -182,22 +185,69 @@ void main() {
     await t.enterText(find.byType(TextField), 'rame1402');
     await t.tap(find.text('Open PDF'));
     await t.pumpAndSettle();
-    expect(find.byType(Checkbox), findsNWidgets(2)); // not on the one already in the books
+    expect(find.byType(Checkbox), findsNWidgets(3)); // select all, and none on the one already in the books
     expect(find.text('Already in your books'), findsOneWidget);
     expect(find.text('Check amount'), findsOneWidget);
     expect(find.text('Save 2 entries in Bank Book'), findsOneWidget);
     expect(find.text('1 without a ledger'), findsOneWidget);
 
-    await t.tap(find.byType(Checkbox).first);
+    // The first box selects all; the next one is the first entry.
+    await t.tap(find.byType(Checkbox).at(1));
+    await t.pump(const Duration(seconds: 6)); // the message at the bottom goes away
     await t.pumpAndSettle();
-    expect(repo.calls.last, 'select 1 false');
+    await t.tap(find.text("Don't save"));
+    await t.pumpAndSettle();
+    expect(repo.calls.last, 'choose [1] false');
+    expect(find.text("Won't be saved"), findsOneWidget);
     expect(find.text('Save 1 entry in Bank Book'), findsOneWidget);
 
     await t.tap(find.text('Save 1 entry in Bank Book'));
     await t.pumpAndSettle();
     expect(find.text('Saved 2 entries in the Bank Book. 1 went to Suspense A/c.'), findsOneWidget);
     expect(find.text('Saved · Suspense A/c'), findsOneWidget);
-    expect(find.byType(Checkbox), findsNothing);
+    expect(find.byType(Checkbox), findsNWidgets(3)); // saved entries can still get another ledger
+  });
+
+  testWidgets('search, select all found and assign one ledger', (t) async {
+    final assigned = <List<int>>[];
+    await pump(
+      t,
+      Scaffold(
+        body: StatementReview(
+          statement: BankStatement(
+            _statement([_line(1), _line(2, ledger: 'Nilkanth Stores'), _line(3, status: 'imported')]),
+          ),
+          onAssign: (ids) async {
+            assigned.add(ids);
+            return true;
+          },
+          onChoose: (_, _) async => true,
+          onPickLedger: (_) {},
+          onSave: () {},
+          onAnother: () {},
+        ),
+      ),
+    );
+    await t.enterText(find.byType(TextField), 'patel suspense');
+    await t.pumpAndSettle();
+    expect(find.text('Select all 2 found'), findsOneWidget);
+    expect(find.textContaining('2 of 3 entries'), findsOneWidget);
+    await t.tap(find.text('Select all 2 found'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Assign ledger to 2 selected'));
+    await t.pumpAndSettle();
+    expect(assigned, [
+      [1, 3],
+    ]);
+    expect(find.textContaining('selected'), findsNothing);
+
+    // Another search drops the selection, so hidden entries are never changed.
+    await t.tap(find.text('Select all 2 found'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField), '88,500');
+    await t.pumpAndSettle();
+    expect(find.textContaining('selected'), findsNothing);
+    expect(find.text('Select all 1 found'), findsOneWidget);
   });
 
   testWidgets('a locked PDF is dropped when another file is chosen', (t) async {
