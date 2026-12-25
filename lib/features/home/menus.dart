@@ -79,6 +79,7 @@ const vouchersMenu = [
     MenuItemData('Receipts', Icons.call_received, '/vouchers/receipt'),
     MenuItemData('Payments', Icons.call_made, '/vouchers/payment'),
     MenuItemData('Journals', Icons.swap_horiz, '/vouchers/journal'),
+    MenuItemData('Bank Book', Icons.account_balance, '/reports/bank-book', subtitle: 'All bank entries'),
     MenuItemData('Credit notes', Icons.assignment_return, '/vouchers/credit_note', subtitle: 'Sales returns'),
     MenuItemData('Debit notes', Icons.assignment_returned, '/vouchers/debit_note', subtitle: 'Purchase returns'),
   ]),

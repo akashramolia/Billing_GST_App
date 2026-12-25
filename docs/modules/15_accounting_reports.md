@@ -37,3 +37,6 @@ filters where meaningful, PDF + Excel export.
 
 ## Standard and Amount-first T-formats (APP-RPT-10, labels renamed in APP-RPT-11; web T-142, T-213)
 P&L, P&L summary and Balance Sheet show a two-sided statement from `meta.statement`. Chips pick **Standard** (default, style `tally`) or **Amount-first** (style `miracle`); labels never use another software's brand name (Akash 21 Dec); **Options** sets Detailed/Condensed, Horizontal (T)/Vertical, amounts in rupees/thousands/lakhs/crores, expand all levels (Standard), percentages, zero balances, gross profit (trading part) and transfer profit to capital (Amount-first). Tablets in horizontal layout show the sides next to each other; phones stack them. Standard prints group totals in the outer column and ledgers in the inner one; Amount-first prints the amount before the name and the group total under the amounts. Tapping a ledger opens its ledger report. PDF/Excel exports send the same options.
+
+## Bank Book (APP-BNK-01, web T-231)
+Also in Vouchers → Accounting. All bank accounts together, or one through the "Bank account" filter (cash is not offered). Cards show the other ledger, the bank account, reference and the bank's text.

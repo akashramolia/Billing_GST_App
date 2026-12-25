@@ -207,6 +207,7 @@ class _LedgerFormScreenState extends ConsumerState<LedgerFormScreen> {
       final repo = ledgerRepoFor(ref, widget.mode);
       final saved = _isEdit ? await repo.update(widget.id!, body) : await repo.create(body);
       ref.invalidate(cashBankLedgersProvider);
+      ref.invalidate(bankLedgersProvider);
       if (mounted) {
         showSnack(context, '${widget.mode.label} saved');
         context.pop(saved);

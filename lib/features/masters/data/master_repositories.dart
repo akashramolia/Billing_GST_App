@@ -47,6 +47,11 @@ final cashBankLedgersProvider = FutureProvider<List<Ledger>>((ref) async {
   return [...lists[0], ...lists[1]];
 });
 
+/// Bank accounts only (Bank Book filter).
+final bankLedgersProvider = FutureProvider<List<Ledger>>(
+  (ref) => ref.watch(ledgerRepositoryProvider).all(filters: {'group_key': 'bank_accounts'}),
+);
+
 /// Sales / purchase ledgers for item vouchers.
 final salesLedgersProvider = FutureProvider<List<Ledger>>(
   (ref) => ref.watch(ledgerRepositoryProvider).all(filters: {'group_key': 'sales'}),

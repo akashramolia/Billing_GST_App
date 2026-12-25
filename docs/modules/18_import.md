@@ -19,3 +19,11 @@ preview of every bill (number, date, client with "(new)", items, total in the fi
 notes) and the lists of new clients and products → **Import N bills** commits the ready ones. Choice:
 import the good bills and skip the rest, or import nothing if any bill has a problem. Bills keep
 their own numbers; numbers already in the books show as "Already in your books" and are skipped.
+
+## Import bank statement (APP-BNK-02, web T-231)
+Bank Book → **Import bank statement**, shown only when the user object has `can_import_bank_statements`
+(main admin and group admins inside a subscriber's books). Choose the bank account and the PDF → the
+server opens it with its saved password patterns; only when none fits, the password is asked → entries
+with a suggested ledger, tick boxes and "Check amount" marks → **Save N entries**. Entries without a
+ledger go to Suspense A/c. Entries already in the books cannot be saved twice. The app never stores or
+logs the password; patterns stay on the server and are not shown.
