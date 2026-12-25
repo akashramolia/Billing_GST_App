@@ -1,5 +1,7 @@
 import 'package:aristo_billing/app/theme.dart';
 import 'package:aristo_billing/core/auth/access.dart';
+import 'package:aristo_billing/features/company/data/company.dart';
+import 'package:aristo_billing/features/company/data/company_repository.dart';
 import 'package:aristo_billing/features/home/menus.dart';
 import 'package:aristo_billing/features/reports/presentation/report_screen.dart';
 import 'package:aristo_billing/features/team/data/team.dart';
@@ -18,7 +20,14 @@ class _FakeTeam implements TeamRepository {
   @override
   Future<List<TeamUser>> users() async => const [
     TeamUser(id: 1, name: 'Rajesh', email: 'owner@example.com', isOwner: true),
-    TeamUser(id: 2, name: 'Meena', email: 'meena@example.com', roleId: 5, roleName: 'Billing operator'),
+    TeamUser(
+      id: 2,
+      name: 'Meena',
+      email: 'meena@example.com',
+      roleId: 5,
+      roleName: 'Billing operator',
+      companies: [(id: 7, name: 'ABC Traders')],
+    ),
     TeamUser(
       id: 3,
       name: 'Kiran',
@@ -65,7 +74,16 @@ class _FakeTeam implements TeamRepository {
   Future<void> deleteRole(int id) async {}
 }
 
-/// APP-USR-01..03: users, roles and menus of a role.
+class _FakeCompanies implements CompanyRepository {
+  List<Company> all = const [Company(id: 7, name: 'ABC Traders'), Company(id: 8, name: 'Second Traders')];
+
+  @override
+  Future<List<Company>> list() async => all;
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+/// APP-USR-01..04: users, roles and menus of a role.
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
   final team = _FakeTeam();
@@ -76,7 +94,11 @@ void main() {
     addTearDown(t.view.reset);
     await t.pumpWidget(
       ProviderScope(
-        overrides: [teamRepositoryProvider.overrideWithValue(team), accessProvider.overrideWithValue(access)],
+        overrides: [
+          teamRepositoryProvider.overrideWithValue(team),
+          companyRepositoryProvider.overrideWithValue(_FakeCompanies()),
+          accessProvider.overrideWithValue(access),
+        ],
         child: MaterialApp(theme: AppTheme.build(AppThemeKey.aristo), home: home),
       ),
     );
@@ -119,8 +141,8 @@ void main() {
 
   testWidgets('lists users and adds one', (t) async {
     await show(t, const UsersScreen());
-    expect(find.text('Owner\nowner@example.com'), findsOneWidget);
-    expect(find.text('Billing operator · Turned off\nkiran@example.com'), findsOneWidget);
+    expect(find.text('Owner\nowner@example.com\nAll companies'), findsOneWidget);
+    expect(find.text('Billing operator · Turned off\nkiran@example.com\nNo company'), findsOneWidget);
     // The owner has no menu.
     expect(find.byType(PopupMenuButton<String>), findsNWidgets(2));
 
@@ -134,13 +156,32 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.widgetWithText(FilledButton, 'Add user'));
     await t.pumpAndSettle();
+    expect(find.text('Choose at least one company for this user.'), findsOneWidget);
+    expect(team.savedUser, isNull);
+    await t.tap(find.text('Select all'));
+    await t.pumpAndSettle();
+    await t.tap(find.widgetWithText(FilledButton, 'Add user'));
+    await t.pumpAndSettle();
     expect(team.savedUser, {
       'id': null,
       'name': 'Suresh',
       'mobile': null,
       'account_role_id': 5,
+      'company_ids': [7, 8],
       'email': 'suresh@example.com',
     });
+  });
+
+  testWidgets('assigns another company to a user', (t) async {
+    await show(t, const UsersScreen());
+    await t.tap(find.text('Billing operator\nmeena@example.com\nABC Traders'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('ABC Traders'));
+    await t.tap(find.text('Second Traders'));
+    await t.pumpAndSettle();
+    await t.tap(find.widgetWithText(FilledButton, 'Save'));
+    await t.pumpAndSettle();
+    expect(team.savedUser?['company_ids'], [8]);
   });
 
   testWidgets('removes a user after asking', (t) async {

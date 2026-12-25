@@ -42,5 +42,6 @@ final companyRepositoryProvider = Provider<CompanyRepository>((ref) => CompanyRe
 /// admin impersonation or switching subscriber), so another account's list is never shown.
 final companiesProvider = FutureProvider<List<Company>>((ref) {
   ref.watch(sessionProvider.select((s) => (s.value?.id, s.value?.impersonatorName)));
+  ref.watch(roleChangedSignalProvider);
   return ref.watch(companyRepositoryProvider).list();
 });

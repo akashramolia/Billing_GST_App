@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../features/company/data/company.dart';
 import '../../features/company/data/company_repository.dart';
 import '../auth/session.dart';
+import '../network/api_client.dart';
 
 class AppContextState {
   const AppContextState({this.company, this.fy, this.years = const [], this.companies = const []});
@@ -23,6 +24,8 @@ class AppContextController extends AsyncNotifier<AppContextState> {
 
   @override
   Future<AppContextState> build() async {
+    // The owner may have taken this company away from the user (web T-276): load their companies again.
+    ref.watch(roleChangedSignalProvider);
     final user = await ref.watch(sessionProvider.future);
     if (user == null) return const AppContextState();
     // Platform admin in the admin area has no companies of their own.
