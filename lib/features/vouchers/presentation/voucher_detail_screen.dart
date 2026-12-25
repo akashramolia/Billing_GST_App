@@ -510,7 +510,9 @@ class _Details extends StatelessWidget {
                               Text(
                                 [
                                   if (i.hsn != null) 'HSN ${i.hsn}',
-                                  if (!v.usesLedgerLines)
+                                  if (i.isLedgerLine && i.description != null && i.description != i.productName)
+                                    i.description!,
+                                  if (!v.usesLedgerLines && !i.isLedgerLine)
                                     '${formatQty(i.qty)} ${i.unitCode ?? ''} × ${formatInr(i.rate)}',
                                   if (i.discountPct > Decimal.zero) 'Disc ${formatPct(i.discountPct)}',
                                   'GST ${formatPct(i.gstRate)}',

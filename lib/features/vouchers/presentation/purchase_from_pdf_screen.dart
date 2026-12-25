@@ -17,6 +17,7 @@ import '../../company/presentation/company_screens.dart';
 import '../../masters/data/master_repositories.dart';
 import '../../masters/presentation/pickers.dart';
 import '../data/purchase_bill.dart';
+import '../data/voucher.dart' show VoucherType;
 
 /// Vouchers → Purchase → Purchase bill from PDF (APP-PUR-07, web T-247): choose the supplier's PDF, check what was
 /// read, save it as a purchase. All sums and checks come from the server.
@@ -324,18 +325,29 @@ class _PurchaseBillReviewState extends ConsumerState<PurchaseBillReview> {
           ),
           for (final (i, line) in _draft.lines.indexed)
             AmountCard(
-              title: line.name.isEmpty ? 'No name' : line.name,
+              title: line.isCharge
+                  ? [
+                      line.ledger,
+                      if (i < lineChecks.length) lineChecks[i].str('ledger_name'),
+                      line.billName,
+                    ].firstWhere((n) => n.isNotEmpty, orElse: () => 'Charge')
+                  : line.name.isEmpty
+                  ? 'No name'
+                  : line.name,
               amount: i < lineChecks.length ? formatInr(lineChecks[i].decOrNull('taxable')) : '',
               details: [
-                '${line.qty} × ₹ ${line.rate}',
+                if (line.isCharge && dec(line.qty) == Decimal.one) '₹ ${line.rate}' else '${line.qty} × ₹ ${line.rate}',
                 if (dec(line.discount) != Decimal.zero) 'less ${line.discount}%',
                 line.gstRate == null ? 'GST % missing' : 'GST ${line.gstRate}%',
                 if (line.hsn.isNotEmpty) 'HSN ${line.hsn}',
               ],
               footer: [
-                if (line.billName.isNotEmpty && line.billName != line.name)
+                if (line.billName.isNotEmpty && (line.isCharge || line.billName != line.name))
                   Text('On the bill: ${line.billName}', style: muted),
-                if (i < lineChecks.length && lineChecks[i].intOrNull('product_id') == null)
+                if (line.isCharge) const StatusPill('CHARGE', color: AristoColors.orange),
+                if (i < lineChecks.length && line.isCharge && lineChecks[i].intOrNull('ledger_id') == null)
+                  const StatusPill('NEW LEDGER', color: Accents.green),
+                if (i < lineChecks.length && !line.isCharge && lineChecks[i].intOrNull('product_id') == null)
                   const StatusPill('NEW PRODUCT', color: Accents.green),
               ],
               onTap: () => _editLine(i),
@@ -411,7 +423,9 @@ class BillLineEditor extends ConsumerStatefulWidget {
 class _BillLineEditorState extends ConsumerState<BillLineEditor> {
   final _form = GlobalKey<FormState>();
   late final BillLine _line = widget.line ?? BillLine.empty();
-  late final _name = TextEditingController(text: _line.name);
+  late final _name = TextEditingController(text: _line.name.isEmpty ? _line.billName : _line.name);
+  late final _ledger = TextEditingController(text: _line.ledger);
+  late bool _charge = _line.isCharge;
   late final _hsn = TextEditingController(text: _line.hsn);
   late final _qty = TextEditingController(text: _line.qty);
   late final _rate = TextEditingController(text: _line.rate);
@@ -421,7 +435,7 @@ class _BillLineEditorState extends ConsumerState<BillLineEditor> {
 
   @override
   void dispose() {
-    for (final c in [_name, _hsn, _qty, _rate, _disc]) {
+    for (final c in [_name, _ledger, _hsn, _qty, _rate, _disc]) {
       c.dispose();
     }
     super.dispose();
@@ -438,6 +452,11 @@ class _BillLineEditorState extends ConsumerState<BillLineEditor> {
     });
   }
 
+  Future<void> _pickLedger() async {
+    final l = await pickCostLedger(context, ref, VoucherType.purchase);
+    if (l != null && mounted) setState(() => _ledger.text = l.name);
+  }
+
   void _done() {
     if (!_form.currentState!.validate()) return;
     String? text(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
@@ -446,6 +465,7 @@ class _BillLineEditorState extends ConsumerState<BillLineEditor> {
       BillLineEdit(
         _line.copyWith({
           'name': text(_name),
+          if (_charge || _line.isCharge) ...{'charge': _charge, 'ledger': _charge ? text(_ledger) : null},
           'hsn_sac': text(_hsn),
           'qty': text(_qty),
           'rate': text(_rate),
@@ -490,17 +510,41 @@ class _BillLineEditorState extends ConsumerState<BillLineEditor> {
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Text('On the bill: ${_line.billName}', style: Theme.of(context).textTheme.bodySmall),
               ),
-            AppTextField(
-              controller: _name,
-              label: 'Product',
-              required: true,
-              maxLength: 150,
-              suffixIcon: IconButton(
-                tooltip: 'Choose a saved product',
-                icon: const Icon(Icons.arrow_drop_down),
-                onPressed: _pickProduct,
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: SegmentedButton<bool>(
+                segments: const [
+                  ButtonSegment(value: false, label: Text('Product')),
+                  ButtonSegment(value: true, label: Text('Charge')),
+                ],
+                selected: {_charge},
+                onSelectionChanged: (s) => setState(() => _charge = s.first),
               ),
             ),
+            if (_charge)
+              AppTextField(
+                controller: _ledger,
+                label: 'Charges ledger',
+                hint: 'Empty: the ledger that fits',
+                maxLength: 150,
+                suffixIcon: IconButton(
+                  tooltip: 'Choose a saved ledger',
+                  icon: const Icon(Icons.arrow_drop_down),
+                  onPressed: _pickLedger,
+                ),
+              )
+            else
+              AppTextField(
+                controller: _name,
+                label: 'Product',
+                required: true,
+                maxLength: 150,
+                suffixIcon: IconButton(
+                  tooltip: 'Choose a saved product',
+                  icon: const Icon(Icons.arrow_drop_down),
+                  onPressed: _pickProduct,
+                ),
+              ),
             Row(
               children: [
                 Expanded(
