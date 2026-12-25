@@ -423,6 +423,30 @@ void main() {
       ),
     );
     expect(xml.data!.take(2), [0xFF, 0xFE], reason: 'Tally XML is UTF-16LE with a byte order mark');
+    final everything = await step(
+      'books xml',
+      () => dio.get<List<int>>(
+        scope.path('/exports/books-xml'),
+        queryParameters: booksXmlQuery((
+          from: DateTime(2026, 4, 1),
+          to: DateTime(2027, 3, 31),
+          types: VoucherType.values,
+          masters: true,
+          openings: true,
+          ownTypes: false,
+        )),
+        options: Options(responseType: ResponseType.bytes),
+      ),
+    );
+    final file = File('${Directory.systemTemp.createTempSync('aristo').path}/books.xml')
+      ..writeAsBytesSync(everything.data!);
+    final checked = await step(
+      'check books xml',
+      () => api.upload(scope.path('/imports'), 'file', file, fields: {'type': 'books_xml', 'openings': 1}),
+    );
+    final summary = (checked['summary'] as Map).cast<String, dynamic>();
+    expect(summary['kinds'], isNotEmpty);
+    expect(summary['valid'], 0, reason: 'its own entries are already in the books');
     expect(await vouchers.history(sale!.id!), isNotEmpty);
     final extra = await vouchers.create(
       Voucher(

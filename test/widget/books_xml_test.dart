@@ -1,6 +1,11 @@
+import 'package:aristo_billing/app/theme.dart';
+import 'package:aristo_billing/core/context/app_context.dart';
+import 'package:aristo_billing/features/company/data/company.dart';
 import 'package:aristo_billing/features/vouchers/data/voucher.dart';
 import 'package:aristo_billing/features/vouchers/data/voucher_repository.dart';
+import 'package:aristo_billing/features/vouchers/presentation/books_xml_export_screen.dart';
 import 'package:aristo_billing/features/vouchers/presentation/sales_xml_import_screen.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -108,5 +113,40 @@ void main() {
     expect(find.textContaining('Insufficient stock for Chair'), findsOneWidget);
     await t.tap(find.text('Import what is ready'));
     expect(pressed, isTrue);
+  });
+
+  testWidgets('the screens fit a small phone; sales only hides the opening balances; nothing ticked is refused', (
+    t,
+  ) async {
+    t.view.physicalSize = const Size(360 * 3, 2600 * 3);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    final scope = CompanyScope(
+      company: Company.fromJson({'id': 1, 'name': 'Demo Traders'}),
+      fy: FinancialYear.fromJson({'id': 1, 'label': '2026-27', 'start_date': '2026-04-01', 'end_date': '2027-03-31'}),
+    );
+    Future<void> show(Widget home) => t.pumpWidget(
+      ProviderScope(
+        key: UniqueKey(),
+        overrides: [companyScopeProvider.overrideWithValue(scope)],
+        child: MaterialApp(theme: AppTheme.build(AppThemeKey.aristo), home: home),
+      ),
+    );
+
+    await show(const SalesXmlImportScreen());
+    expect(find.text('Bring opening balances and opening stock'), findsOneWidget);
+    await t.tap(find.text('Sales bills only'));
+    await t.pump();
+    expect(find.text('Bring opening balances and opening stock'), findsNothing);
+    await show(const SalesXmlImportScreen(salesOnly: true));
+    expect(find.text('Bring opening balances and opening stock'), findsNothing);
+
+    await show(const BooksXmlExportScreen());
+    await t.tap(find.text('All kinds of entries'));
+    await t.tap(find.text('All masters'));
+    await t.pump();
+    await t.tap(find.text('Download XML'));
+    await t.pump();
+    expect(find.text('Choose what to export.'), findsOneWidget);
   });
 }
