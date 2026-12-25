@@ -281,6 +281,7 @@ Admin marks an app version "update required"; that version then shows only the U
 | APP-USR-01 | Roles decide which screens, reports and buttons a user gets (web T-201, Akash 25 Dec) | P0 | 🟨 | 90 % | `core/auth/access.dart`; module 22 |
 | APP-USR-02 | Users screen for the owner: add, edit, turn off, remove, password link | P0 | 🟨 | 90 % | `/users` |
 | APP-USR-03 | Roles screen for the owner | P0 | 🟨 | 90 % | `/roles` |
+| APP-USR-04 | Assign companies to users, one or more; a user opens only those (web T-276, Akash 25 Dec) | P0 | 🟨 | 90 % | `users_screen.dart`, `app_context.dart` |
 
 ## Post-launch / later (P2) — see `docs/modules/19_future_roadmap.md`
 Offline SQLite sync · thermal/Bluetooth printer · barcode · direct e-invoice / e-way bill connection ·
@@ -288,6 +289,7 @@ paid plans · contra voucher.
 
 ## Notes log
 - 2026-12-25: APP-USR-01..03 users with roles and permissions (web T-201).
+- 2026-12-25: APP-USR-04 companies assigned to users (web T-276).
 - 2026-12-25: APP-MNU-02 collapsible menu sections, Cash book and Bank book in Billing (web T-271).
 - 2026-12-25: APP-PUR-07 purchase bill from the supplier's PDF (web T-247).
 - 2026-12-25: APP-PUR-08 charges on a purchase go to an expense ledger (web T-273).

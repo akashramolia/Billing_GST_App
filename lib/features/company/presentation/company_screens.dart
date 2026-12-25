@@ -52,7 +52,7 @@ class SelectCompanyScreen extends ConsumerWidget {
         builder: (list) => list.isEmpty
             ? !ref.watch(accessProvider).isOwner
                   ? const EmptyView(
-                      message: 'The owner of the business has not added a company yet.',
+                      message: 'No company is assigned to you yet. Ask the owner of the business.',
                       icon: Icons.business,
                     )
                   : EmptyView(
