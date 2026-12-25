@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/auth/access.dart';
 import '../../../core/auth/session.dart';
 import '../../../core/auth/token_store.dart';
 import '../../../core/network/json.dart';
@@ -140,11 +141,13 @@ class AdminDashboardScreen extends ConsumerWidget {
     final superAdmin = ref.watch(sessionProvider).value?.isSuperAdmin ?? false;
     return Scaffold(
       appBar: _adminAppBar(context, 'Dashboard'),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.go('/admin/subscribers/new'),
-        icon: const Icon(Icons.person_add_alt_1),
-        label: const Text('Add subscriber'),
-      ),
+      floatingActionButton: !ref.watch(accessProvider).has('add_subscriber')
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () => context.go('/admin/subscribers/new'),
+              icon: const Icon(Icons.person_add_alt_1),
+              label: const Text('Add subscriber'),
+            ),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(adminStatsProvider.future),
         child: AsyncView<List<Map<String, dynamic>>>(
@@ -164,7 +167,7 @@ class AdminDashboardScreen extends ConsumerWidget {
               ListTile(
                 leading: const Icon(Icons.groups),
                 title: const Text('Subscribers'),
-                subtitle: const Text('View, add, suspend or log in as a subscriber'),
+                subtitle: const Text('View, suspend or log in as a subscriber'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => context.go('/admin/subscribers'),
               ),
@@ -274,14 +277,17 @@ class _SubscriberListScreenState extends ConsumerState<SubscriberListScreen> {
     final repo = ref.watch(adminRepositoryProvider);
     return Scaffold(
       appBar: _adminAppBar(context, 'Subscribers'),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () async {
-          await context.push('/admin/subscribers/new');
-          _controller.refresh();
-        },
-        icon: const Icon(Icons.person_add_alt_1),
-        label: const Text('Add subscriber'),
-      ),
+      floatingActionButton: !ref.watch(accessProvider).has('add_subscriber')
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () async {
+                await context.push('/admin/subscribers/new');
+                ref.read(sessionProvider.notifier).refreshUser();
+                _controller.refresh();
+              },
+              icon: const Icon(Icons.person_add_alt_1),
+              label: const Text('Add subscriber'),
+            ),
       body: PagedListView<Subscriber>(
         controller: _controller,
         searchHint: 'Search name, email or mobile',

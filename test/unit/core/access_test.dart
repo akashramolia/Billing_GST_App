@@ -129,7 +129,7 @@ void main() {
 
   test('the app never mentions plans', () {
     final word = RegExp(
-      r'\b(plans?|premium|upgrade|subscription|in-app purchase|silver|gold|platinum)\b',
+      r'\b(plans?|premium|upgrade|subscription|in-app purchase|elite|ultimate)\b',
       caseSensitive: false,
     );
     final found = <String>[];
