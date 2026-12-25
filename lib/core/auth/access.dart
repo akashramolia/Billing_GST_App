@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../features/vouchers/data/voucher.dart';
+import '../context/app_context.dart';
+import '../network/json.dart';
 import 'session.dart';
 
 /// What the signed-in user may do (APP-USR-01, web T-201). The server checks every request again; this only
@@ -9,7 +11,26 @@ import 'session.dart';
 ///
 /// A need is `area.action` (`sales.create`), [any], [owner], or several joined with `|` of which one is enough.
 class Access {
-  const Access({required this.isOwner, this.permissions = const {}, this.hidden = const {}});
+  const Access({required this.isOwner, this.permissions = const {}, this.hidden = const {}, this.roleName});
+
+  /// `is_owner`, `role`, `permissions` and `unavailable`, as sent with the user and with each company.
+  /// A server without roles sends no `permissions`: everyone is the owner there.
+  factory Access.fromJson(Map<String, dynamic> j) {
+    final isOwner = !j.containsKey('permissions') || j.boolOf('is_owner');
+    return Access(
+      isOwner: isOwner,
+      roleName: isOwner ? null : j.mapOrNull('role')?.strOrNull('name'),
+      hidden: {
+        if (j['unavailable'] case final List<dynamic> keys)
+          for (final k in keys) '$k',
+      },
+      permissions: {
+        if (!isOwner)
+          for (final e in (j.mapOrNull('permissions') ?? const {}).entries)
+            if (e.value is List) e.key: {for (final a in e.value as List) '$a'},
+      },
+    );
+  }
 
   /// The owner, and any user of a server that has no roles yet.
   static const full = Access(isOwner: true);
@@ -18,6 +39,9 @@ class Access {
   static const owner = 'owner';
 
   final bool isOwner;
+
+  /// Role the owner gave this user; null for the owner.
+  final String? roleName;
 
   /// Area → actions, as the API sends them.
   final Map<String, Set<String>> permissions;
@@ -40,7 +64,17 @@ class Access {
   bool canOpen(String route) => can(routeNeeds(route)) && routeFeatures(route).every(has);
 }
 
-final accessProvider = Provider<Access>((ref) => ref.watch(sessionProvider).value?.access ?? Access.full);
+/// What the user may do in the open company; before one is open, in their own account.
+final accessProvider = Provider<Access>((ref) {
+  final user = ref.watch(sessionProvider).value;
+  if (user == null) return Access.full;
+  return ref.watch(appContextProvider).value?.company?.access ?? user.access;
+});
+
+/// May the user create a company? That is always in their own account, whatever company is open.
+final mayCreateCompanyProvider = Provider<bool>(
+  (ref) => ref.watch(sessionProvider).value?.access.canOpen('/companies/new') ?? false,
+);
 
 /// Shows [child] only when the user may open [route] or has [need].
 class IfAllowed extends ConsumerWidget {

@@ -14,8 +14,8 @@ class AppUser {
     this.impersonatorName,
     this.adminRole,
     this.canImportBankStatements = false,
-    this.roleName,
     this.access = Access.full,
+    this.hasOwnAccount = true,
   });
 
   final int id;
@@ -43,9 +43,12 @@ class AppUser {
   /// Main admin or group admin, also while viewing a subscriber (the server decides).
   final bool canImportBankStatements;
 
-  /// Role the owner gave this user; null for the owner (APP-USR-01).
-  final String? roleName;
+  /// What the user may do in their own account, or the first they work for. For the open company use
+  /// [accessProvider]: one person can have a role with several subscribers (APP-USR-05).
   final Access access;
+
+  /// Owns a subscriber account. People who only work for others have no business name and no account to delete.
+  final bool hasOwnAccount;
 
   factory AppUser.fromJson(Map<String, dynamic> j) {
     return AppUser(
@@ -60,26 +63,8 @@ class AppUser {
       impersonatorName: j.mapOrNull('impersonator')?.strOrNull('name'),
       adminRole: j.strOrNull('admin_role'),
       canImportBankStatements: j.boolOf('can_import_bank_statements'),
-      roleName: j.mapOrNull('role')?.strOrNull('name'),
-      access: _access(j),
+      access: Access.fromJson(j),
+      hasOwnAccount: j['account'] != null || !j.containsKey('permissions'),
     );
-  }
-
-  /// A server without roles sends no `permissions`: everyone is the owner there.
-  static Access _access(Map<String, dynamic> j) {
-    final hidden = {
-      if (j['unavailable'] case final List<dynamic> keys)
-        for (final k in keys) '$k',
-    };
-    return !j.containsKey('permissions') || j.boolOf('is_owner')
-        ? Access(isOwner: true, hidden: hidden)
-        : Access(
-            isOwner: false,
-            hidden: hidden,
-            permissions: {
-              for (final e in (j.mapOrNull('permissions') ?? const {}).entries)
-                if (e.value is List) e.key: {for (final a in e.value as List) '$a'},
-            },
-          );
   }
 }

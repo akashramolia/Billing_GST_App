@@ -94,6 +94,9 @@ class AppContextController extends AsyncNotifier<AppContextState> {
 
 final appContextProvider = AsyncNotifierProvider<AppContextController, AppContextState>(AppContextController.new);
 
+/// The open company, for the few API calls outside `/companies/{id}` that depend on it.
+final openCompanyIdProvider = Provider<int?>((ref) => ref.watch(appContextProvider).value?.company?.id);
+
 /// Scope for company-scoped API calls.
 class CompanyScope {
   const CompanyScope({required this.company, required this.fy});

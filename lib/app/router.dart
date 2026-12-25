@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/auth/access.dart';
 import '../core/auth/session.dart';
 import '../core/context/app_context.dart';
 import '../core/widgets/states.dart';
@@ -52,7 +53,16 @@ final routerProvider = Provider<GoRouter>((ref) {
         return '/select-company';
       }
       if (_publicPaths.contains(loc) || loc == '/splash' || loc == '/select-company') return '/dashboard';
-      return user.access.canOpen(state.uri.path) ? null : '/no-access';
+      final path = state.uri.path;
+      final access = ref.read(accessProvider);
+      final allowed = switch (state.uri.pathSegments) {
+        ['companies', 'new'] => ref.read(mayCreateCompanyProvider),
+        // Each company in the list has its own rights.
+        ['companies', final id, 'edit'] =>
+          (ctx.requireValue.companies.where((c) => '${c.id}' == id).firstOrNull?.access ?? access).canOpen(path),
+        _ => access.canOpen(path),
+      };
+      return allowed ? null : '/no-access';
     },
     routes: [
       GoRoute(path: '/splash', builder: (_, _) => const _SplashGate()),

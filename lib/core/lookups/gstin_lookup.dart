@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../context/app_context.dart';
 import '../network/api_client.dart';
 import '../network/json.dart';
 import '../validators/validators.dart';
@@ -74,7 +75,10 @@ class GstinDetails {
 /// Whether the server can fetch details. Any error (offline, older server) just hides the button.
 final gstinLookupAvailableProvider = FutureProvider.autoDispose<bool>((ref) async {
   try {
-    return (await ref.watch(apiClientProvider).getData('/tools/fetch-gstin')).boolOf('available');
+    final data = await ref
+        .watch(apiClientProvider)
+        .getData('/tools/fetch-gstin', query: {'company_id': ?ref.watch(openCompanyIdProvider)});
+    return data.boolOf('available');
   } catch (_) {
     return false;
   }
@@ -103,7 +107,9 @@ class _GstinFetchButtonState extends ConsumerState<GstinFetchButton> {
     FocusScope.of(context).unfocus();
     setState(() => _busy = true);
     try {
-      final data = await ref.read(apiClientProvider).postData('/tools/fetch-gstin', data: {'gstin': gstin});
+      final data = await ref
+          .read(apiClientProvider)
+          .postData('/tools/fetch-gstin', data: {'gstin': gstin, 'company_id': ?ref.read(openCompanyIdProvider)});
       // Ignore an answer for a number that was changed while waiting.
       if (!mounted || widget.gstin.text.trim().toUpperCase() != gstin) return;
       final details = GstinDetails.fromJson(data);

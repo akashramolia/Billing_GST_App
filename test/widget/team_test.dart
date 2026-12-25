@@ -24,6 +24,7 @@ class _FakeTeam implements TeamRepository {
       id: 2,
       name: 'Meena',
       email: 'meena@example.com',
+      mobile: '9876543211',
       roleId: 5,
       roleName: 'Billing operator',
       companies: [(id: 7, name: 'ABC Traders')],
@@ -83,7 +84,7 @@ class _FakeCompanies implements CompanyRepository {
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
 
-/// APP-USR-01..04: users, roles and menus of a role.
+/// APP-USR-01..05: users, roles and menus of a role.
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
   final team = _FakeTeam();
@@ -150,6 +151,8 @@ void main() {
     await t.pumpAndSettle();
     await t.enterText(find.widgetWithText(TextFormField, 'Name *'), 'Suresh');
     await t.enterText(find.widgetWithText(TextFormField, 'Email *'), 'suresh@example.com');
+    expect(find.textContaining('Password'), findsNothing);
+    await t.enterText(find.widgetWithText(TextFormField, 'Mobile number *'), '9876543210');
     await t.tap(find.byType(DropdownButtonFormField<TeamRole>));
     await t.pumpAndSettle();
     await t.tap(find.text('Billing operator').last);
@@ -165,7 +168,7 @@ void main() {
     expect(team.savedUser, {
       'id': null,
       'name': 'Suresh',
-      'mobile': null,
+      'mobile': '9876543210',
       'account_role_id': 5,
       'company_ids': [7, 8],
       'email': 'suresh@example.com',
