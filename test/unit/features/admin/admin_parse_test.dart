@@ -59,12 +59,10 @@ void main() {
     expect(u.latestVersion, '0.2.0');
     expect(u.url, UpdateRequired.defaultStoreUrl);
     // Only a Play Store or App Store https link is opened (security review, Dec 2026).
+    const play = 'https://play.google.com/store/apps/details?id=billing.aristo.org.beta';
     expect(const UpdateRequired(storeUrl: 'https://x.in/app').url, UpdateRequired.defaultStoreUrl);
-    expect(const UpdateRequired(storeUrl: 'http://play.google.com/store/apps/details?id=x').url, UpdateRequired.defaultStoreUrl);
-    expect(
-      const UpdateRequired(storeUrl: 'https://play.google.com/store/apps/details?id=billing.aristo.org.beta').url,
-      'https://play.google.com/store/apps/details?id=billing.aristo.org.beta',
-    );
+    expect(const UpdateRequired(storeUrl: 'http://play.google.com/store/apps').url, UpdateRequired.defaultStoreUrl);
+    expect(const UpdateRequired(storeUrl: play).url, play);
   });
 
   test('AppVersionRow parses admin list rows', () {

@@ -42,7 +42,8 @@ class UpdateRequired {
   static const defaultStoreUrl = 'https://play.google.com/store/apps/details?id=billing.aristo.org';
   String get url => isStoreUrl(storeUrl) ? storeUrl! : defaultStoreUrl;
 
-  /// Only an https link to Google Play or the App Store is opened; anything else falls back to the Play page (security review, Dec 2026).
+  /// Only an https link to Google Play or the App Store is opened; anything else falls back to the Play page.
+  /// (Security review, Dec 2026.)
   static bool isStoreUrl(String? value) {
     final uri = value == null || value.isEmpty ? null : Uri.tryParse(value);
     return uri != null && uri.scheme == 'https' && (uri.host == 'play.google.com' || uri.host == 'apps.apple.com');
