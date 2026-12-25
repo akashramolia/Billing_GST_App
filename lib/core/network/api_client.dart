@@ -19,6 +19,15 @@ class UnauthorizedSignal extends Notifier<int> {
 
 final unauthorizedSignalProvider = NotifierProvider<UnauthorizedSignal, int>(UnauthorizedSignal.new);
 
+/// Fires when a role does not allow a request: the owner may have changed it since the user was loaded.
+class RoleChangedSignal extends Notifier<int> {
+  @override
+  int build() => 0;
+  void fire() => state++;
+}
+
+final roleChangedSignalProvider = NotifierProvider<RoleChangedSignal, int>(RoleChangedSignal.new);
+
 final dioProvider = Provider<Dio>((ref) {
   final tokens = ref.watch(tokenStoreProvider);
   final dio = Dio(
@@ -63,6 +72,9 @@ final dioProvider = Provider<Dio>((ref) {
             error.requestOptions.extra['noAuth'] != true &&
             error.requestOptions.extra['bearer'] == null) {
           ref.read(unauthorizedSignalProvider.notifier).fire();
+        }
+        if (status == 403 && error.response?.data is Map && (error.response!.data as Map)['code'] == 'ROLE_FORBIDDEN') {
+          ref.read(roleChangedSignalProvider.notifier).fire();
         }
         handler.next(error);
       },

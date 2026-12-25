@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/auth/access.dart';
 import '../../../core/widgets/fields.dart';
 import '../../../core/widgets/search_picker.dart';
 import '../../../core/widgets/states.dart';
@@ -28,12 +29,14 @@ class _GroupListScreenState extends ConsumerState<GroupListScreen> {
     final tree = ref.watch(groupTreeProvider);
     return Scaffold(
       appBar: const CompanyAppBar(title: 'Accounting groups'),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () async {
-          if (await context.push<bool>('/groups/new') == true) ref.invalidate(groupTreeProvider);
-        },
-        child: const Icon(Icons.add),
-      ),
+      floatingActionButton: !ref.watch(accessProvider).canOpen('/groups/new')
+          ? null
+          : FloatingActionButton(
+              onPressed: () async {
+                if (await context.push<bool>('/groups/new') == true) ref.invalidate(groupTreeProvider);
+              },
+              child: const Icon(Icons.add),
+            ),
       body: Column(
         children: [
           Padding(
@@ -124,7 +127,7 @@ class GroupDetailScreen extends ConsumerWidget {
           appBar: AppBar(
             title: Text(g.name),
             actions: [
-              if (!g.isSystem)
+              if (!g.isSystem && ref.watch(accessProvider).can('ledgers.edit'))
                 IconButton(
                   tooltip: 'Edit',
                   icon: const Icon(Icons.edit),
@@ -139,7 +142,7 @@ class GroupDetailScreen extends ConsumerWidget {
                 },
                 itemBuilder: (_) => [
                   const PopupMenuItem(value: 'history', child: Text('History')),
-                  if (g.canDelete)
+                  if (g.canDelete && ref.watch(accessProvider).can('ledgers.delete'))
                     PopupMenuItem(
                       value: 'delete',
                       child: Text('Delete', style: TextStyle(color: Theme.of(context).colorScheme.error)),
@@ -173,15 +176,17 @@ class GroupDetailScreen extends ConsumerWidget {
               CardSection(
                 'Sub-groups',
                 color: Accents.green,
-                trailing: TextButton.icon(
-                  icon: const Icon(Icons.add, size: 18),
-                  label: const Text('Add'),
-                  onPressed: () async {
-                    if (await context.push<bool>('/groups/new?parent=${g.id}') == true) {
-                      ref.invalidate(groupTreeProvider);
-                    }
-                  },
-                ),
+                trailing: !ref.watch(accessProvider).can('ledgers.create')
+                    ? null
+                    : TextButton.icon(
+                        icon: const Icon(Icons.add, size: 18),
+                        label: const Text('Add'),
+                        onPressed: () async {
+                          if (await context.push<bool>('/groups/new?parent=${g.id}') == true) {
+                            ref.invalidate(groupTreeProvider);
+                          }
+                        },
+                      ),
                 children: [
                   if (g.children.isEmpty)
                     const NavRow(icon: Icons.account_tree_outlined, title: 'No sub-groups', color: AristoColors.muted),
@@ -204,12 +209,13 @@ class GroupDetailScreen extends ConsumerWidget {
                     color: AristoColors.orange,
                     onTap: () => context.push('/ledgers?group_id=${g.id}&group_name=${Uri.encodeComponent(g.name)}'),
                   ),
-                  NavRow(
-                    icon: Icons.summarize_outlined,
-                    title: 'Group summary report',
-                    color: Accents.teal,
-                    onTap: () => context.push('/reports/group-summary?group_id=${g.id}'),
-                  ),
+                  if (ref.watch(accessProvider).canOpen('/reports/group-summary'))
+                    NavRow(
+                      icon: Icons.summarize_outlined,
+                      title: 'Group summary report',
+                      color: Accents.teal,
+                      onTap: () => context.push('/reports/group-summary?group_id=${g.id}'),
+                    ),
                 ],
               ),
             ],

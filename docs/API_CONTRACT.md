@@ -46,7 +46,10 @@ Status codes used by the app: 200, 201, 204, 401 (logout), 403 (plan limit / for
 | POST | `/auth/login` | email, password, device_name → `{token, user}` |
 | POST | `/auth/logout` | revoke current token |
 | POST | `/auth/forgot-password` | email |
-| GET | `/auth/me` | user + `plan` limits + companies summary |
+| GET | `/auth/me` | user + `plan` limits + companies summary; `is_owner`, `role {id, name}`, `permissions {area: [actions]}` |
+| GET, POST | `/users` | owner only (T-201): `{id, name, email, mobile, is_owner, is_active, role}`; POST `name, email, account_role_id, mobile?, password?` |
+| PUT, DELETE | `/users/{id}` | `name, mobile, account_role_id, is_active`; `POST /users/{id}/password-link` |
+| GET, POST, PUT, DELETE | `/roles`, `/roles/{id}` | owner only: `name, permissions`; `meta.areas`; 422 `ROLE_IN_USE`. Other codes: 403 `ROLE_FORBIDDEN`, 403/401 `USER_INACTIVE` |
 | PUT | `/auth/me`, `/auth/password` | profile & change password |
 | POST | `/auth/reset-password`, `/auth/email/resend` | reset & verification |
 | GET/DELETE | `/auth/devices[/{id}]` | logged-in devices (tokens) |

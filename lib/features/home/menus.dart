@@ -1,6 +1,9 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/auth/access.dart';
+import '../../core/widgets/states.dart';
 import '../../core/widgets/ui.dart';
 import '../company/presentation/company_screens.dart';
 
@@ -20,19 +23,28 @@ class MenuSection {
 
 /// Menu used by the Masters and Vouchers tabs, in the Reports-menu style (APP-UI-01):
 /// "● Section" headings and outlined tiles with a coloured icon, 2 per row on phones.
-class MenuScreen extends StatelessWidget {
+class MenuScreen extends ConsumerWidget {
   const MenuScreen({super.key, required this.title, required this.sections});
   final String title;
   final List<MenuSection> sections;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final access = ref.watch(accessProvider);
+    final allowed = [
+      for (final s in sections)
+        MenuSection(s.title, [
+          for (final i in s.items)
+            if (access.canOpen(i.route)) i,
+        ]),
+    ].where((s) => s.items.isNotEmpty).toList();
     return Scaffold(
       appBar: CompanyAppBar(title: title),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
-          for (final (n, s) in sections.indexed) ...[
+          if (allowed.isEmpty) const SizedBox(height: 240, child: EmptyView(message: 'Your role has no screens here')),
+          for (final (n, s) in allowed.indexed) ...[
             SectionTitle(s.title, color: Accents.at(context, n), count: s.items.length),
             TileGrid(
               height: 62,

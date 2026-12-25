@@ -19,7 +19,7 @@ class MonthLockScreen extends ConsumerWidget {
       title: '${lock ? 'Lock' : 'Unlock'} ${m.label}?',
       message: lock
           ? 'No bill or voucher dated in this month can be added, edited, cancelled or deleted. '
-                '${all.canUnlock ? 'You can unlock it later.' : 'Only an admin can unlock it.'}'
+                '${all.canUnlock ? 'You can unlock it later.' : all.unlockHint ?? 'Only an admin can unlock it.'}'
           : 'Bills and vouchers of this month can be changed again.',
       confirmLabel: lock ? 'Lock' : 'Unlock',
     );

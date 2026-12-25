@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/auth/access.dart';
 import '../../../core/files/file_service.dart';
 import '../../../core/lookups/lookups.dart';
 import '../../../core/money/money.dart';
@@ -34,7 +35,7 @@ class VoucherDetailScreen extends ConsumerWidget {
         appBar: AppBar(
           title: Text('${type.label} ${v.number ?? ''}'),
           actions: [
-            if (!v.isReadOnly)
+            if (!v.isReadOnly && ref.watch(accessProvider).can('${voucherArea(type)}.edit'))
               IconButton(
                 tooltip: 'Edit',
                 icon: const Icon(Icons.edit),
@@ -173,6 +174,10 @@ class _ActionsMenu extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final v = voucher;
     ref.watch(companySettingsProvider);
+    final access = ref.watch(accessProvider);
+    final area = voucherArea(v.type);
+    final mayDelete = access.can('$area.delete');
+    final settle = v.type == VoucherType.sales ? VoucherType.receipt : VoucherType.payment;
     final repo = ref.read(voucherRepositoryProvider);
     return PopupMenuButton<String>(
       onSelected: (action) async {
@@ -252,26 +257,27 @@ class _ActionsMenu extends ConsumerWidget {
         }
       },
       itemBuilder: (_) => [
-        if (v.canBeBilled)
+        if (v.canBeBilled && access.can('${voucherArea(v.type.billedAs!)}.create'))
           PopupMenuItem(
             value: 'bill',
             child: Text(v.type.billedAs == VoucherType.sales ? 'Make sales bill' : 'Make purchase bill'),
           ),
         const PopupMenuItem(value: 'history', child: Text('History')),
-        const PopupMenuItem(value: 'duplicate', child: Text('Duplicate')),
+        if (access.can('$area.create')) const PopupMenuItem(value: 'duplicate', child: Text('Duplicate')),
         if (v.type.hasShareLink && !v.isCancelled)
           const PopupMenuItem(value: 'link', child: Text('Share link (WhatsApp)')),
         if (v.type == VoucherType.sales && !v.isCancelled)
           const PopupMenuItem(value: 'copies', child: Text('Print duplicate / triplicate')),
         if ((v.type == VoucherType.sales || v.type == VoucherType.purchase) &&
             !v.isCancelled &&
-            v.partyLedgerId != null)
+            v.partyLedgerId != null &&
+            access.can('${voucherArea(settle)}.create'))
           PopupMenuItem(
             value: 'receipt',
             child: Text(v.type == VoucherType.sales ? 'Record receipt' : 'Record payment'),
           ),
-        if (!v.isReadOnly) const PopupMenuItem(value: 'cancel', child: Text('Cancel voucher')),
-        if (!v.monthLocked && v.billedIn == null)
+        if (!v.isReadOnly && mayDelete) const PopupMenuItem(value: 'cancel', child: Text('Cancel voucher')),
+        if (!v.monthLocked && v.billedIn == null && mayDelete)
           PopupMenuItem(
             value: 'delete',
             child: Text('Delete voucher', style: TextStyle(color: Theme.of(context).colorScheme.error)),

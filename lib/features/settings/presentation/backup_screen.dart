@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/auth/access.dart';
 import '../../../app/theme.dart';
 import '../../../core/context/app_context.dart';
 import '../../../core/files/pick_file.dart';
@@ -226,19 +227,20 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
               ),
             ],
           ),
-          CardSection(
-            'Restore',
-            color: AristoColors.orange,
-            children: [
-              NavRow(
-                icon: Icons.settings_backup_restore,
-                color: AristoColors.orange,
-                title: 'Company or yearly restore',
-                subtitle: 'Choose a backup ZIP. It becomes a new company, nothing is overwritten',
-                onTap: idle ? _restore : null,
-              ),
-            ],
-          ),
+          if (ref.watch(accessProvider).isOwner)
+            CardSection(
+              'Restore',
+              color: AristoColors.orange,
+              children: [
+                NavRow(
+                  icon: Icons.settings_backup_restore,
+                  color: AristoColors.orange,
+                  title: 'Company or yearly restore',
+                  subtitle: 'Choose a backup ZIP. It becomes a new company, nothing is overwritten',
+                  onTap: idle ? _restore : null,
+                ),
+              ],
+            ),
           const CardSection(
             'Automatic backup',
             color: Accents.green,

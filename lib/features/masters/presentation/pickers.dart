@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/auth/access.dart';
 import '../../../core/lookups/lookups.dart';
 import '../../../core/money/money.dart';
 import '../../../core/widgets/search_picker.dart';
@@ -107,7 +108,9 @@ Future<Ledger?> pickParty(BuildContext context, WidgetRef ref, {required bool cu
       if (l.balance != null) '${formatInr(l.balance!.amount)} ${l.balance!.side}',
     ].whereType<String>().join(' · '),
     createLabel: customer ? 'Add new client' : 'Add new supplier',
-    onCreate: () => context.push<Ledger>(customer ? '/clients/new' : '/suppliers/new'),
+    onCreate: ref.read(accessProvider).canOpen(customer ? '/clients/new' : '/suppliers/new')
+        ? () => context.push<Ledger>(customer ? '/clients/new' : '/suppliers/new')
+        : null,
   );
 }
 
@@ -125,6 +128,6 @@ Future<Product?> pickProduct(BuildContext context, WidgetRef ref) {
     ].join(' · '),
     trailing: (p) => p.salesRate == null ? null : Text(formatInr(p.salesRate)),
     createLabel: 'Add new product',
-    onCreate: () => context.push<Product>('/products/new'),
+    onCreate: ref.read(accessProvider).canOpen('/products/new') ? () => context.push<Product>('/products/new') : null,
   );
 }

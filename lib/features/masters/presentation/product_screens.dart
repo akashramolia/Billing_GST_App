@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/auth/access.dart';
 import '../../../core/lookups/lookups.dart';
 import '../../../core/money/money.dart';
 import '../../../core/network/json.dart';
@@ -36,12 +37,14 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen> {
     final categories = ref.watch(categoriesProvider).value ?? const <Category>[];
     return Scaffold(
       appBar: const CompanyAppBar(title: 'Products'),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () async {
-          if (await context.push<Product>('/products/new') != null) _controller.refresh();
-        },
-        child: const Icon(Icons.add),
-      ),
+      floatingActionButton: !ref.watch(accessProvider).canOpen('/products/new')
+          ? null
+          : FloatingActionButton(
+              onPressed: () async {
+                if (await context.push<Product>('/products/new') != null) _controller.refresh();
+              },
+              child: const Icon(Icons.add),
+            ),
       body: PagedListView<Product>(
         controller: _controller,
         fetch: ref.read(productRepositoryProvider).list,
@@ -499,6 +502,7 @@ class ProductDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final product = ref.watch(_productProvider(id));
+    final access = ref.watch(accessProvider);
     return AsyncView<Product>(
       value: product,
       onRetry: () => ref.invalidate(_productProvider(id)),
@@ -516,15 +520,16 @@ class ProductDetailScreen extends ConsumerWidget {
                     ],
                   ),
             actions: [
-              IconButton(
-                tooltip: 'Edit',
-                icon: const Icon(Icons.edit),
-                onPressed: () async {
-                  if (await context.push<Product>('/products/${p.id}/edit') != null) {
-                    ref.invalidate(_productProvider(id));
-                  }
-                },
-              ),
+              if (access.can('products.edit'))
+                IconButton(
+                  tooltip: 'Edit',
+                  icon: const Icon(Icons.edit),
+                  onPressed: () async {
+                    if (await context.push<Product>('/products/${p.id}/edit') != null) {
+                      ref.invalidate(_productProvider(id));
+                    }
+                  },
+                ),
               PopupMenuButton<String>(
                 onSelected: (a) async {
                   switch (a) {
@@ -538,8 +543,11 @@ class ProductDetailScreen extends ConsumerWidget {
                 },
                 itemBuilder: (_) => [
                   const PopupMenuItem(value: 'history', child: Text('History')),
-                  if (!p.isService) const PopupMenuItem(value: 'stock', child: Text('Stock register report')),
-                  if (p.canDelete)
+                  if (!p.isService && access.canOpen('/reports/stock-register'))
+                    const PopupMenuItem(value: 'stock', child: Text('Stock register report')),
+                  if (!access.can('products.delete'))
+                    ...const <PopupMenuEntry<String>>[]
+                  else if (p.canDelete)
                     PopupMenuItem(
                       value: 'delete',
                       child: Text('Delete', style: TextStyle(color: Theme.of(context).colorScheme.error)),
@@ -698,12 +706,15 @@ class CategoryListScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final access = ref.watch(accessProvider);
     return Scaffold(
       appBar: const CompanyAppBar(title: 'Product categories'),
       bottomNavigationBar: ref.watch(categoriesProvider).value == null
           ? null
           : TotalsBar(count: ref.watch(categoriesProvider).value!.length, countLabel: 'categories'),
-      floatingActionButton: FloatingActionButton(onPressed: () => _edit(context, ref), child: const Icon(Icons.add)),
+      floatingActionButton: !access.can('products.create')
+          ? null
+          : FloatingActionButton(onPressed: () => _edit(context, ref), child: const Icon(Icons.add)),
       body: AsyncView<List<Category>>(
         value: ref.watch(categoriesProvider),
         onRetry: () => ref.invalidate(categoriesProvider),
@@ -717,25 +728,27 @@ class CategoryListScreen extends ConsumerWidget {
                   return ListTile(
                     title: Text(cat.name),
                     subtitle: Text('${cat.productCount} products'),
-                    onTap: () => _edit(context, ref, cat),
-                    trailing: IconButton(
-                      icon: const Icon(Icons.delete_outline),
-                      onPressed: () async {
-                        final ok = await confirmDialog(
-                          context,
-                          title: 'Delete category?',
-                          message: 'Delete "${cat.name}"?',
-                          confirmLabel: 'Delete',
-                          destructive: true,
-                        );
-                        if (!ok || !context.mounted) return;
-                        final done = await runWithProgress(
-                          context,
-                          () => ref.read(categoryRepositoryProvider).delete(cat.id).then((_) => true),
-                        );
-                        if (done == true) ref.invalidate(categoriesProvider);
-                      },
-                    ),
+                    onTap: access.can('products.edit') ? () => _edit(context, ref, cat) : null,
+                    trailing: !access.can('products.delete')
+                        ? null
+                        : IconButton(
+                            icon: const Icon(Icons.delete_outline),
+                            onPressed: () async {
+                              final ok = await confirmDialog(
+                                context,
+                                title: 'Delete category?',
+                                message: 'Delete "${cat.name}"?',
+                                confirmLabel: 'Delete',
+                                destructive: true,
+                              );
+                              if (!ok || !context.mounted) return;
+                              final done = await runWithProgress(
+                                context,
+                                () => ref.read(categoryRepositoryProvider).delete(cat.id).then((_) => true),
+                              );
+                              if (done == true) ref.invalidate(categoriesProvider);
+                            },
+                          ),
                   );
                 },
               ),

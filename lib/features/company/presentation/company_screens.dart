@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/auth/access.dart';
 import '../../../core/auth/session.dart';
 import '../../admin/presentation/admin_screens.dart' show showSwitchSubscriber, exitImpersonation;
 import '../../../core/auth/token_store.dart';
@@ -38,23 +39,30 @@ class SelectCompanyScreen extends ConsumerWidget {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push('/companies/new'),
-        icon: const Icon(Icons.add),
-        label: const Text('New company'),
-      ),
+      floatingActionButton: !ref.watch(accessProvider).isOwner
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () => context.push('/companies/new'),
+              icon: const Icon(Icons.add),
+              label: const Text('New company'),
+            ),
       body: AsyncView<List<Company>>(
         value: companies,
         onRetry: () => ref.invalidate(companiesProvider),
         builder: (list) => list.isEmpty
-            ? EmptyView(
-                message: 'Welcome! Create your first company to start billing.',
-                icon: Icons.business,
-                action: FilledButton(
-                  onPressed: () => context.push('/companies/new'),
-                  child: const Text('Create company'),
-                ),
-              )
+            ? !ref.watch(accessProvider).isOwner
+                  ? const EmptyView(
+                      message: 'The owner of the business has not added a company yet.',
+                      icon: Icons.business,
+                    )
+                  : EmptyView(
+                      message: 'Welcome! Create your first company to start billing.',
+                      icon: Icons.business,
+                      action: FilledButton(
+                        onPressed: () => context.push('/companies/new'),
+                        child: const Text('Create company'),
+                      ),
+                    )
             : ListView(
                 children: [
                   for (final c in list)
@@ -116,15 +124,16 @@ class CompanyListScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final companies = ref.watch(companiesProvider);
     final active = ref.watch(appContextProvider).value?.company?.id;
+    final access = ref.watch(accessProvider);
+    final mayEdit = access.can('company.use');
     return Scaffold(
       appBar: AppBar(title: const Text('Companies')),
       bottomNavigationBar: companies.value == null
           ? null
           : TotalsBar(count: companies.value!.length, countLabel: 'companies'),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => context.push('/companies/new'),
-        child: const Icon(Icons.add),
-      ),
+      floatingActionButton: !access.isOwner
+          ? null
+          : FloatingActionButton(onPressed: () => context.push('/companies/new'), child: const Icon(Icons.add)),
       body: AsyncView<List<Company>>(
         value: companies,
         onRetry: () => ref.invalidate(companiesProvider),
@@ -137,26 +146,30 @@ class CompanyListScreen extends ConsumerWidget {
                   leading: companyAvatar(c),
                   title: Text(c.name),
                   subtitle: Text([c.gstin, c.stateName].whereType<String>().join(' · ')),
-                  trailing: PopupMenuButton<String>(
-                    onSelected: (v) async {
-                      switch (v) {
-                        case 'switch':
-                          await ref.read(appContextProvider.notifier).selectCompany(c);
-                          if (context.mounted) context.go('/dashboard');
-                        case 'edit':
-                          context.push('/companies/${c.id}/edit');
-                        case 'delete':
-                          _delete(context, ref, c);
-                      }
-                    },
-                    itemBuilder: (_) => [
-                      if (c.id != active) const PopupMenuItem(value: 'switch', child: Text('Switch to this company')),
-                      const PopupMenuItem(value: 'edit', child: Text('Edit')),
-                      if (c.canDelete) const PopupMenuItem(value: 'delete', child: Text('Delete')),
-                    ],
-                  ),
+                  trailing: !mayEdit && c.id == active
+                      ? null
+                      : PopupMenuButton<String>(
+                          onSelected: (v) async {
+                            switch (v) {
+                              case 'switch':
+                                await ref.read(appContextProvider.notifier).selectCompany(c);
+                                if (context.mounted) context.go('/dashboard');
+                              case 'edit':
+                                context.push('/companies/${c.id}/edit');
+                              case 'delete':
+                                _delete(context, ref, c);
+                            }
+                          },
+                          itemBuilder: (_) => [
+                            if (c.id != active)
+                              const PopupMenuItem(value: 'switch', child: Text('Switch to this company')),
+                            if (mayEdit) const PopupMenuItem(value: 'edit', child: Text('Edit')),
+                            if (c.canDelete && access.isOwner)
+                              const PopupMenuItem(value: 'delete', child: Text('Delete')),
+                          ],
+                        ),
                   selected: c.id == active,
-                  onTap: () => context.push('/companies/${c.id}/edit'),
+                  onTap: mayEdit ? () => context.push('/companies/${c.id}/edit') : null,
                 ),
             ],
           ),

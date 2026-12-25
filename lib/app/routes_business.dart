@@ -18,6 +18,8 @@ import '../features/settings/presentation/backup_screen.dart';
 import '../features/settings/presentation/import_screen.dart';
 import '../features/settings/presentation/month_lock_screen.dart';
 import '../features/settings/presentation/settings_screens.dart';
+import '../features/team/presentation/roles_screen.dart';
+import '../features/team/presentation/users_screen.dart';
 import '../features/vouchers/data/voucher.dart';
 import '../features/vouchers/presentation/item_voucher_form.dart';
 import '../features/vouchers/presentation/purchase_from_pdf_screen.dart';
@@ -141,6 +143,8 @@ final List<RouteBase> businessRoutes = [
   GoRoute(path: '/settings/import', builder: (_, _) => const ImportScreen()),
   GoRoute(path: '/settings/import-sales-xml', builder: (_, _) => const SalesXmlImportScreen()),
   GoRoute(path: '/settings/portal-logins', builder: (_, _) => const PortalLoginsScreen()),
+  GoRoute(path: '/settings/users', builder: (_, _) => const UsersScreen()),
+  GoRoute(path: '/settings/roles', builder: (_, _) => const RolesScreen()),
   GoRoute(path: '/settings/backup', builder: (_, _) => const BackupScreen()),
 ];
 

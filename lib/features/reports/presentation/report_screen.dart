@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/auth/access.dart';
 import '../../../app/theme.dart';
 import '../../../core/auth/session.dart';
 import '../../../core/context/app_context.dart';
@@ -70,18 +71,23 @@ class _ReportsMenuScreenState extends ConsumerState<ReportsMenuScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final q = _query.trim().toLowerCase();
+    final access = ref.watch(accessProvider);
+    bool allowed(ReportDef r) => access.can(reportNeeds(r.key));
     final sections = [
       for (final m in kReportMenu)
         (
           m,
           [
             for (final k in m.keys)
-              if (reportByKey(k) case final r? when q.isEmpty || r.title.toLowerCase().contains(q)) r,
+              if (reportByKey(k) case final r? when allowed(r) && (q.isEmpty || r.title.toLowerCase().contains(q))) r,
           ],
         ),
     ].where((s) => s.$2.isNotEmpty).toList();
     final pinned = ref.watch(pinnedReportsProvider).value ?? const <String>[];
-    final pinnedDefs = [for (final k in pinned) ?reportByKey(k)];
+    final pinnedDefs = [
+      for (final k in pinned)
+        if (reportByKey(k) case final r? when allowed(r)) r,
+    ];
 
     return Scaffold(
       appBar: const CompanyAppBar(title: 'Reports'),
@@ -138,7 +144,11 @@ class _ReportsMenuScreenState extends ConsumerState<ReportsMenuScreen> {
               ),
             ),
           ],
-          if (sections.isEmpty) const SizedBox(height: 240, child: EmptyView(message: 'No report matches your search')),
+          if (sections.isEmpty)
+            SizedBox(
+              height: 240,
+              child: EmptyView(message: q.isEmpty ? 'Your role has no reports' : 'No report matches your search'),
+            ),
           for (final (n, (menu, reports)) in sections.indexed) ...[
             if (n == 0 || sections[n - 1].$1.heading != menu.heading)
               Padding(
@@ -766,7 +776,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
               ],
             ),
           ),
-          if (def.upload != null)
+          if (def.upload != null && ref.watch(accessProvider).can('gst_reports.edit'))
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
               child: SizedBox(

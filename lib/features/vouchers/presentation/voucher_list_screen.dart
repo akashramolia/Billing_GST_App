@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/auth/access.dart';
 import '../../../core/money/money.dart';
 import '../../../core/network/json.dart';
 import '../../../core/widgets/fields.dart';
@@ -41,11 +42,13 @@ class _VoucherListScreenState extends ConsumerState<VoucherListScreen> {
   @override
   Widget build(BuildContext context) {
     final repo = ref.read(voucherRepositoryProvider);
+    final access = ref.watch(accessProvider);
+    final (mayExport, mayImport) = (access.can('backup.use'), access.canOpen('/settings/import-sales-xml'));
     return Scaffold(
       appBar: CompanyAppBar(
         title: _title,
         actions: [
-          if (widget.type == VoucherType.purchase)
+          if (widget.type == VoucherType.purchase && access.canOpen('/purchases/from-pdf'))
             IconButton(
               tooltip: 'Add from PDF',
               icon: const Icon(Icons.picture_as_pdf),
@@ -54,7 +57,7 @@ class _VoucherListScreenState extends ConsumerState<VoucherListScreen> {
                 _controller.refresh();
               },
             ),
-          if (widget.type == VoucherType.sales)
+          if (widget.type == VoucherType.sales && (mayExport || mayImport))
             PopupMenuButton<String>(
               tooltip: 'More',
               onSelected: (v) async {
@@ -64,40 +67,44 @@ class _VoucherListScreenState extends ConsumerState<VoucherListScreen> {
                   _controller.refresh();
                 }
               },
-              itemBuilder: (_) => const [
-                PopupMenuItem(
-                  value: 'tally',
-                  child: ListTile(
-                    leading: Icon(Icons.download),
-                    title: Text('Export sales (XML)'),
-                    contentPadding: EdgeInsets.zero,
+              itemBuilder: (_) => [
+                if (mayExport)
+                  const PopupMenuItem(
+                    value: 'tally',
+                    child: ListTile(
+                      leading: Icon(Icons.download),
+                      title: Text('Export sales (XML)'),
+                      contentPadding: EdgeInsets.zero,
+                    ),
                   ),
-                ),
-                PopupMenuItem(
-                  value: 'import_xml',
-                  child: ListTile(
-                    leading: Icon(Icons.upload_file),
-                    title: Text('Import sales (XML)'),
-                    contentPadding: EdgeInsets.zero,
+                if (mayImport)
+                  const PopupMenuItem(
+                    value: 'import_xml',
+                    child: ListTile(
+                      leading: Icon(Icons.upload_file),
+                      title: Text('Import sales (XML)'),
+                      contentPadding: EdgeInsets.zero,
+                    ),
                   ),
-                ),
               ],
             ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () async {
-          await context.push(
-            Uri(
-              path: '/vouchers/${widget.type.key}/new',
-              queryParameters: widget.note == null ? null : {'note': widget.note},
-            ).toString(),
-          );
-          _controller.refresh();
-        },
-        icon: const Icon(Icons.add),
-        label: Text('New ${widget.type.inText}'),
-      ),
+      floatingActionButton: !access.canOpen('/vouchers/${widget.type.key}/new')
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () async {
+                await context.push(
+                  Uri(
+                    path: '/vouchers/${widget.type.key}/new',
+                    queryParameters: widget.note == null ? null : {'note': widget.note},
+                  ).toString(),
+                );
+                _controller.refresh();
+              },
+              icon: const Icon(Icons.add),
+              label: Text('New ${widget.type.inText}'),
+            ),
       body: PagedListView<Voucher>(
         controller: _controller,
         fetch: (q) => repo.list(widget.type, q),

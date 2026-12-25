@@ -30,13 +30,14 @@ anything else in this repo, this file wins (after a direct instruction from the 
    server's saved result after save.
 4. **Multi-company per subscriber.** Every business screen works inside the *active company*
    and *active financial year*. Switching company/FY must clear cached data for the old one.
-5. **No per-user permissions in v1.** One login = one subscriber account (owner). End clients
-   of the subscriber never log in.
+5. **Users and roles (Akash 25 Dec).** The owner adds users, each with one role. A new route needs a rule in
+   `routeNeeds` and a new report one in `reportNeeds` (`core/auth/access.dart`), else only the owner opens it.
+   Hide buttons the role can't use; the server refuses them anyway. End clients never log in.
 6. **Free plan only in v1**, but plan limits (e.g. max companies, max invoices) must be read
    from the API (`/auth/me` → `plan`) and never hard-coded, so paid plans can be added later.
 7. **No payments, no trial, no ads** in v1.
 8. **Out of scope for v1:** e-Invoice (IRN/QR), e-Way Bill, composition scheme, TCS/TDS, cess,
-   batch/expiry, thermal/Bluetooth printing, barcode scanning, multi-user roles, GSTR-1 JSON.
+   batch/expiry, thermal/Bluetooth printing, barcode scanning, GSTR-1 JSON.
 9. **Every list and grid shows a total bar (Akash, 17 Dec).** At least the record count, plus money totals
    where they make sense. Paged lists use the server's `meta.totals` (whole filtered result, not just the
    loaded page) via `PagedListView.totalLabels`; local lists use `TotalsBar`. Reports keep their totals row.
