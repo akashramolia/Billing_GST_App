@@ -17,7 +17,6 @@ class ReportDef {
   const ReportDef({
     required this.key,
     required this.title,
-    required this.section,
     required this.columns,
     this.filters = const [ReportFilter.dateRange],
     this.groupBy = const [],
@@ -28,7 +27,6 @@ class ReportDef {
 
   final String key;
   final String title;
-  final String section;
   final List<ReportColumn> columns;
   final List<ReportFilter> filters;
 
@@ -50,16 +48,76 @@ const _taxCols = [
   ReportColumn('igst', 'IGST', ColType.money),
 ];
 
-const kBillingSection = 'Billing & GST';
-const kStockSection = 'Stock';
-const kAccountsSection = 'Accounts';
-const kRegistersSection = 'Registers';
+/// A block of the reports menu, in the order of the web sidebar (Akash 24 Dec).
+class ReportMenuSection {
+  const ReportMenuSection(this.heading, this.title, this.keys);
+
+  /// Main heading: Reports, Admin report, GST utility or Financial report.
+  final String heading;
+  final String title;
+  final List<String> keys;
+}
+
+const kReportMenu = <ReportMenuSection>[
+  ReportMenuSection('Reports', 'Registers', [
+    'sales-register',
+    'sales-register-product',
+    'purchase-register',
+    'purchase-register-product',
+    'cash-book',
+    'bank-book',
+    'journal-register',
+    'day-book',
+    'receipt-register',
+    'payment-register',
+    'credit-note-register',
+    'debit-note-register',
+    'voucher-register',
+  ]),
+  ReportMenuSection('Reports', 'Ledgers', ['ledger', 'group-summary']),
+  ReportMenuSection('Reports', 'Stock report', [
+    'stock-category-register',
+    'stock-current',
+    'stock-register',
+    'hsn-summary',
+    'quantity-product',
+    'quantity-monthly',
+    'quantity-category',
+    'quantity-total',
+  ]),
+  ReportMenuSection('Admin report', 'Sales report', [
+    'sales-register-customer',
+    'sales-register-product',
+    'sales-summary-monthly',
+  ]),
+  ReportMenuSection('Admin report', 'Purchase report', [
+    'purchase-register-supplier',
+    'purchase-register-product',
+    'purchase-summary-monthly',
+  ]),
+  ReportMenuSection('Admin report', 'Outstanding report', [
+    'outstanding-customer',
+    'outstanding-supplier',
+    'bill-wise',
+  ]),
+  ReportMenuSection('GST utility', 'GST registers', [
+    'gst-itc-register',
+    'gst-output-register',
+    'gst-rate-wise',
+    'gst-input',
+  ]),
+  ReportMenuSection('Financial report', 'Final accounts', [
+    'trial-balance',
+    'balance-sheet',
+    'profit-loss',
+    'pl-summary',
+  ]),
+];
 
 const kReports = <ReportDef>[
   ReportDef(
     key: 'sales-register',
-    title: 'Sales register',
-    section: kBillingSection,
+    title: 'GST sales register',
     groupBy: [('none', 'Date-wise'), ('day', 'Daily'), ('month', 'Monthly'), ('year', 'Yearly')],
     filters: [ReportFilter.dateRange, ReportFilter.customer],
     columns: [
@@ -75,7 +133,6 @@ const kReports = <ReportDef>[
   ReportDef(
     key: 'sales-register-customer',
     title: 'Customer-wise sales',
-    section: kBillingSection,
     columns: [
       ReportColumn('party_name', 'Customer'),
       ReportColumn('invoices', 'Invoices', ColType.int),
@@ -87,7 +144,6 @@ const kReports = <ReportDef>[
   ReportDef(
     key: 'sales-register-product',
     title: 'Product-wise sales',
-    section: kBillingSection,
     filters: [ReportFilter.dateRange, ReportFilter.category],
     columns: [
       ReportColumn('product_name', 'Product'),
@@ -100,8 +156,7 @@ const kReports = <ReportDef>[
   ),
   ReportDef(
     key: 'sales-summary-monthly',
-    title: 'Monthly sales summary',
-    section: kBillingSection,
+    title: 'Monthly sales',
     filters: [],
     columns: [
       ReportColumn('month', 'Month'),
@@ -115,7 +170,6 @@ const kReports = <ReportDef>[
   ReportDef(
     key: 'gst-rate-wise',
     title: 'GST rate-wise report',
-    section: kBillingSection,
     tabs: [('output', 'Sales (output)'), ('input', 'Purchases (input)')],
     columns: [
       ReportColumn('gst_rate', 'GST rate', ColType.pct),
@@ -127,7 +181,6 @@ const kReports = <ReportDef>[
   ReportDef(
     key: 'hsn-summary',
     title: 'HSN summary',
-    section: kBillingSection,
     launch: false,
     columns: [
       ReportColumn('hsn_sac', 'HSN/SAC'),
@@ -139,8 +192,7 @@ const kReports = <ReportDef>[
   ),
   ReportDef(
     key: 'purchase-register',
-    title: 'Purchase register',
-    section: kBillingSection,
+    title: 'GST purchase register',
     filters: [ReportFilter.dateRange, ReportFilter.supplier],
     columns: [
       ReportColumn('date', 'Date', ColType.date),
@@ -155,7 +207,6 @@ const kReports = <ReportDef>[
   ReportDef(
     key: 'outstanding-customer',
     title: 'Customer outstanding',
-    section: kBillingSection,
     filters: [ReportFilter.asOn, ReportFilter.customer],
     columns: [
       ReportColumn('party_name', 'Customer'),
@@ -173,7 +224,6 @@ const kReports = <ReportDef>[
   ReportDef(
     key: 'outstanding-supplier',
     title: 'Supplier outstanding',
-    section: kBillingSection,
     filters: [ReportFilter.asOn, ReportFilter.supplier],
     columns: [
       ReportColumn('party_name', 'Supplier'),
@@ -191,7 +241,6 @@ const kReports = <ReportDef>[
   ReportDef(
     key: 'pl-summary',
     title: 'Profit & loss summary',
-    section: kBillingSection,
     launch: false,
     statement: true,
     columns: [ReportColumn('particulars', 'Particulars'), ReportColumn('amount', 'Amount', ColType.money)],
@@ -199,8 +248,7 @@ const kReports = <ReportDef>[
   // Stock
   ReportDef(
     key: 'stock-current',
-    title: 'Current stock',
-    section: kStockSection,
+    title: 'Stock item register',
     filters: [ReportFilter.asOn, ReportFilter.category],
     columns: [
       ReportColumn('product_name', 'Product'),
@@ -213,8 +261,7 @@ const kReports = <ReportDef>[
   ),
   ReportDef(
     key: 'stock-register',
-    title: 'Stock register',
-    section: kStockSection,
+    title: 'Stock movement register',
     launch: false,
     filters: [ReportFilter.dateRange, ReportFilter.product],
     columns: [
@@ -230,7 +277,6 @@ const kReports = <ReportDef>[
   ReportDef(
     key: 'quantity-product',
     title: 'Product-wise quantity sold',
-    section: kStockSection,
     launch: false,
     filters: [ReportFilter.dateRange, ReportFilter.category],
     columns: [
@@ -243,7 +289,6 @@ const kReports = <ReportDef>[
   ReportDef(
     key: 'quantity-monthly',
     title: 'Monthly quantity sold',
-    section: kStockSection,
     launch: false,
     filters: [ReportFilter.product],
     columns: [ReportColumn('month', 'Month'), ReportColumn('qty', 'Qty', ColType.qty)],
@@ -251,7 +296,6 @@ const kReports = <ReportDef>[
   ReportDef(
     key: 'quantity-category',
     title: 'Category-wise quantity sold',
-    section: kStockSection,
     launch: false,
     columns: [
       ReportColumn('category', 'Category'),
@@ -262,7 +306,6 @@ const kReports = <ReportDef>[
   ReportDef(
     key: 'quantity-total',
     title: 'Total quantity sold',
-    section: kStockSection,
     launch: false,
     columns: [ReportColumn('unit', 'Unit'), ReportColumn('qty', 'Qty', ColType.qty)],
   ),
@@ -270,7 +313,6 @@ const kReports = <ReportDef>[
   ReportDef(
     key: 'day-book',
     title: 'Day book',
-    section: kAccountsSection,
     columns: [
       ReportColumn('date', 'Date', ColType.date),
       ReportColumn('voucher_type', 'Type'),
@@ -280,25 +322,22 @@ const kReports = <ReportDef>[
       ReportColumn('credit', 'Credit', ColType.money),
     ],
   ),
-  ReportDef(key: 'cash-book', title: 'Cash book', section: kAccountsSection, columns: _bookCols),
+  ReportDef(key: 'cash-book', title: 'Cash book', columns: _bookCols),
   ReportDef(
     key: 'bank-book',
     title: 'Bank Book',
-    section: kAccountsSection,
     filters: [ReportFilter.dateRange, ReportFilter.bank],
     columns: _bookCols,
   ),
   ReportDef(
     key: 'ledger',
     title: 'Ledger book',
-    section: kAccountsSection,
     filters: [ReportFilter.dateRange, ReportFilter.ledger],
     columns: _bookCols,
   ),
   ReportDef(
     key: 'trial-balance',
     title: 'Trial balance',
-    section: kAccountsSection,
     filters: [ReportFilter.asOn, ReportFilter.group],
     columns: [
       ReportColumn('name', 'Particulars'),
@@ -308,8 +347,7 @@ const kReports = <ReportDef>[
   ),
   ReportDef(
     key: 'profit-loss',
-    title: 'Profit & loss account',
-    section: kAccountsSection,
+    title: 'Trading & profit loss',
     statement: true,
     columns: [
       ReportColumn('name', 'Particulars'),
@@ -320,7 +358,6 @@ const kReports = <ReportDef>[
   ReportDef(
     key: 'balance-sheet',
     title: 'Balance sheet',
-    section: kAccountsSection,
     statement: true,
     filters: [ReportFilter.asOn],
     columns: [
@@ -332,7 +369,6 @@ const kReports = <ReportDef>[
   ReportDef(
     key: 'group-summary',
     title: 'Group summary',
-    section: kAccountsSection,
     launch: false,
     filters: [ReportFilter.dateRange, ReportFilter.group],
     columns: [
@@ -346,7 +382,6 @@ const kReports = <ReportDef>[
   ReportDef(
     key: 'receivables',
     title: 'Receivables',
-    section: kAccountsSection,
     filters: [ReportFilter.asOn, ReportFilter.customer],
     columns: [
       ReportColumn('party_name', 'Customer'),
@@ -364,7 +399,6 @@ const kReports = <ReportDef>[
   ReportDef(
     key: 'payables',
     title: 'Payables',
-    section: kAccountsSection,
     filters: [ReportFilter.asOn, ReportFilter.supplier],
     columns: [
       ReportColumn('party_name', 'Supplier'),
@@ -382,7 +416,6 @@ const kReports = <ReportDef>[
   ReportDef(
     key: 'bill-wise',
     title: 'Bill-wise outstanding',
-    section: kAccountsSection,
     launch: false,
     filters: [ReportFilter.asOn, ReportFilter.party],
     columns: [
@@ -397,7 +430,6 @@ const kReports = <ReportDef>[
   ReportDef(
     key: 'gst-output',
     title: 'GST output tax',
-    section: kAccountsSection,
     columns: [
       ReportColumn('date', 'Date', ColType.date),
       ReportColumn('voucher_number', 'Voucher'),
@@ -409,7 +441,6 @@ const kReports = <ReportDef>[
   ReportDef(
     key: 'gst-input',
     title: 'GST input tax',
-    section: kAccountsSection,
     columns: [
       ReportColumn('date', 'Date', ColType.date),
       ReportColumn('voucher_number', 'Voucher'),
@@ -418,49 +449,94 @@ const kReports = <ReportDef>[
       ..._taxCols,
     ],
   ),
+  // Purchase, GST and stock category reports (web T-238)
+  ReportDef(
+    key: 'purchase-register-supplier',
+    title: 'Supplier-wise purchase',
+    filters: [ReportFilter.dateRange],
+    columns: [
+      ReportColumn('name', 'Supplier'),
+      ReportColumn('qty', 'Net qty', ColType.qty),
+      ..._taxCols,
+      ReportColumn('total', 'Total', ColType.money),
+    ],
+  ),
+  ReportDef(
+    key: 'purchase-register-product',
+    title: 'Product-wise purchase',
+    filters: [ReportFilter.dateRange, ReportFilter.category],
+    columns: [
+      ReportColumn('name', 'Product'),
+      ReportColumn('hsn_sac', 'HSN/SAC'),
+      ReportColumn('qty', 'Net qty', ColType.qty),
+      ..._taxCols,
+      ReportColumn('total', 'Total', ColType.money),
+    ],
+  ),
+  ReportDef(
+    key: 'purchase-summary-monthly',
+    title: 'Monthly purchase',
+    filters: [],
+    columns: [
+      ReportColumn('month', 'Month'),
+      ReportColumn('invoices', 'Bills', ColType.int),
+      ReportColumn('qty', 'Qty', ColType.qty),
+      ..._taxCols,
+      ReportColumn('total_gst', 'Total GST', ColType.money),
+      ReportColumn('amount', 'Bill amount', ColType.money),
+    ],
+  ),
+  ReportDef(
+    key: 'gst-itc-register',
+    title: 'GST ITC register',
+    filters: [ReportFilter.dateRange, ReportFilter.supplier],
+    columns: [
+      ReportColumn('date', 'Date', ColType.date),
+      ReportColumn('voucher_type', 'Type'),
+      ReportColumn('voucher_number', 'Voucher no.'),
+      ReportColumn('reference_no', 'Supplier bill no.'),
+      ReportColumn('party', 'Supplier'),
+      ReportColumn('gstin', 'GSTIN'),
+      ..._taxCols,
+      ReportColumn('total_gst', 'Total GST', ColType.money),
+    ],
+  ),
+  ReportDef(
+    key: 'gst-output-register',
+    title: 'GST output register',
+    filters: [ReportFilter.dateRange, ReportFilter.customer],
+    columns: [
+      ReportColumn('date', 'Date', ColType.date),
+      ReportColumn('voucher_type', 'Type'),
+      ReportColumn('voucher_number', 'Voucher no.'),
+      ReportColumn('party', 'Customer'),
+      ReportColumn('gstin', 'GSTIN'),
+      ..._taxCols,
+      ReportColumn('total_gst', 'Total GST', ColType.money),
+    ],
+  ),
+  ReportDef(
+    key: 'stock-category-register',
+    title: 'Stock categories register',
+    filters: [ReportFilter.dateRange, ReportFilter.category],
+    columns: [
+      ReportColumn('name', 'Category'),
+      ReportColumn('products', 'Products', ColType.int),
+      ReportColumn('opening_qty', 'Opening qty', ColType.qty),
+      ReportColumn('in_qty', 'In', ColType.qty),
+      ReportColumn('out_qty', 'Out', ColType.qty),
+      ReportColumn('qty', 'Closing qty', ColType.qty),
+      ReportColumn('opening_value', 'Opening value', ColType.money),
+      ReportColumn('value', 'Closing value (FIFO)', ColType.money),
+    ],
+  ),
   // Registers
-  ReportDef(
-    key: 'voucher-register',
-    title: 'Voucher register',
-    section: kRegistersSection,
-    launch: false,
-    columns: _registerCols,
-  ),
-  ReportDef(
-    key: 'journal-register',
-    title: 'Journal register',
-    section: kRegistersSection,
-    launch: false,
-    columns: _registerCols,
-  ),
-  ReportDef(
-    key: 'payment-register',
-    title: 'Payment register',
-    section: kRegistersSection,
-    launch: false,
-    columns: _registerCols,
-  ),
-  ReportDef(
-    key: 'receipt-register',
-    title: 'Receipt register',
-    section: kRegistersSection,
-    launch: false,
-    columns: _registerCols,
-  ),
-  ReportDef(
-    key: 'credit-note-register',
-    title: 'Credit note register',
-    section: kRegistersSection,
-    launch: false,
-    columns: _registerCols,
-  ),
-  ReportDef(
-    key: 'debit-note-register',
-    title: 'Debit note register',
-    section: kRegistersSection,
-    launch: false,
-    columns: _registerCols,
-  ),
+  ReportDef(key: 'voucher-register', title: 'Voucher register', launch: false, columns: _registerCols),
+  ReportDef(key: 'journal-register', title: 'Journal register', launch: false, columns: _registerCols),
+  ReportDef(key: 'payment-register', title: 'Payment register', launch: false, columns: _registerCols),
+  ReportDef(key: 'receipt-register', title: 'Receipt register', launch: false, columns: _registerCols),
+  ReportDef(key: 'credit-note-register', title: 'Credit note register', launch: false, columns: _registerCols),
+  ReportDef(key: 'debit-note-register', title: 'Debit note register', launch: false, columns: _registerCols),
 ];
 
 const _bookCols = [

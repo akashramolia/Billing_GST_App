@@ -23,9 +23,12 @@ import 'voucher_number_field.dart';
 
 /// Sales, purchase, credit note and debit note entry (APP-SAL-02/03, PUR-02/03, CDN-01/02).
 class ItemVoucherForm extends ConsumerStatefulWidget {
-  const ItemVoucherForm({super.key, required this.type, this.id, this.prefill, this.partyId});
+  const ItemVoucherForm({super.key, required this.type, this.id, this.prefill, this.partyId, this.note});
   final VoucherType type;
   final int? id;
+
+  /// `item` or `financial`: the kind of note chosen in the menu, so the form does not ask again.
+  final String? note;
 
   /// Unsaved payload from "Duplicate".
   final Voucher? prefill;
@@ -85,6 +88,7 @@ class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
   }
 
   Future<void> _initNew() async {
+    _v.financialNote = widget.note == 'financial';
     final settings = await ref.read(companySettingsProvider.future);
     // Null = the company's default design (Settings → Invoice design), applied by the server.
     _v.template = null;
@@ -157,7 +161,7 @@ class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
     final need = others + item.qty;
     if (need > item.availableStock!) {
       return 'Only ${formatQty(item.availableStock)} ${item.unitCode ?? ''} in stock. '
-          'Negative stock is turned off for this company (Settings → GST).';
+          'Negative stock is turned off for this company (Tools → GST & stock settings).';
     }
     return null;
   }
@@ -473,20 +477,21 @@ class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
   List<Widget> _noteFields() {
     final reasons = t == VoucherType.creditNote ? kCreditNoteReasons : kDebitNoteReasons;
     return [
-      SegmentedButton<bool>(
-        segments: const [
-          ButtonSegment(value: false, label: Text('GST (items)')),
-          ButtonSegment(value: true, label: Text('Financial')),
-        ],
-        selected: {_v.financialNote},
-        onSelectionChanged: (s) {
-          if (_v.items.isNotEmpty && s.first != _v.financialNote) {
-            showSnack(context, 'Remove the lines first to change the note type', error: true);
-            return;
-          }
-          setState(() => _v.financialNote = s.first);
-        },
-      ),
+      if (widget.note == null)
+        SegmentedButton<bool>(
+          segments: const [
+            ButtonSegment(value: false, label: Text('With stock')),
+            ButtonSegment(value: true, label: Text('Without stock')),
+          ],
+          selected: {_v.financialNote},
+          onSelectionChanged: (s) {
+            if (_v.items.isNotEmpty && s.first != _v.financialNote) {
+              showSnack(context, 'Remove the lines first to change the note type', error: true);
+              return;
+            }
+            setState(() => _v.financialNote = s.first);
+          },
+        ),
       AppDropdown<String>(
         label: 'Reason',
         required: true,

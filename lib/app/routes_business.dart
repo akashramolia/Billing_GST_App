@@ -79,11 +79,17 @@ final List<RouteBase> businessRoutes = [
   // Vouchers
   GoRoute(
     path: '/vouchers/:type',
-    builder: (_, s) => VoucherListScreen(type: _type(s)),
+    builder: (_, s) =>
+        VoucherListScreen(key: ValueKey(s.uri.toString()), type: _type(s), note: s.uri.queryParameters['note']),
   ),
   GoRoute(
     path: '/vouchers/:type/new',
-    builder: (_, s) => _voucherForm(_type(s), prefill: s.extra as Voucher?, partyId: _q(s, 'party_id')),
+    builder: (_, s) => _voucherForm(
+      _type(s),
+      prefill: s.extra as Voucher?,
+      partyId: _q(s, 'party_id'),
+      note: s.uri.queryParameters['note'],
+    ),
   ),
   GoRoute(
     path: '/vouchers/:type/:id',
@@ -119,8 +125,8 @@ final List<RouteBase> businessRoutes = [
 
 VoucherType _type(GoRouterState s) => VoucherType.fromKey(s.pathParameters['type']!) ?? VoucherType.sales;
 
-Widget _voucherForm(VoucherType t, {int? id, Voucher? prefill, int? partyId}) => t.hasItems
-    ? ItemVoucherForm(type: t, id: id, prefill: prefill, partyId: partyId)
+Widget _voucherForm(VoucherType t, {int? id, Voucher? prefill, int? partyId, String? note}) => t.hasItems
+    ? ItemVoucherForm(type: t, id: id, prefill: prefill, partyId: partyId, note: note)
     : LedgerVoucherForm(type: t, id: id, prefill: prefill, partyId: partyId);
 
 Widget dashboardScreen() => const DashboardScreen();

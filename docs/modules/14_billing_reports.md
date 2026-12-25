@@ -7,7 +7,8 @@ All reports use one generic **ReportScreen** (filters → table/summary → expo
 supports date range, month, FY filters and **PDF + Excel export** (server-generated).
 
 **Layout (APP-RPT-05, Akash approved the sample 17 Dec):**
-- Menu: search box, ★ pinned reports (long-press a tile or tap the star on a report), tiles grouped by section.
+- Menu: search box, ★ pinned reports (long-press a tile or tap the star on a report), tiles grouped as in the web sidebar
+  (`kReportMenu`: Reports, Admin report, GST utility, Financial report; Akash 24 Dec).
 - Report: chip row (period chip opens a sheet with Today / Yesterday / This week / This month / Last month /
   This quarter / This FY + From/To; "As on" chip for balance reports; group-by, Monthly and party/product
   filters), blue summary card from `meta.summary` (main figure big, up to 3 more), then one card per row:
@@ -27,6 +28,9 @@ supports date range, month, FY filters and **PDF + Excel export** (server-genera
 | Current Stock | `stock-current` | category, low-stock only | ★ |
 | Stock Register (movements) | `stock-register` | product, date | Post |
 | Purchase Register | `purchase-register` | date, supplier | ★ |
+| Purchase: supplier-wise, product-wise, monthly | `purchase-register-supplier`, `purchase-register-product`, `purchase-summary-monthly` | date | ★ |
+| GST ITC register, GST output register (bill by bill) | `gst-itc-register`, `gst-output-register` | date, party | ★ |
+| Stock categories register | `stock-category-register` | date, category | ★ |
 | Customer Outstanding | `outstanding-customer` | as-on date, client | ★ |
 | Supplier Outstanding | `outstanding-supplier` | as-on date, supplier | ★ |
 | Profit & Loss Summary | `pl-summary` | FY, date | Post |

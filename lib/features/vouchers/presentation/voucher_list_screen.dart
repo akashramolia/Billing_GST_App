@@ -15,8 +15,11 @@ import 'tally_export_dialog.dart';
 
 /// List of vouchers of one type with date/status filters (APP-SAL-01 etc.).
 class VoucherListScreen extends ConsumerStatefulWidget {
-  const VoucherListScreen({super.key, required this.type});
+  const VoucherListScreen({super.key, required this.type, this.note});
   final VoucherType type;
+
+  /// `item` (with stock) or `financial` (without stock) for credit and debit notes; null shows both.
+  final String? note;
   @override
   ConsumerState<VoucherListScreen> createState() => _VoucherListScreenState();
 }
@@ -27,12 +30,18 @@ class _VoucherListScreenState extends ConsumerState<VoucherListScreen> {
   DateTime? _to;
   String? _status;
 
+  String get _title => switch (widget.note) {
+    'item' => '${widget.type.plural} with stock',
+    'financial' => '${widget.type.plural} without stock',
+    _ => widget.type.plural,
+  };
+
   @override
   Widget build(BuildContext context) {
     final repo = ref.read(voucherRepositoryProvider);
     return Scaffold(
       appBar: CompanyAppBar(
-        title: widget.type.plural,
+        title: _title,
         actions: [
           if (widget.type == VoucherType.sales)
             PopupMenuButton<String>(
@@ -67,7 +76,12 @@ class _VoucherListScreenState extends ConsumerState<VoucherListScreen> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () async {
-          await context.push('/vouchers/${widget.type.key}/new');
+          await context.push(
+            Uri(
+              path: '/vouchers/${widget.type.key}/new',
+              queryParameters: widget.note == null ? null : {'note': widget.note},
+            ).toString(),
+          );
           _controller.refresh();
         },
         icon: const Icon(Icons.add),
@@ -81,6 +95,7 @@ class _VoucherListScreenState extends ConsumerState<VoucherListScreen> {
           'from': _from == null ? null : apiDate(_from!),
           'to': _to == null ? null : apiDate(_to!),
           'status': _status,
+          'note_type': widget.note,
         },
         emptyMessage: 'No ${widget.type.plural.toLowerCase()} in this period',
         header: Padding(
