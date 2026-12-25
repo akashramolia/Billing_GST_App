@@ -160,7 +160,7 @@ subscribers for "Switch subscriber".
 
 - `GET /companies/{c}/ledgers/{id}/balance?as_of=` → `{balance (signed, + = Dr), amount, balance_type}` (closing as of date); ledger/client/supplier list rows carry `balance`, `balance_type`.
 - `DELETE` on each voucher type's path → 204; 422 `FY_LOCKED` / `VOUCHER_HAS_NOTES` / `BILL_HAS_ADJUSTMENTS` when refused.
-- `POST /companies/{c}/invoice-qr` (multipart `qr`), `DELETE /companies/{c}/invoice-qr`; settings return `invoice_qr_url`.
+- Payment QR (web T-265): bills print a QR made from the `upi_id` setting (`name@bank`, 422 otherwise). No QR image upload; `invoice_qr_url` is gone.
 - PDF without `format` → invoice's own `template`, else company default. App sends `template` on create only when the user picked one ("Company default" = null).
 - Lists return `meta.totals` over the whole filtered result: vouchers `{amount}`, ledgers `{debit, credit}`, products `{stock_value}`, admin accounts `{companies, users}`.
 - Group admin: `/auth/me.admin_role` = `super|group`; `GET/POST /admin/admins`, `PUT /admin/admins/{id}` (super only); subscriber rows `admin: {id, name}`; super: `PUT /admin/accounts/{id}/admin {admin_id|null}`, `admin_id` on POST /admin/accounts; admins meta.totals `{count, accounts}`.
