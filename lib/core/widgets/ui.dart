@@ -23,17 +23,30 @@ Color outlineColor(BuildContext context) => Theme.of(context).dividerColor.withV
 
 /// "● Title  3": the section heading of the Reports menu.
 class SectionTitle extends StatelessWidget {
-  const SectionTitle(this.title, {super.key, this.color, this.count, this.trailing, this.padding});
+  const SectionTitle(
+    this.title, {
+    super.key,
+    this.color,
+    this.count,
+    this.trailing,
+    this.padding,
+    this.open,
+    this.onToggle,
+  });
   final String title;
   final Color? color;
   final int? count;
   final Widget? trailing;
   final EdgeInsetsGeometry? padding;
 
+  /// Set together with [onToggle] on a heading that folds its section: shows an arrow, and a tap opens or closes it.
+  final bool? open;
+  final VoidCallback? onToggle;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Padding(
+    final row = Padding(
       padding: padding ?? const EdgeInsets.fromLTRB(16, 16, 16, 8),
       child: Row(
         children: [
@@ -52,8 +65,20 @@ class SectionTitle extends StatelessWidget {
           ],
           const Spacer(),
           ?trailing,
+          if (open != null)
+            AnimatedRotation(
+              turns: open! ? 0.5 : 0,
+              duration: const Duration(milliseconds: 150),
+              child: const Icon(Icons.expand_more, size: 22, color: AristoColors.muted),
+            ),
         ],
       ),
+    );
+    if (onToggle == null) return row;
+    return Semantics(
+      button: true,
+      expanded: open,
+      child: InkWell(onTap: onToggle, child: row),
     );
   }
 }

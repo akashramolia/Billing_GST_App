@@ -1,6 +1,8 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/folded_menu.dart';
 import '../../core/widgets/ui.dart';
 import '../company/presentation/company_screens.dart';
 
@@ -20,33 +22,41 @@ class MenuSection {
 
 /// Menu used by the Masters and Vouchers tabs, in the Reports-menu style (APP-UI-01):
 /// "● Section" headings and outlined tiles with a coloured icon, 2 per row on phones.
-class MenuScreen extends StatelessWidget {
+class MenuScreen extends ConsumerWidget {
   const MenuScreen({super.key, required this.title, required this.sections});
   final String title;
   final List<MenuSection> sections;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final folded = ref.watch(foldedMenuProvider).value ?? const <String>{};
     return Scaffold(
       appBar: CompanyAppBar(title: title),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
           for (final (n, s) in sections.indexed) ...[
-            SectionTitle(s.title, color: Accents.at(context, n), count: s.items.length),
-            TileGrid(
-              height: 62,
-              children: [
-                for (final i in s.items)
-                  MenuTile(
-                    title: i.title,
-                    subtitle: i.subtitle,
-                    icon: i.icon,
-                    color: Accents.at(context, n),
-                    onTap: () => context.push(i.route),
-                  ),
-              ],
+            SectionTitle(
+              s.title,
+              color: Accents.at(context, n),
+              count: s.items.length,
+              open: !folded.contains('$title/${s.title}'),
+              onToggle: () => ref.read(foldedMenuProvider.notifier).toggle('$title/${s.title}'),
             ),
+            if (!folded.contains('$title/${s.title}'))
+              TileGrid(
+                height: 62,
+                children: [
+                  for (final i in s.items)
+                    MenuTile(
+                      title: i.title,
+                      subtitle: i.subtitle,
+                      icon: i.icon,
+                      color: Accents.at(context, n),
+                      onTap: () => context.push(i.route),
+                    ),
+                ],
+              ),
           ],
         ],
       ),
@@ -100,6 +110,8 @@ const vouchersMenu = [
     MenuItemData('Journal voucher', Icons.swap_horiz, '/vouchers/journal'),
     MenuItemData('Credit note without stock', Icons.trending_down, '/vouchers/credit_note?note=financial'),
     MenuItemData('Debit note without stock', Icons.trending_up, '/vouchers/debit_note?note=financial'),
+    MenuItemData('Cash book', Icons.point_of_sale, '/reports/cash-book'),
+    MenuItemData('Bank book', Icons.account_balance, '/reports/bank-book'),
   ]),
   MenuSection('GST expenses voucher', [
     MenuItemData('GST expenses voucher', Icons.payments, '/vouchers/gst_expense'),

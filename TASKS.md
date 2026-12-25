@@ -210,6 +210,7 @@ Update this table whenever task statuses change.
 | APP-BNK-02 | Import bank statement PDF (Akash 25 Dec): button in the Bank Book for the main admin and group admins only (`can_import_bank_statements`); choose account and PDF, password asked only when the saved patterns do not open it, check entries and ledgers, save as receipts and payments | P1 | 🟨 | 90 % | Needs web T-231 (`bank-statements`); `features/bank`, `18_import.md`; test `bank_statement_test.dart`. Not tried with a real statement yet |
 | APP-BNK-03 | Search in a bank statement, select all entries found and give them one ledger, before or after saving (Akash 25 Dec) | P1 | 🟨 | 90 % | Web T-231 `PUT bank-statements/{id}/lines`; `18_import.md`; test `bank_statement_test.dart` |
 | APP-MNU-01 | New menu (Akash 24 Dec, nine headings, same as web): tabs Dashboard, Masters, **Billing** (sales, purchase, credit/debit note with stock, accounting vouchers), Reports (Reports, Admin report, GST utility, Financial report) and **Tools**. Credit and debit notes with and without stock are separate lists and forms. Six new reports: supplier-wise, product-wise and monthly purchase, GST ITC and GST output registers, stock categories register | P0 | 🟨 | 90 % | Web T-236..T-238; `menus.dart`, `kReportMenu`; test `menu_test.dart` |
+| APP-MNU-02 | Menu sections open and close with a tap and stay that way; Cash book and Bank book in Billing → Accounting voucher too (Akash 25 Dec) | P1 | 🟨 | 90 % | Web T-271; `core/widgets/folded_menu.dart`; test `menu_test.dart` |
 | APP-NDC-01 | Delivery challan, proforma invoice, purchase challan (Akash 24 Dec menu): list, form, detail, PDF | P1 | 🟨 | 90 % | Web T-240; `20_challans_stock_expense.md`; test `new_documents_test.dart` |
 | APP-NDC-02 | Make a bill from open challans / a proforma ("Add from challan or proforma", "Make sales bill", "Not billed yet" filter) | P1 | 🟨 | 90 % | Web T-240; `source_picker.dart` |
 | APP-NDC-03 | GST expenses voucher and fixed asset GST voucher, input tax credit on / off | P1 | 🟨 | 90 % | Web T-242 |
@@ -280,6 +281,7 @@ Offline SQLite sync · thermal/Bluetooth printer · barcode · direct e-invoice 
 multi-user roles · paid plans · contra voucher.
 
 ## Notes log
+- 2026-12-25: APP-MNU-02 collapsible menu sections, Cash book and Bank book in Billing (web T-271).
 - 2026-12-25: APP-NDC-01..04, APP-SMN-01, APP-GRT-01, APP-GSR-01, APP-EWB-01, APP-EIN-01, APP-SET-08: the missing items of the new menu (web T-239..T-246). APP-GRP-04 group nature fix.
 - 2026-12-25: APP-MNU-01 new menu with nine headings; items Akash listed that do not exist yet appear once built (web T-239..T-246).
 - 2026-12-25: APP-BNK-03 search, select all and one ledger for many bank statement entries.
