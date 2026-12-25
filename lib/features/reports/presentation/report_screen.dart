@@ -26,7 +26,9 @@ import '../data/final_statement.dart';
 import '../data/report_catalog.dart';
 import 'pinned_reports.dart';
 import '../data/report_repository.dart';
+import '../../settings/data/company_settings.dart';
 import 'final_statement_view.dart';
+import 'ledger_pdf_layout.dart';
 import 'report_view.dart';
 
 export 'report_view.dart' show formatCell;
@@ -54,6 +56,9 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
   late String _month;
   final Map<String, String> _choices = {};
   StatementOptions _st = const StatementOptions();
+
+  /// Ledger book PDF layout picked for this screen; null = company default.
+  String? _ledgerStyle;
   final Map<ReportFilter, (int, String)> _picked = {};
   Future<ReportResult>? _future;
 
@@ -141,7 +146,11 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
   }
 
   Future<void> _export(String format, {bool share = false}) async {
-    final file = await runWithProgress(context, () => ref.read(reportRepositoryProvider).export(def, _params, format));
+    final params = {
+      ..._params,
+      if (def.key == 'ledger' && format == 'pdf' && _ledgerStyle != null) 'style': _ledgerStyle,
+    };
+    final file = await runWithProgress(context, () => ref.read(reportRepositoryProvider).export(def, params, format));
     if (file == null || !mounted) return;
     if (format == 'pdf' && !share) {
       await Navigator.of(context).push(
@@ -218,48 +227,62 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
   }
 
   Future<void> _exportSheet() async {
+    final companyDefault = ref.read(companySettingsProvider).value?.ledgerPrintStyle ?? 'standard';
     final choice = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
-      builder: (c) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Export', style: Theme.of(c).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-              const SizedBox(height: 10),
-              _ExportOption(
-                color: const Color(0xFFDC2626),
-                badge: 'PDF',
-                title: 'PDF',
-                subtitle: 'Print-ready A4 with your company header',
-                onTap: () => Navigator.pop(c, 'pdf'),
-              ),
-              _ExportOption(
-                color: const Color(0xFF15803D),
-                badge: 'XLS',
-                title: 'Excel',
-                subtitle: 'Formatted sheet with totals and filters',
-                onTap: () => Navigator.pop(c, 'xlsx'),
-              ),
-              if (def.portalFile)
+      isScrollControlled: true,
+      builder: (c) => StatefulBuilder(
+        builder: (c, setSheet) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Export', style: Theme.of(c).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 10),
+                if (def.key == 'ledger') ...[
+                  Text('PDF layout', style: Theme.of(c).textTheme.labelLarge),
+                  const SizedBox(height: 4),
+                  LedgerLayoutChips(
+                    value: _ledgerStyle,
+                    companyDefault: companyDefault,
+                    onChanged: (v) => setSheet(() => _ledgerStyle = v),
+                  ),
+                  const SizedBox(height: 10),
+                ],
                 _ExportOption(
-                  color: const Color(0xFF7C3AED),
-                  badge: 'JSON',
-                  title: 'File for the GST portal',
-                  subtitle: 'JSON file to upload on the portal. Check it in the offline tool first',
-                  onTap: () => Navigator.pop(c, 'json'),
+                  color: const Color(0xFFDC2626),
+                  badge: 'PDF',
+                  title: 'PDF',
+                  subtitle: 'Print-ready A4 with your company header',
+                  onTap: () => Navigator.pop(c, 'pdf'),
                 ),
-              _ExportOption(
-                color: Theme.of(c).colorScheme.primary,
-                icon: Icons.share,
-                title: 'Share PDF',
-                subtitle: 'WhatsApp, email and more',
-                onTap: () => Navigator.pop(c, 'share'),
-              ),
-            ],
+                _ExportOption(
+                  color: const Color(0xFF15803D),
+                  badge: 'XLS',
+                  title: 'Excel',
+                  subtitle: 'Formatted sheet with totals and filters',
+                  onTap: () => Navigator.pop(c, 'xlsx'),
+                ),
+                if (def.portalFile)
+                  _ExportOption(
+                    color: const Color(0xFF7C3AED),
+                    badge: 'JSON',
+                    title: 'File for the GST portal',
+                    subtitle: 'JSON file to upload on the portal. Check it in the offline tool first',
+                    onTap: () => Navigator.pop(c, 'json'),
+                  ),
+                _ExportOption(
+                  color: Theme.of(c).colorScheme.primary,
+                  icon: Icons.share,
+                  title: 'Share PDF',
+                  subtitle: 'WhatsApp, email and more',
+                  onTap: () => Navigator.pop(c, 'share'),
+                ),
+              ],
+            ),
           ),
         ),
       ),
