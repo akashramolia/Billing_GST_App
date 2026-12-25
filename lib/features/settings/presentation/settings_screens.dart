@@ -22,7 +22,7 @@ import '../../masters/data/models.dart';
 import '../../vouchers/data/voucher.dart';
 import '../data/company_settings.dart';
 
-/// Settings menu (APP-SET-01).
+/// Account tab: company settings, the user's own account and the app (APP-SET-01). The tools are in the Menu tab.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -34,44 +34,6 @@ class SettingsScreen extends ConsumerWidget {
     // Nothing for a screen the role does not open.
     List<Widget> tile(IconData i, String t, String route, Color c, [String? sub]) => [
       if (access.canOpen(route)) NavRow(icon: i, title: t, subtitle: sub, color: c, onTap: () => context.push(route)),
-    ];
-    final tools = [
-      ...tile(Icons.format_list_numbered, 'Invoice & voucher numbering', '/settings/numbering', Accents.purple),
-      ...tile(
-        Icons.upload_file_outlined,
-        'Import from Excel',
-        '/settings/import',
-        Accents.green,
-        'Clients, suppliers, products, ledgers',
-      ),
-      ...tile(
-        Icons.upload_file_outlined,
-        'Import XML',
-        '/settings/import-sales-xml',
-        Accents.green,
-        'Ledgers, items and every kind of entry',
-      ),
-      ...tile(
-        Icons.download_outlined,
-        'Export XML',
-        '/settings/export-xml',
-        Accents.green,
-        'For your accounting software or another company',
-      ),
-      ...tile(
-        Icons.backup_outlined,
-        'Data backup and restore',
-        '/settings/backup',
-        Accents.teal,
-        'Whole company or one year',
-      ),
-      ...tile(
-        Icons.key_outlined,
-        'E-way bill and e-invoice login',
-        '/settings/portal-logins',
-        AristoColors.orange,
-        'User name and password of the portals',
-      ),
     ];
     final company = [
       ...tile(
@@ -111,11 +73,10 @@ class SettingsScreen extends ConsumerWidget {
       ),
     ];
     return Scaffold(
-      appBar: const CompanyAppBar(title: 'Tools & utilities'),
+      appBar: const CompanyAppBar(title: 'Account'),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
-          if (tools.isNotEmpty) CardSection('Tools & utilities', color: Accents.green, children: tools),
           if (company.isNotEmpty) CardSection('Company & settings', children: company),
           CardSection(
             'Account',

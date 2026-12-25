@@ -10,10 +10,8 @@ class HomeShell extends StatelessWidget {
 
   static const _destinations = [
     (Icons.dashboard_outlined, Icons.dashboard, 'Dashboard'),
-    (Icons.folder_outlined, Icons.folder, 'Masters'),
-    (Icons.receipt_long_outlined, Icons.receipt_long, 'Billing'),
-    (Icons.bar_chart_outlined, Icons.bar_chart, 'Reports'),
-    (Icons.build_outlined, Icons.build, 'Tools'),
+    (Icons.menu, Icons.menu_open, 'Menu'),
+    (Icons.person_outline, Icons.person, 'Account'),
   ];
 
   void _go(int i) => shell.goBranch(i, initialLocation: i == shell.currentIndex);

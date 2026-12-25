@@ -148,9 +148,11 @@ void main() {
     for (final r in kReports) {
       expect(reportNeeds(r.key), isNot(Access.owner), reason: r.key);
     }
-    for (final s in [...mastersMenu, ...vouchersMenu]) {
-      for (final i in s.items) {
-        expect(routeNeeds(i.route), isNot(Access.owner), reason: i.route);
+    for (final h in kMenu) {
+      for (final (_, node) in menuScreens(h.children, h.title)) {
+        // Only the owner restores a backup, which makes a new company.
+        final owner = node.title.endsWith('Restore');
+        expect(routeNeeds(node.route!) == Access.owner, owner, reason: node.route);
       }
     }
   });

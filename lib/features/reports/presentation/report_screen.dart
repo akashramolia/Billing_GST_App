@@ -2,7 +2,6 @@ import 'package:decimal/decimal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/auth/access.dart';
 import '../../../app/theme.dart';
@@ -14,7 +13,6 @@ import '../../../core/files/save_or_share.dart';
 import '../../../core/money/money.dart';
 import '../../../core/network/json.dart';
 import '../../../core/widgets/fields.dart';
-import '../../../core/widgets/folded_menu.dart';
 import '../../../core/widgets/search_picker.dart';
 import '../../../core/widgets/states.dart';
 import '../../../core/widgets/ui.dart';
@@ -26,239 +24,12 @@ import '../../masters/presentation/statement_view.dart';
 import '../../vouchers/presentation/pdf_view_screen.dart';
 import '../data/final_statement.dart';
 import '../data/report_catalog.dart';
+import 'pinned_reports.dart';
 import '../data/report_repository.dart';
 import 'final_statement_view.dart';
 import 'report_view.dart';
 
 export 'report_view.dart' show formatCell;
-
-/// Pinned reports, shown first on the reports menu (long-press a report, or the star on a report, to pin).
-class PinnedReports extends AsyncNotifier<List<String>> {
-  static const _prefsKey = 'pinned_reports';
-
-  @override
-  Future<List<String>> build() async => (await SharedPreferences.getInstance()).getStringList(_prefsKey) ?? const [];
-
-  Future<void> toggle(String key) async {
-    final list = [...(state.value ?? const <String>[])];
-    list.contains(key) ? list.remove(key) : list.add(key);
-    state = AsyncData(list);
-    await (await SharedPreferences.getInstance()).setStringList(_prefsKey, list);
-  }
-}
-
-final pinnedReportsProvider = AsyncNotifierProvider<PinnedReports, List<String>>(PinnedReports.new);
-
-/// Colour of a main heading on the reports menu.
-Color headingColor(BuildContext context, String heading) => switch (heading) {
-  'Reports' => Theme.of(context).colorScheme.primary,
-  'Admin report' => const Color(0xFF0E9F6E),
-  'GST utility' => const Color(0xFF7C3AED),
-  _ => AristoColors.orange,
-};
-
-/// Reports menu (APP-RPT-02, redesigned in APP-RPT-05): search, pinned reports, tiles by section.
-class ReportsMenuScreen extends ConsumerStatefulWidget {
-  const ReportsMenuScreen({super.key});
-
-  @override
-  ConsumerState<ReportsMenuScreen> createState() => _ReportsMenuScreenState();
-}
-
-class _ReportsMenuScreenState extends ConsumerState<ReportsMenuScreen> {
-  String _query = '';
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final q = _query.trim().toLowerCase();
-    final access = ref.watch(accessProvider);
-    bool allowed(ReportDef r) => access.canOpen('/reports/${r.key}');
-    final sections = [
-      for (final m in kReportMenu)
-        (
-          m,
-          [
-            for (final k in m.keys)
-              if (reportByKey(k) case final r? when allowed(r) && (q.isEmpty || r.title.toLowerCase().contains(q))) r,
-          ],
-        ),
-    ].where((s) => s.$2.isNotEmpty).toList();
-    final folded = ref.watch(foldedMenuProvider).value ?? const <String>{};
-    final pinned = ref.watch(pinnedReportsProvider).value ?? const <String>[];
-    final pinnedDefs = [
-      for (final k in pinned)
-        if (reportByKey(k) case final r? when allowed(r)) r,
-    ];
-
-    return Scaffold(
-      appBar: const CompanyAppBar(title: 'Reports'),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 24),
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-            child: TextField(
-              decoration: InputDecoration(
-                hintText: 'Search reports',
-                prefixIcon: const Icon(Icons.search),
-                isDense: true,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-              ),
-              onChanged: (v) => setState(() => _query = v),
-            ),
-          ),
-          if (pinnedDefs.isNotEmpty && q.isEmpty) ...[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
-              child: Row(
-                children: [
-                  const Icon(Icons.star, size: 16, color: AristoColors.orange),
-                  const SizedBox(width: 4),
-                  Text(
-                    'Pinned',
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      color: AristoColors.orange,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            SizedBox(
-              height: 36,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                children: [
-                  for (final d in pinnedDefs)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: ActionChip(
-                        label: Text(d.title),
-                        backgroundColor: const Color(0xFFFFF4E5),
-                        side: const BorderSide(color: Color(0xFFF6D3A1)),
-                        labelStyle: const TextStyle(color: Color(0xFF9A5A05), fontWeight: FontWeight.w600),
-                        onPressed: () => context.push('/reports/${d.key}'),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
-          if (sections.isEmpty)
-            SizedBox(
-              height: 240,
-              child: EmptyView(message: q.isEmpty ? 'Your role has no reports' : 'No report matches your search'),
-            ),
-          for (final (n, (menu, reports)) in sections.indexed) ...[
-            if (n == 0 || sections[n - 1].$1.heading != menu.heading)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
-                child: Text(
-                  menu.heading,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: headingColor(context, menu.heading),
-                  ),
-                ),
-              ),
-            SectionTitle(
-              menu.title,
-              color: headingColor(context, menu.heading),
-              count: reports.length,
-              // A search shows every match, also in closed sections.
-              open: q.isEmpty ? !folded.contains('Reports/${menu.heading}/${menu.title}') : null,
-              onToggle: q.isEmpty
-                  ? () => ref.read(foldedMenuProvider.notifier).toggle('Reports/${menu.heading}/${menu.title}')
-                  : null,
-            ),
-            if (q.isNotEmpty || !folded.contains('Reports/${menu.heading}/${menu.title}'))
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: LayoutBuilder(
-                  builder: (context, c) {
-                    final perRow = c.maxWidth >= 900 ? 4 : (c.maxWidth >= 600 ? 3 : 2);
-                    final w = (c.maxWidth - 8 * (perRow - 1)) / perRow;
-                    return Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final r in reports)
-                          SizedBox(
-                            width: w,
-                            height: 58,
-                            child: _ReportTile(
-                              def: r,
-                              color: headingColor(context, menu.heading),
-                              pinned: pinned.contains(r.key),
-                            ),
-                          ),
-                      ],
-                    );
-                  },
-                ),
-              ),
-          ],
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
-            child: Text(
-              'Tip: long-press a report to pin it at the top.',
-              style: theme.textTheme.bodySmall?.copyWith(color: AristoColors.muted),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ReportTile extends ConsumerWidget {
-  const _ReportTile({required this.def, required this.color, required this.pinned});
-  final ReportDef def;
-  final Color color;
-  final bool pinned;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    return Material(
-      color: theme.colorScheme.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: theme.dividerColor.withValues(alpha: .4)),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: () => context.push('/reports/${def.key}'),
-        onLongPress: () async {
-          await ref.read(pinnedReportsProvider.notifier).toggle(def.key);
-          if (!context.mounted) return;
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(pinned ? 'Unpinned ${def.title}' : 'Pinned ${def.title}')));
-        },
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          child: Row(
-            children: [
-              Icon(Icons.table_chart_outlined, size: 18, color: color),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  def.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500),
-                ),
-              ),
-              if (pinned) const Icon(Icons.star, size: 14, color: AristoColors.orange),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 /// Generic report viewer (APP-RPT-01, redesigned in APP-RPT-05):
 /// period + filter chips → summary card → row cards (phone) or table (tablet) → totals bar with PDF / Excel.
@@ -628,7 +399,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
                 value: 'pin',
                 child: ListTile(
                   leading: Icon(pinned ? Icons.star : Icons.star_border, color: AristoColors.orange),
-                  title: Text(pinned ? 'Unpin from Reports' : 'Pin to Reports'),
+                  title: Text(pinned ? 'Unpin from the menu' : 'Pin to the menu'),
                 ),
               ),
             ],

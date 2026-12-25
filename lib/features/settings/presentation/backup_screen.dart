@@ -26,7 +26,10 @@ String backupTitle(Map<String, dynamic> r) =>
 /// Tools → Data backup and restore (APP-SET-06, APP-SET-08, web T-244): the whole company or one year.
 /// A restore always makes a new company; nothing existing is changed.
 class BackupScreen extends ConsumerStatefulWidget {
-  const BackupScreen({super.key});
+  const BackupScreen({super.key, this.only});
+
+  /// `backup`, `backup-year`, `restore` or `restore-year` shows that step alone; null all of them.
+  final String? only;
   @override
   ConsumerState<BackupScreen> createState() => _BackupScreenState();
 }
@@ -197,8 +200,17 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
   @override
   Widget build(BuildContext context) {
     final idle = _busy == null;
+    bool shows(String step) => widget.only == null || widget.only == step;
     return Scaffold(
-      appBar: const CompanyAppBar(title: 'Data backup and restore'),
+      appBar: CompanyAppBar(
+        title: switch (widget.only) {
+          'backup' => 'Company backup',
+          'backup-year' => 'Yearly backup',
+          'restore' => 'Company restore',
+          'restore-year' => 'Yearly restore',
+          _ => 'Data backup and restore',
+        },
+      ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
@@ -210,24 +222,27 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                 children: [Text(_busy!), const SizedBox(height: 8), const LinearProgressIndicator()],
               ),
             ),
-          CardSection(
-            'Backup',
-            children: [
-              NavRow(
-                icon: Icons.download_outlined,
-                title: 'Company backup',
-                subtitle: 'All years. You get a download link, valid for 24 hours',
-                onTap: idle ? _backup : null,
-              ),
-              NavRow(
-                icon: Icons.calendar_month_outlined,
-                title: 'Yearly backup',
-                subtitle: 'One financial year, with its opening balances',
-                onTap: idle ? _backupYear : null,
-              ),
-            ],
-          ),
-          if (ref.watch(accessProvider).isOwner)
+          if (shows('backup') || shows('backup-year'))
+            CardSection(
+              'Backup',
+              children: [
+                if (shows('backup'))
+                  NavRow(
+                    icon: Icons.download_outlined,
+                    title: 'Company backup',
+                    subtitle: 'All years. You get a download link, valid for 24 hours',
+                    onTap: idle ? _backup : null,
+                  ),
+                if (shows('backup-year'))
+                  NavRow(
+                    icon: Icons.calendar_month_outlined,
+                    title: 'Yearly backup',
+                    subtitle: 'One financial year, with its opening balances',
+                    onTap: idle ? _backupYear : null,
+                  ),
+              ],
+            ),
+          if (ref.watch(accessProvider).isOwner && (shows('restore') || shows('restore-year')))
             CardSection(
               'Restore',
               color: AristoColors.orange,
@@ -235,7 +250,11 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                 NavRow(
                   icon: Icons.settings_backup_restore,
                   color: AristoColors.orange,
-                  title: 'Company or yearly restore',
+                  title: switch (widget.only) {
+                    'restore' => 'Restore a company backup',
+                    'restore-year' => 'Restore a yearly backup',
+                    _ => 'Company or yearly restore',
+                  },
                   subtitle: 'Choose a backup ZIP. It becomes a new company, nothing is overwritten',
                   onTap: idle ? _restore : null,
                 ),

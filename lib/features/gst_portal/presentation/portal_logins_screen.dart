@@ -10,7 +10,10 @@ import '../data/gst_portal.dart';
 
 /// Tools → E-way bill login / E-invoice login (APP-EWB-02). The server keeps the password encrypted.
 class PortalLoginsScreen extends ConsumerWidget {
-  const PortalLoginsScreen({super.key});
+  const PortalLoginsScreen({super.key, this.service});
+
+  /// `eway` or `einvoice` shows that login alone; null both.
+  final String? service;
 
   Future<void> _edit(BuildContext context, WidgetRef ref, PortalLogin l) async {
     final saved = await showModalBottomSheet<bool>(
@@ -41,44 +44,56 @@ class PortalLoginsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-    appBar: const CompanyAppBar(title: 'E-way bill and e-invoice login'),
+    appBar: CompanyAppBar(
+      title: switch (service) {
+        'eway' => 'E-way bill login',
+        'einvoice' => 'E-invoice login',
+        _ => 'E-way bill and e-invoice login',
+      },
+    ),
     body: AsyncView<List<PortalLogin>>(
       value: ref.watch(portalLoginsProvider),
       onRetry: () => ref.invalidate(portalLoginsProvider),
-      builder: (list) => ListView(
-        padding: const EdgeInsets.only(bottom: 24),
-        children: [
-          CardSection(
-            'Logins',
-            count: list.length,
-            children: [
-              for (final l in list)
-                NavRow(
-                  icon: l.service == 'eway' ? Icons.local_shipping_outlined : Icons.qr_code_2,
-                  color: l.saved ? Accents.green : AristoColors.muted,
-                  title: l.title,
-                  subtitle: l.saved ? 'User name ${l.username ?? ''}' : 'Not saved yet',
-                  trailing: l.saved
-                      ? IconButton(
-                          tooltip: 'Remove',
-                          icon: const Icon(Icons.delete_outline),
-                          onPressed: () => _remove(context, ref, l),
-                        )
-                      : null,
-                  onTap: () => _edit(context, ref, l),
-                ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-            child: Text(
-              'The password is stored encrypted and never shown again. Today e-way bills and e-invoices go through the '
-              'portal files; these logins are for a direct connection later.',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AristoColors.muted),
+      builder: (all) {
+        final list = [
+          for (final l in all)
+            if (service == null || l.service == service) l,
+        ];
+        return ListView(
+          padding: const EdgeInsets.only(bottom: 24),
+          children: [
+            CardSection(
+              'Logins',
+              count: list.length,
+              children: [
+                for (final l in list)
+                  NavRow(
+                    icon: l.service == 'eway' ? Icons.local_shipping_outlined : Icons.qr_code_2,
+                    color: l.saved ? Accents.green : AristoColors.muted,
+                    title: l.title,
+                    subtitle: l.saved ? 'User name ${l.username ?? ''}' : 'Not saved yet',
+                    trailing: l.saved
+                        ? IconButton(
+                            tooltip: 'Remove',
+                            icon: const Icon(Icons.delete_outline),
+                            onPressed: () => _remove(context, ref, l),
+                          )
+                        : null,
+                    onTap: () => _edit(context, ref, l),
+                  ),
+              ],
             ),
-          ),
-        ],
-      ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+              child: Text(
+                'The password is stored encrypted and never shown again. Today e-way bills and e-invoices go through the '
+                'portal files; these logins are for a direct connection later.',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AristoColors.muted),
+              ),
+            ),
+          ],
+        );
+      },
     ),
   );
 }

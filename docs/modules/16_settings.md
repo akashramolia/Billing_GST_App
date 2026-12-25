@@ -10,6 +10,7 @@
 | Invoice customization | Choose invoice design — Classic / Modern / Compact (from `/invoice-templates`) with preview thumbnails; terms & conditions; bank details on invoice; signature/stamp image (if web supports); show/hide columns (discount, HSN). |
 | Company logo | Shortcut to company form logo upload. |
 | Backup & restore | Company backup or one year's backup as a file to save or share; restore checks the file, shows what is in it and always makes a **new company**, never overwrites (APP-SET-08). The server also takes daily backups. |
+| Data Export Excel (APP-SET-09) | Menu → Tools & Utilities → Data Import Export: tick what to export and the dates of the entries; one Excel file, saved or shared (`GET /exports/excel`). |
 | Excel / PDF export | Global default format for exports. |
 | Account & security | Profile, change password, logout, delete account, (P1) app lock. |
 | Appearance | Theme light/dark/system. |
