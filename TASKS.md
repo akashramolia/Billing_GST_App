@@ -268,7 +268,7 @@ Admin marks an app version "update required"; that version then shows only the U
 |---|---|---|---|---|---|
 | APP-NEW-01 | Show the current ledger balance when a ledger is picked (party, cash/bank, sales ledger, journal lines) + balances in pickers | P0 | 🟨 | 90 % | `GET /ledgers/{id}/balance` |
 | APP-NEW-02 | Delete option for every voucher type (with confirmation; cancel stays) | P0 | 🟨 | 90 % | `DELETE` per-type path; RULES §3.2 changed |
-| APP-NEW-03 | Upload / replace / remove payment QR image in Invoice design; printed on invoices | P0 | 🟨 | 90 % | `POST/DELETE /invoice-qr`, `invoice_qr_url` |
+| APP-NEW-03 | Payment QR on bills from the UPI ID in Invoice design (Akash 25 Dec: QR image upload removed) | P0 | 🟨 | 90 % | `upi_id` setting; web T-265 |
 | APP-NEW-04 | Bug: default invoice design not used for View / Share / copies | P0 | 🟨 | 90 % | App now sends the company default `format` |
 | APP-NEW-05 | Totals in every list and grid + rule (RULES §2.9) | P0 | 🟨 | 90 % | `meta.totals`; `TotalsBar` |
 | APP-NEW-07 | Bug: after logout/impersonation the old account's company list stayed cached (tap did nothing until app restart) | P0 | 🟨 | 90 % | companiesProvider now rebuilds per user |

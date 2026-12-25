@@ -2,10 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/auth/token_store.dart';
-
-import '../../../core/files/pick_file.dart';
-
 import '../../../app/theme.dart';
 import '../../../app/theme_controller.dart';
 import '../../../core/auth/session.dart';
@@ -571,8 +567,12 @@ class _InvoiceSettingsScreenState extends ConsumerState<InvoiceSettingsScreen> {
                 color: AristoColors.orange,
                 padding: pad,
                 children: [
-                  AppTextField(controller: _upi, label: 'UPI ID (printed as QR on invoice)'),
-                  _QrUploadTile(url: s.invoiceQrUrl),
+                  AppTextField(
+                    controller: _upi,
+                    label: 'UPI ID (every bill prints a QR for it)',
+                    hint: 'name@bank',
+                    keyboardType: TextInputType.emailAddress,
+                  ),
                   AppTextField(controller: _bank, label: 'Bank details (printed on invoice)', maxLines: 3),
                 ],
               ),
@@ -605,101 +605,6 @@ class _InvoiceSettingsScreenState extends ConsumerState<InvoiceSettingsScreen> {
             ],
           );
         },
-      ),
-    );
-  }
-}
-
-/// Upload / replace / remove the payment QR image shown on invoices (APP-SET-07).
-class _QrUploadTile extends ConsumerWidget {
-  const _QrUploadTile({required this.url});
-  final String? url;
-
-  Future<void> _upload(BuildContext context, WidgetRef ref) async {
-    final file = await pickLocalFile(['png', 'jpg', 'jpeg']);
-    if (file == null) return;
-    final tooBig = await file.length() > 2 * 1024 * 1024;
-    if (!context.mounted) return;
-    if (tooBig) {
-      showSnack(context, 'Please pick an image under 2 MB', error: true);
-      return;
-    }
-    await runWithProgress(
-      context,
-      () => ref.read(companySettingsProvider.notifier).uploadQr(file),
-      success: 'QR code uploaded',
-    );
-  }
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final token = ref.read(tokenStoreProvider).current;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Padding(
-        padding: EdgeInsets.zero,
-        child: Row(
-          children: [
-            Container(
-              width: 72,
-              height: 72,
-              decoration: BoxDecoration(
-                border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: url == null
-                  ? const Icon(Icons.qr_code_2, size: 40)
-                  : Image(
-                      image: authNetworkImage(url!, token),
-                      fit: BoxFit.contain,
-                      errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined),
-                    ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('Payment QR code', style: TextStyle(fontWeight: FontWeight.w600)),
-                  const Text('Upload your QR image (PNG/JPG). It is printed on every invoice design.'),
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      TextButton.icon(
-                        icon: const Icon(Icons.upload),
-                        label: Text(url == null ? 'Upload' : 'Replace'),
-                        onPressed: () => _upload(context, ref),
-                      ),
-                      if (url != null)
-                        TextButton.icon(
-                          icon: const Icon(Icons.delete_outline),
-                          label: const Text('Remove'),
-                          onPressed: () async {
-                            if (!await confirmDialog(
-                              context,
-                              title: 'Remove QR code?',
-                              message: 'Invoices will no longer show it.',
-                              confirmLabel: 'Remove',
-                              destructive: true,
-                            )) {
-                              return;
-                            }
-                            if (!context.mounted) return;
-                            await runWithProgress(
-                              context,
-                              () => ref.read(companySettingsProvider.notifier).removeQr(),
-                              success: 'QR code removed',
-                            );
-                          },
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
