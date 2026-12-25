@@ -8,6 +8,8 @@ import '../../../app/theme.dart';
 import '../../../core/auth/session.dart';
 import '../../../core/context/app_context.dart';
 import '../../../core/files/file_service.dart';
+import '../../../core/files/pick_file.dart';
+import '../../../core/files/save_or_share.dart';
 import '../../../core/money/money.dart';
 import '../../../core/network/json.dart';
 import '../../../core/widgets/fields.dart';
@@ -159,7 +161,9 @@ class _ReportsMenuScreenState extends ConsumerState<ReportsMenuScreen> {
                     decoration: BoxDecoration(color: headingColor(context, menu.heading), shape: BoxShape.circle),
                   ),
                   const SizedBox(width: 8),
-                  Text(menu.title, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                  Flexible(
+                    child: Text(menu.title, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                  ),
                   const SizedBox(width: 6),
                   Text('${reports.length}', style: theme.textTheme.labelSmall?.copyWith(color: AristoColors.muted)),
                 ],
@@ -269,6 +273,10 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
   String? _groupBy;
   String? _tab;
   bool _monthly = false;
+
+  /// GST returns: month (YYYY-MM) and the picked choices by parameter.
+  late String _month;
+  final Map<String, String> _choices = {};
   StatementOptions _st = const StatementOptions();
   final Map<ReportFilter, (int, String)> _picked = {};
   Future<ReportResult>? _future;
@@ -302,6 +310,11 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
         DateTime.tryParse(widget.initial['to'] ?? '') ??
         (fy.contains(now) ? DateTime(now.year, now.month, now.day) : fy.endDate);
     _asOn = _to;
+    // A return is filed for the month before.
+    _month = widget.initial['return_month'] ?? monthKey(DateTime(now.year, now.month - 1));
+    for (final c in def.choices) {
+      _choices[c.param] = widget.initial[c.param] ?? c.options.first.$1;
+    }
     _groupBy = def.groupBy.firstOrNull?.$1;
     _tab = def.tabs.firstOrNull?.$1;
     for (final f in def.filters) {
@@ -318,6 +331,9 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
       'to': _to == null ? null : apiDate(_to!),
     },
     if (def.filters.contains(ReportFilter.asOn) && _asOn != null) 'to': apiDate(_asOn!),
+    if (def.filters.contains(ReportFilter.returnMonth)) 'return_month': _month,
+    for (final e in _choices.entries)
+      if (e.value.isNotEmpty) e.key: e.value,
     if (_groupBy != null) 'group_by': _groupBy,
     if (_tab != null) 'side': _tab,
     if (_monthly) 'monthly': 1,
@@ -357,9 +373,72 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
           builder: (_) => PdfViewScreen(file: file, title: def.title),
         ),
       );
+    } else if (format == 'json') {
+      await saveOrShareFile(
+        context,
+        ref,
+        file,
+        title: 'File for the GST portal ready',
+        mimeType: 'application/json',
+        subject: def.title,
+      );
     } else {
       await ref.read(fileServiceProvider).share(file, subject: def.title);
     }
+  }
+
+  Future<void> _pickMonth() async {
+    final picked = await _pickOne('Month', [for (final m in returnMonths(DateTime.now())) (m, monthLabel(m))], _month);
+    if (picked == null) return;
+    _month = picked;
+    _run();
+  }
+
+  Future<void> _pickChoice(ReportChoice c) async {
+    final picked = await _pickOne(c.label, c.options, _choices[c.param]!);
+    if (picked == null) return;
+    _choices[c.param] = picked;
+    _sort = null;
+    _run();
+  }
+
+  Future<String?> _pickOne(String title, List<(String, String)> options, String current) =>
+      showModalBottomSheet<String>(
+        context: context,
+        showDragHandle: true,
+        isScrollControlled: true,
+        useSafeArea: true,
+        builder: (c) => SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(c).height * .7),
+            child: ListView(
+              shrinkWrap: true,
+              children: [
+                ListTile(title: Text(title, style: Theme.of(c).textTheme.titleMedium)),
+                for (final o in options)
+                  ListTile(
+                    title: Text(o.$2),
+                    trailing: o.$1 == current ? Icon(Icons.check, color: Theme.of(c).colorScheme.primary) : null,
+                    onTap: () => Navigator.pop(c, o.$1),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+  Future<void> _uploadStatement() async {
+    final file = await pickLocalFile(['json']);
+    if (file == null || !mounted) return;
+    final r = await runWithProgress(
+      context,
+      () => ref.read(reportRepositoryProvider).uploadStatement(def.upload!, file, _month),
+    );
+    if (r == null || !mounted) return;
+    // Show the month the file is of.
+    _month = r.strOrNull('month') ?? _month;
+    showSnack(context, '${def.title} of ${monthLabel(_month)}: ${r.intOf('lines_count')} bills read');
+    _run();
   }
 
   Future<void> _exportSheet() async {
@@ -389,6 +468,14 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
                 subtitle: 'Formatted sheet with totals and filters',
                 onTap: () => Navigator.pop(c, 'xlsx'),
               ),
+              if (def.portalFile)
+                _ExportOption(
+                  color: const Color(0xFF7C3AED),
+                  badge: 'JSON',
+                  title: 'File for the GST portal',
+                  subtitle: 'JSON file to upload on the portal. Check it in the offline tool first',
+                  onTap: () => Navigator.pop(c, 'json'),
+                ),
               _ExportOption(
                 color: Theme.of(c).colorScheme.primary,
                 icon: Icons.share,
@@ -473,6 +560,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
         if (g != null) chosen = (g.id, g.name);
       case ReportFilter.dateRange:
       case ReportFilter.asOn:
+      case ReportFilter.returnMonth:
         return;
     }
     if (chosen != null) {
@@ -499,7 +587,9 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final pinned = (ref.watch(pinnedReportsProvider).value ?? const <String>[]).contains(def.key);
-    final chipFilters = def.filters.where((f) => f != ReportFilter.dateRange && f != ReportFilter.asOn).toList();
+    final chipFilters = def.filters
+        .where((f) => f != ReportFilter.dateRange && f != ReportFilter.asOn && f != ReportFilter.returnMonth)
+        .toList();
     final hasDates = def.filters.contains(ReportFilter.dateRange);
     final hasAsOn = def.filters.contains(ReportFilter.asOn);
     final active = BorderSide(color: theme.colorScheme.primary);
@@ -594,6 +684,24 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
                       onPressed: _pickAsOn,
                     ),
                   ),
+                if (def.filters.contains(ReportFilter.returnMonth))
+                  _chip(
+                    ActionChip(
+                      avatar: Icon(Icons.calendar_month, size: 16, color: theme.colorScheme.primary),
+                      label: Text(monthLabel(_month)),
+                      side: active,
+                      labelStyle: TextStyle(color: theme.colorScheme.primary, fontWeight: FontWeight.w600),
+                      onPressed: _pickMonth,
+                    ),
+                  ),
+                for (final ch in def.choices)
+                  _chip(
+                    ActionChip(
+                      avatar: const Icon(Icons.tune, size: 16),
+                      label: Text('${ch.label}: ${ch.options.firstWhere((o) => o.$1 == _choices[ch.param]).$2}'),
+                      onPressed: () => _pickChoice(ch),
+                    ),
+                  ),
                 for (final g in def.groupBy)
                   _chip(
                     ChoiceChip(
@@ -658,6 +766,18 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
               ],
             ),
           ),
+          if (def.upload != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+              child: SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  icon: const Icon(Icons.upload_file),
+                  label: Text('Upload ${def.title} file from the GST portal'),
+                  onPressed: _uploadStatement,
+                ),
+              ),
+            ),
           if (def.key == 'bank-book' && (ref.watch(sessionProvider).value?.canImportBankStatements ?? false))
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
@@ -691,6 +811,12 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
                   }),
                   onRefresh: () async => _run(),
                   onExport: _export,
+                  onTable: def.choices.any((c) => c.param == 'return_table')
+                      ? (t) {
+                          _choices['return_table'] = t;
+                          _run();
+                        }
+                      : null,
                 );
               },
             ),
@@ -927,6 +1053,7 @@ class _ReportBody extends StatelessWidget {
     required this.onSort,
     required this.onRefresh,
     required this.onExport,
+    this.onTable,
   });
   final ReportDef def;
   final ReportResult result;
@@ -937,7 +1064,15 @@ class _ReportBody extends StatelessWidget {
   final Future<void> Function() onRefresh;
   final Future<void> Function(String format, {bool share}) onExport;
 
+  /// Opens one table of GSTR-1 from its summary.
+  final ValueChanged<String>? onTable;
+
   void _drill(BuildContext context, Map<String, dynamic> row) {
+    final table = row.strOrNull('return_table');
+    if (table != null && onTable != null) {
+      onTable!(table);
+      return;
+    }
     final vid = row.intOrNull('voucher_id') ?? (_voucherRows.contains(def.key) ? row.intOrNull('id') : null);
     if (vid != null) {
       context.push(
@@ -968,6 +1103,8 @@ class _ReportBody extends StatelessWidget {
     'receipt-register',
     'credit-note-register',
     'debit-note-register',
+    'eway-bill-register',
+    'e-invoice-register',
   };
 
   static String? _voucherTypeOf(String key) => switch (key) {
@@ -1035,6 +1172,7 @@ class _ReportBody extends StatelessWidget {
 
     final list = <Widget>[
       if (tbWarning) _warning(context),
+      if (result.notes.isNotEmpty) _Notes(result.notes),
       if (tiles.isNotEmpty) _SummaryCard(tiles: tiles),
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 4, 8, 2),
@@ -1043,7 +1181,7 @@ class _ReportBody extends StatelessWidget {
             Expanded(
               child: Text(
                 query.isEmpty
-                    ? '${rows.length} ${rows.length == 1 ? 'row' : 'rows'}'
+                    ? ['${rows.length} ${rows.length == 1 ? 'row' : 'rows'}', ?result.periodLabel].join(' · ')
                     : '${rows.length} of ${result.rows.length} rows',
                 style: theme.textTheme.labelMedium?.copyWith(color: AristoColors.muted, fontWeight: FontWeight.w600),
               ),
@@ -1171,6 +1309,34 @@ class _ReportBody extends StatelessWidget {
   );
 }
 
+/// What the server says about a GST return: bills to correct, or the file it was compared with.
+class _Notes extends StatelessWidget {
+  const _Notes(this.notes);
+  final List<String> notes;
+
+  @override
+  Widget build(BuildContext context) => OutlineCard(
+    borderColor: AristoColors.orange.withValues(alpha: .6),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final n in notes)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.info_outline, size: 16, color: AristoColors.orange),
+                const SizedBox(width: 8),
+                Expanded(child: Text(n)),
+              ],
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
 /// Blue headline card: main figure big, up to three more below.
 class _SummaryCard extends StatelessWidget {
   const _SummaryCard({required this.tiles});
@@ -1267,7 +1433,7 @@ class _RowCard extends StatelessWidget {
                         ),
                       ),
                     ],
-                    if (main != null) ...[
+                    if (main != null && '${row[main.key] ?? ''}'.isNotEmpty) ...[
                       const SizedBox(width: 8),
                       Text(
                         main.type == ColType.money

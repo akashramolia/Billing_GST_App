@@ -13,7 +13,13 @@ enum VoucherType {
   payment('payment', 'payments', 'Payment', 'Payments'),
   journal('journal', 'journals', 'Journal', 'Journals'),
   creditNote('credit_note', 'credit-notes', 'Credit note', 'Credit notes'),
-  debitNote('debit_note', 'debit-notes', 'Debit note', 'Debit notes');
+  debitNote('debit_note', 'debit-notes', 'Debit note', 'Debit notes'),
+  deliveryChallan('delivery_challan', 'delivery-challans', 'Delivery challan', 'Delivery challans'),
+  proforma('proforma', 'proforma-invoices', 'Proforma invoice', 'Proforma invoices'),
+  purchaseChallan('purchase_challan', 'purchase-challans', 'Purchase challan', 'Purchase challans'),
+  stockJournal('stock_journal', 'stock-vouchers', 'Stock voucher', 'Stock vouchers'),
+  gstExpense('gst_expense', 'gst-expenses', 'GST expense', 'GST expenses'),
+  assetPurchase('asset_purchase', 'fixed-assets', 'Fixed asset', 'Fixed assets');
 
   const VoucherType(this.key, this.resource, this.label, this.plural);
 
@@ -25,19 +31,61 @@ enum VoucherType {
   final String label;
   final String plural;
 
+  /// The names inside a sentence: "sales invoice", but "GST expense".
+  String get inText => _lower(label);
+  String get pluralInText => _lower(plural);
+  static String _lower(String s) => s.startsWith('GST') ? s : s.toLowerCase();
+
   static VoucherType? fromKey(String key) => VoucherType.values.where((t) => t.key == key).firstOrNull;
 
-  bool get hasItems => this == sales || this == purchase || this == creditNote || this == debitNote;
+  /// GST lines, of a product or of a ledger.
+  bool get hasItems => !isCashBank && this != journal && this != stockJournal;
   bool get isCashBank => this == receipt || this == payment;
 
-  /// Customer side (sales, credit note) vs supplier side (purchase, debit note).
-  bool get isCustomerSide => this == sales || this == creditNote || this == receipt;
+  /// GST lines that name a ledger and an amount instead of a product (APP-NDC-03).
+  bool get hasLedgerLines => this == gstExpense || this == assetPurchase;
 
-  bool get hasCalculate => this == sales || this == purchase || this == creditNote || this == debitNote;
+  /// Never reaches the accounts: no ledger postings.
+  bool get isMemo => this == deliveryChallan || this == proforma || this == purchaseChallan || this == stockJournal;
+
+  /// The bill a challan or proforma is turned into.
+  VoucherType? get billedAs => switch (this) {
+    deliveryChallan || proforma => sales,
+    purchaseChallan => purchase,
+    _ => null,
+  };
+
+  /// Documents that can be turned into this bill.
+  List<VoucherType> get sources => [
+    for (final t in values)
+      if (t.billedAs == this) t,
+  ];
+
+  /// Sales side documents: place of supply, sales rates, salesman.
+  bool get isSalesSide => this == sales || this == creditNote || this == deliveryChallan || this == proforma;
+
+  /// Customer side (sales, credit note) vs supplier side (purchase, debit note).
+  bool get isCustomerSide => isSalesSide || this == receipt;
+
   bool get hasShareLink => this == sales || this == receipt || this == creditNote;
 
   /// Goods leave stock (block when negative stock is not allowed).
-  bool get reducesStock => this == sales || this == debitNote;
+  bool get reducesStock => this == sales || this == debitNote || this == deliveryChallan;
+}
+
+/// A short reference to another voucher: the bill made from a challan, or the challans of a bill.
+class VoucherLink {
+  const VoucherLink({required this.id, required this.type, required this.number});
+  final int id;
+  final VoucherType type;
+  final String number;
+
+  static VoucherLink? fromJson(Map<String, dynamic>? j) {
+    final type = VoucherType.fromKey(j?.str('voucher_type') ?? '');
+    return j == null || type == null
+        ? null
+        : VoucherLink(id: j.intOf('id'), type: type, number: j.str('voucher_number'));
+  }
 }
 
 class VoucherItem {
@@ -60,6 +108,8 @@ class VoucherItem {
     this.ledgerName,
     this.isService = false,
     this.availableStock,
+    this.stockIn = false,
+    this.isOtherCharge = false,
   }) : qty = qty ?? Decimal.one,
        rate = rate ?? Decimal.zero,
        discountPct = discountPct ?? Decimal.zero,
@@ -88,9 +138,18 @@ class VoucherItem {
   /// Stock at the time of picking (for the negative-stock check).
   Decimal? availableStock;
 
+  /// Stock voucher line: goods in (true) or out.
+  bool stockIn;
+
+  /// A charge after tax on a bill from Tally; it is not copied to a new bill.
+  final bool isOtherCharge;
+
   factory VoucherItem.fromJson(Map<String, dynamic> j) {
     final p = j.mapOrNull('product');
     final l = j.mapOrNull('ledger');
+    final stockLine = j.strOrNull('direction') != null;
+    // A ledger line has an amount before GST, not a rate.
+    final ledgerLine = j.intOrNull('product_id') == null && j.intOrNull('ledger_id') != null;
     return VoucherItem(
       productId: j.intOrNull('product_id') ?? p?.intOrNull('id'),
       productName: j.str('product_name', p?.str('name') ?? j.str('ledger_name', l?.str('name') ?? '')),
@@ -98,7 +157,9 @@ class VoucherItem {
       hsn: j.strOrNull('hsn_sac') ?? j.strOrNull('hsn_code') ?? p?.strOrNull('hsn_sac'),
       qty: j.decOrNull('qty') ?? Decimal.one,
       unitCode: j.strOrNull('unit') ?? j.strOrNull('unit_code') ?? p?.mapOrNull('unit')?.strOrNull('code'),
-      rate: j.dec('rate').let((r) => r == Decimal.zero ? j.dec('amount') : r),
+      rate:
+          (ledgerLine ? j.decOrNull('taxable_amount') : null) ??
+          j.dec('rate').let((r) => r == Decimal.zero && !stockLine ? j.dec('amount') : r),
       discountPct: j.dec('discount_pct'),
       gstRate: j.dec('gst_rate'),
       taxable: j.decOrNull('taxable_amount') ?? j.decOrNull('taxable'),
@@ -109,11 +170,19 @@ class VoucherItem {
       ledgerId: j.intOrNull('ledger_id') ?? l?.intOrNull('id'),
       ledgerName: l?.strOrNull('name') ?? j.strOrNull('ledger_name'),
       isService: (p?.strOrNull('type') ?? '') == 'service',
+      stockIn: j.strOrNull('direction') == 'in',
+      isOtherCharge: j.boolOf('is_other_charge'),
     );
   }
 
   Map<String, dynamic> toJson({bool financial = false}) => financial
-      ? {'ledger_id': ledgerId, 'amount': toApi(rate), 'gst_rate': toApi(gstRate)}
+      ? {
+          'ledger_id': ledgerId,
+          'description': description,
+          'hsn_sac': ?hsn,
+          'amount': toApi(rate),
+          'gst_rate': toApi(gstRate),
+        }
       : {
           'product_id': productId,
           'description': description,
@@ -122,6 +191,14 @@ class VoucherItem {
           'discount_pct': toApi(discountPct),
           'gst_rate': toApi(gstRate),
         };
+
+  /// Stock voucher line. Goods going out leave at their cost, so only goods in carry a rate.
+  Map<String, dynamic> toStockJson() => {
+    'product_id': productId,
+    'direction': stockIn ? 'in' : 'out',
+    'qty': toApi(qty, 3),
+    if (stockIn && rate > Decimal.zero) 'rate': formatRate(rate),
+  };
 
   VoucherItem copy() => VoucherItem(
     productId: productId,
@@ -137,6 +214,7 @@ class VoucherItem {
     ledgerName: ledgerName,
     isService: isService,
     availableStock: availableStock,
+    stockIn: stockIn,
   );
 }
 
@@ -273,6 +351,15 @@ class Voucher {
     this.chequeDate,
     this.cancelReason,
     this.postings = const [],
+    this.salesmanId,
+    this.salesmanName,
+    this.itcEligible = true,
+    this.billedIn,
+    this.sources = const [],
+    this.irn,
+    this.eInvoiceStatus,
+    this.ewayBillNumber,
+    this.ewayBillStatus,
   }) : items = items ?? [],
        lines = lines ?? [];
 
@@ -334,9 +421,32 @@ class Voucher {
   DateTime? chequeDate;
   final String? cancelReason;
   final List<Posting> postings;
+  int? salesmanId;
+  String? salesmanName;
+
+  /// GST expense and fixed asset: false adds the GST to the cost instead of the input credit.
+  bool itcEligible;
+
+  /// The bill made from this challan or proforma.
+  final VoucherLink? billedIn;
+
+  /// The challans and proformas this bill was (or will be) made from.
+  List<VoucherLink> sources;
+  final String? irn;
+  final String? eInvoiceStatus;
+  final String? ewayBillNumber;
+  final String? ewayBillStatus;
 
   bool get isCancelled => status == 'cancelled';
-  bool get isReadOnly => isCancelled || monthLocked;
+
+  /// Cancelled, billed, or in a locked month. The server checks the same.
+  bool get isReadOnly => isCancelled || monthLocked || billedIn != null;
+
+  /// A challan or proforma that can still be turned into a bill.
+  bool get canBeBilled => type.billedAs != null && !isCancelled && billedIn == null;
+
+  /// Lines that carry a ledger and an amount instead of a product.
+  bool get usesLedgerLines => financialNote || type.hasLedgerLines;
 
   Decimal get amount =>
       grandTotal ??
@@ -385,17 +495,17 @@ class Voucher {
       accountLedgerName: account?.strOrNull('name'),
       template: j.strOrNull('template'),
       narration: j.strOrNull('narration'),
-      billNo: type == VoucherType.purchase
-          ? j.strOrNull('reference_no') ?? j.strOrNull('bill_no')
-          : j.strOrNull('bill_no'),
-      billDate: type == VoucherType.purchase ? j.dateOrNull('reference_date') ?? j.dateOrNull('bill_date') : null,
+      billNo: _hasSupplierBill(type) ? j.strOrNull('reference_no') ?? j.strOrNull('bill_no') : j.strOrNull('bill_no'),
+      billDate: _hasSupplierBill(type) ? j.dateOrNull('reference_date') ?? j.dateOrNull('bill_date') : null,
       originalVoucherId: j.intOrNull('original_voucher_id') ?? original?.intOrNull('id'),
       originalNumber: j.strOrNull('original_number') ?? original?.strOrNull('voucher_number'),
       originalDate: j.dateOrNull('original_date') ?? original?.dateOrNull('date'),
       reason: j.strOrNull('reason'),
       financialNote: j.str('note_type') == 'financial',
-      items: type.hasItems ? j.listOfMaps('items').map(VoucherItem.fromJson).toList() : [],
-      lines: type.hasItems
+      items: type.hasItems || type == VoucherType.stockJournal
+          ? j.listOfMaps('items').map(VoucherItem.fromJson).toList()
+          : [],
+      lines: type.hasItems || type == VoucherType.stockJournal
           ? j.listOfMaps('lines').map(LedgerLine.fromJson).toList()
           : [...j.listOfMaps('items'), ...j.listOfMaps('lines')].map(LedgerLine.fromJson).toList(),
       taxable: j.decOrNull('taxable_total') ?? totals?.decOrNull('taxable'),
@@ -413,16 +523,29 @@ class Voucher {
       cashBankLedgerId: j.intOrNull('cash_bank_ledger_id') ?? cashBank?.intOrNull('id'),
       cashBankLedgerName: cashBank?.strOrNull('name'),
       paymentMode: j.strOrNull('payment_mode'),
-      referenceNo: j.strOrNull('reference_no'),
+      referenceNo: _hasSupplierBill(type) ? null : j.strOrNull('reference_no'),
       chequeNo: j.strOrNull('cheque_no'),
       chequeDate: j.dateOrNull('cheque_date'),
       cancelReason: j.strOrNull('cancel_reason'),
       postings: j.listOfMaps('entries').map(Posting.fromJson).toList(),
+      salesmanId: j.intOrNull('salesman_id'),
+      salesmanName: j.mapOrNull('salesman')?.strOrNull('name'),
+      itcEligible: j.boolOf('itc_eligible', true),
+      billedIn: VoucherLink.fromJson(j.mapOrNull('billed_in')),
+      sources: j.listOfMaps('sources').map(VoucherLink.fromJson).whereType<VoucherLink>().toList(),
+      irn: j.mapOrNull('e_invoice')?.strOrNull('irn'),
+      eInvoiceStatus: j.mapOrNull('e_invoice')?.strOrNull('status'),
+      ewayBillNumber: j.mapOrNull('eway_bill')?.strOrNull('number'),
+      ewayBillStatus: j.mapOrNull('eway_bill')?.strOrNull('status'),
     );
   }
 
+  static bool _hasSupplierBill(VoucherType t) =>
+      t == VoucherType.purchase || t == VoucherType.purchaseChallan || t.hasLedgerLines;
+
   static String _normaliseType(String? t) {
     final s = (t ?? '').toLowerCase().replaceAll('-', '_');
+    if (VoucherType.fromKey(s) != null) return s;
     if (s.startsWith('sale')) return 'sales';
     if (s.startsWith('purchase')) return 'purchase';
     if (s.startsWith('credit')) return 'credit_note';
@@ -445,19 +568,30 @@ class Voucher {
       case VoucherType.purchase:
       case VoucherType.creditNote:
       case VoucherType.debitNote:
+      case VoucherType.deliveryChallan:
+      case VoucherType.proforma:
+      case VoucherType.purchaseChallan:
+      case VoucherType.gstExpense:
+      case VoucherType.assetPurchase:
         return {
           ...base,
           'party_ledger_id': partyLedgerId,
-          'main_ledger_id': accountLedgerId,
-          if (type == VoucherType.sales || type == VoucherType.creditNote)
-            'place_of_supply_state_id': placeOfSupplyStateId,
-          'reverse_charge': reverseCharge,
+          if (!type.isMemo && !type.hasLedgerLines) ...{
+            'main_ledger_id': accountLedgerId,
+            'reverse_charge': reverseCharge,
+          },
+          if (type.isSalesSide || type.hasLedgerLines) 'place_of_supply_state_id': placeOfSupplyStateId,
+          if (type.isSalesSide) 'salesman_id': salesmanId,
+          if (type.hasLedgerLines) ...{'cash_bank_ledger_id': cashBankLedgerId, 'itc_eligible': itcEligible},
+          // Only on a new bill: an edit keeps the challans it was made from.
+          if (id == null && type.sources.isNotEmpty && sources.isNotEmpty)
+            'source_voucher_ids': [for (final s in sources) s.id],
           if (type == VoucherType.sales) ...{'credit_days': creditDays, 'template': ?template},
           if (type == VoucherType.sales && partyLedgerId == null) ...{
             'billing_name': billingName,
             'billing_mobile': billingMobile,
           },
-          if (type == VoucherType.purchase) ...{'reference_no': billNo, 'reference_date': d(billDate)},
+          if (_hasSupplierBill(type)) ...{'reference_no': billNo, 'reference_date': d(billDate)},
           if (type == VoucherType.creditNote || type == VoucherType.debitNote) ...{
             'original_voucher_id': originalVoucherId,
             'original_number': originalNumber,
@@ -465,8 +599,10 @@ class Voucher {
             'reason': reason,
             'note_type': financialNote ? 'financial' : 'item',
           },
-          'items': items.map((i) => i.toJson(financial: financialNote)).toList(),
+          'items': items.map((i) => i.toJson(financial: usesLedgerLines)).toList(),
         };
+      case VoucherType.stockJournal:
+        return {...base, 'reason': reason, 'items': items.map((i) => i.toStockJson()).toList()};
       case VoucherType.receipt:
       case VoucherType.payment:
         return {
@@ -507,6 +643,17 @@ const kCreditNoteReasons = [
   'Change in POS',
   'Finalisation of provisional assessment',
   'Others',
+];
+
+/// Suggested reasons of a stock voucher, same as the web.
+const kStockReasons = [
+  'Damaged',
+  'Expired',
+  'Free sample',
+  'Own use',
+  'Stock count difference',
+  'Production',
+  'Moved to another branch',
 ];
 
 const kDebitNoteReasons = [

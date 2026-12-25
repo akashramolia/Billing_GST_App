@@ -38,6 +38,8 @@ class ReportResult {
     required this.columns,
     this.summary = const [],
     this.statement,
+    this.notes = const [],
+    this.periodLabel,
   });
   final List<Map<String, dynamic>> rows;
 
@@ -46,6 +48,12 @@ class ReportResult {
   final Map<String, dynamic> totals;
   final List<ReportColumn> columns;
   final List<SummaryTile> summary;
+
+  /// Things to correct or know, from the server (GST returns).
+  final List<String> notes;
+
+  /// "December 2026" or "October - December 2026" of a GST return.
+  final String? periodLabel;
 }
 
 class ReportRepository {
@@ -77,6 +85,8 @@ class ReportRepository {
       totals: totals,
       columns: columns,
       summary: summary,
+      notes: [for (final n in meta['notes'] is List ? meta['notes'] as List : const []) '$n'],
+      periodLabel: meta.strOrNull('period_label'),
       statement: FinalStatement.fromJson(meta.mapOrNull('statement')),
     );
   }
@@ -129,6 +139,10 @@ class ReportRepository {
     if (RegExp(r'^\d{4}-\d{2}-\d{2}').hasMatch(s)) return ColType.date;
     return ColType.text;
   }
+
+  /// Uploads the GSTR-2A / 2B file downloaded from the GST portal. [month] (YYYY-MM) is used when the file names none.
+  Future<Map<String, dynamic>> uploadStatement(String kind, File file, String month) =>
+      _api.upload(_scope.path('/gst-statements'), 'file', file, fields: {'kind': kind, 'month': month});
 
   Future<File> export(ReportDef def, Map<String, Object?> filters, String format) => _files.download(
     _scope.path('/reports/${def.key}'),

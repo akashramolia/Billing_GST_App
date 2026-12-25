@@ -1,6 +1,7 @@
 import 'package:decimal/decimal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../context/app_context.dart';
 import '../network/api_client.dart';
 import '../network/json.dart';
 
@@ -51,7 +52,7 @@ const kDefaultInvoiceTemplates = [
 ];
 
 /// Fallback GST slabs; the server list wins when available.
-final kDefaultGstRates = [0, 5, 12, 18, 28].map(Decimal.fromInt).toList();
+final kDefaultGstRates = [0, 5, 12, 18, 28, 40].map(Decimal.fromInt).toList();
 
 /// Session-cached global lookups (MasterDataCache).
 final statesProvider = FutureProvider<List<IndianState>>((ref) async {
@@ -59,9 +60,11 @@ final statesProvider = FutureProvider<List<IndianState>>((ref) async {
   return list.map(IndianState.fromJson).toList()..sort((a, b) => a.name.compareTo(b.name));
 });
 
+/// GST rates in use at the active company (Masters → GST tax masters).
 final gstRatesProvider = FutureProvider<List<Decimal>>((ref) async {
+  final path = ref.watch(companyScopeProvider).path('/gst-rates');
   try {
-    final raw = await ref.watch(apiClientProvider).get('/gst-rates');
+    final raw = await ref.watch(apiClientProvider).get(path, query: {'active': 1});
     final list = raw is Map ? raw['data'] : raw;
     if (list is List && list.isNotEmpty) {
       return list
@@ -73,6 +76,10 @@ final gstRatesProvider = FutureProvider<List<Decimal>>((ref) async {
   } catch (_) {}
   return kDefaultGstRates;
 });
+
+/// [rates] with the rate a line or product already has, even when it is switched off now.
+List<Decimal> ratesWith(List<Decimal> rates, Decimal? current) =>
+    current == null || rates.contains(current) ? rates : ([...rates, current]..sort());
 
 final invoiceTemplatesProvider = FutureProvider<List<InvoiceTemplate>>((ref) async {
   try {

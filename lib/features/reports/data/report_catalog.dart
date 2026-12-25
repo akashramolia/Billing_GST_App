@@ -11,7 +11,15 @@ class ReportColumn {
   bool get numeric => type != ColType.text && type != ColType.date;
 }
 
-enum ReportFilter { dateRange, asOn, party, customer, supplier, product, category, ledger, group, bank }
+enum ReportFilter { dateRange, asOn, returnMonth, party, customer, supplier, product, category, ledger, group, bank }
+
+/// A filter with fixed choices, sent as [param]. The first choice is the default and is not sent when its value is empty.
+class ReportChoice {
+  const ReportChoice(this.param, this.label, this.options);
+  final String param;
+  final String label;
+  final List<(String, String)> options;
+}
 
 class ReportDef {
   const ReportDef({
@@ -23,6 +31,9 @@ class ReportDef {
     this.launch = true,
     this.tabs = const [],
     this.statement = false,
+    this.choices = const [],
+    this.portalFile = false,
+    this.upload,
   });
 
   final String key;
@@ -36,6 +47,15 @@ class ReportDef {
   /// (param value, label) tabs, sent as `side` (e.g. output/input for GST).
   final List<(String, String)> tabs;
   final bool launch;
+
+  /// Extra filters with fixed choices (GST returns, web module 27).
+  final List<ReportChoice> choices;
+
+  /// Can be downloaded as the JSON file for the GST portal.
+  final bool portalFile;
+
+  /// `2a` / `2b`: the file from the GST portal is uploaded on this report.
+  final String? upload;
 
   /// P&L / Balance Sheet drawn as a Tally or Miracle T statement (APP-RPT-10).
   final bool statement;
@@ -74,6 +94,7 @@ const kReportMenu = <ReportMenuSection>[
     'debit-note-register',
     'voucher-register',
   ]),
+  ReportMenuSection('Reports', 'E-way bill and e-invoice', ['eway-bill-register', 'e-invoice-register']),
   ReportMenuSection('Reports', 'Ledgers', ['ledger', 'group-summary']),
   ReportMenuSection('Reports', 'Stock report', [
     'stock-category-register',
@@ -89,6 +110,7 @@ const kReportMenu = <ReportMenuSection>[
     'sales-register-customer',
     'sales-register-product',
     'sales-summary-monthly',
+    'sales-register-salesman',
   ]),
   ReportMenuSection('Admin report', 'Purchase report', [
     'purchase-register-supplier',
@@ -100,6 +122,7 @@ const kReportMenu = <ReportMenuSection>[
     'outstanding-supplier',
     'bill-wise',
   ]),
+  ReportMenuSection('GST utility', 'GST returns', ['gstr-1', 'gstr-3b', 'gstr-2a', 'gstr-2b']),
   ReportMenuSection('GST utility', 'GST registers', [
     'gst-itc-register',
     'gst-output-register',
@@ -530,6 +553,97 @@ const kReports = <ReportDef>[
       ReportColumn('value', 'Closing value (FIFO)', ColType.money),
     ],
   ),
+  ReportDef(
+    key: 'sales-register-salesman',
+    title: 'Salesman-wise sales',
+    columns: [
+      ReportColumn('name', 'Salesman'),
+      ReportColumn('qty', 'Net qty', ColType.qty),
+      ..._taxCols,
+      ReportColumn('total', 'Total', ColType.money),
+    ],
+  ),
+  // GST returns (web T-243)
+  ReportDef(
+    key: 'gstr-1',
+    title: 'GSTR-1',
+    filters: [ReportFilter.returnMonth],
+    choices: [
+      ReportChoice('return_type', 'Return', [
+        ('monthly', 'Monthly'),
+        ('iff', 'IFF'),
+        ('quarterly', 'Quarterly'),
+        ('quarterly_iff', 'Quarterly after IFF'),
+      ]),
+      ReportChoice('return_table', 'Table', [
+        ('', 'Summary'),
+        ('b2b', 'B2B invoices (4A)'),
+        ('b2cl', 'B2C large invoices (5A)'),
+        ('b2cs', 'B2C small (7)'),
+        ('cdnr', 'Credit notes, registered (9B)'),
+        ('cdnur', 'Credit notes, unregistered (9B)'),
+        ('nil', 'Nil rated and exempt (8)'),
+        ('hsn_b2b', 'HSN summary, B2B (12)'),
+        ('hsn_b2c', 'HSN summary, B2C (12)'),
+        ('docs', 'Documents issued (13)'),
+      ]),
+    ],
+    portalFile: true,
+    columns: [ReportColumn('table', 'Table'), ReportColumn('count', 'Records', ColType.int), ..._taxCols],
+  ),
+  ReportDef(
+    key: 'gstr-3b',
+    title: 'GSTR-3B',
+    filters: [ReportFilter.returnMonth],
+    choices: [
+      ReportChoice('return_type', 'Return', [('monthly', 'Monthly'), ('quarterly', 'Quarterly')]),
+    ],
+    portalFile: true,
+    columns: [ReportColumn('name', 'Details'), ReportColumn('table', 'Table'), ..._taxCols],
+  ),
+  ReportDef(
+    key: 'gstr-2a',
+    title: 'GSTR-2A',
+    filters: [ReportFilter.returnMonth],
+    choices: [_matchChoice],
+    upload: '2a',
+    columns: _portalMatchCols,
+  ),
+  ReportDef(
+    key: 'gstr-2b',
+    title: 'GSTR-2B',
+    filters: [ReportFilter.returnMonth],
+    choices: [_matchChoice],
+    upload: '2b',
+    columns: _portalMatchCols,
+  ),
+  // E-way bill and e-invoice (web T-245)
+  ReportDef(
+    key: 'eway-bill-register',
+    title: 'E-way bill register',
+    filters: [ReportFilter.dateRange, ReportFilter.party],
+    columns: [
+      ReportColumn('date', 'Bill date', ColType.date),
+      ReportColumn('voucher_number', 'Bill no.'),
+      ReportColumn('party', 'Party'),
+      ReportColumn('number', 'E-way bill no.'),
+      ReportColumn('status', 'Status'),
+      ReportColumn('amount', 'Bill amount', ColType.money),
+    ],
+  ),
+  ReportDef(
+    key: 'e-invoice-register',
+    title: 'E-invoice register',
+    filters: [ReportFilter.dateRange, ReportFilter.party],
+    columns: [
+      ReportColumn('date', 'Bill date', ColType.date),
+      ReportColumn('voucher_number', 'Bill no.'),
+      ReportColumn('party', 'Party'),
+      ReportColumn('irn', 'IRN'),
+      ReportColumn('status', 'Status'),
+      ReportColumn('amount', 'Bill amount', ColType.money),
+    ],
+  ),
   // Registers
   ReportDef(key: 'voucher-register', title: 'Voucher register', launch: false, columns: _registerCols),
   ReportDef(key: 'journal-register', title: 'Journal register', launch: false, columns: _registerCols),
@@ -537,6 +651,24 @@ const kReports = <ReportDef>[
   ReportDef(key: 'receipt-register', title: 'Receipt register', launch: false, columns: _registerCols),
   ReportDef(key: 'credit-note-register', title: 'Credit note register', launch: false, columns: _registerCols),
   ReportDef(key: 'debit-note-register', title: 'Debit note register', launch: false, columns: _registerCols),
+];
+
+const _matchChoice = ReportChoice('match', 'Show', [
+  ('', 'All bills'),
+  ('differs', 'Amount differs'),
+  ('not_in_books', 'Not in books'),
+  ('not_on_portal', 'Not on portal'),
+  ('matched', 'Matched'),
+]);
+
+const _portalMatchCols = [
+  ReportColumn('supplier', 'Supplier'),
+  ReportColumn('status', 'Result'),
+  ReportColumn('bill_no', 'Bill no.'),
+  ReportColumn('date', 'Date', ColType.date),
+  ReportColumn('portal_tax', 'Portal GST', ColType.money),
+  ReportColumn('books_tax', 'Books GST', ColType.money),
+  ReportColumn('difference', 'Difference', ColType.money),
 ];
 
 const _bookCols = [

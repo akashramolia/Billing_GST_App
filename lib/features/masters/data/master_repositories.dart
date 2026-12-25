@@ -60,6 +60,32 @@ final purchaseLedgersProvider = FutureProvider<List<Ledger>>(
   (ref) => ref.watch(ledgerRepositoryProvider).all(filters: {'group_key': 'purchase'}),
 );
 
+/// The ledgers whose group is of [nature]; the ledger itself only knows its group.
+List<Ledger> ledgersOfNature(List<Ledger> ledgers, List<AccountGroup> tree, GroupNature nature) {
+  final groups = {
+    for (final (g, _) in AccountGroup.flatten(tree))
+      if (g.nature == nature) g.id,
+  };
+  return ledgers.where((l) => groups.contains(l.groupId)).toList();
+}
+
+/// Active ledgers a GST expense can be booked to. Read again each time the picker opens on a new form.
+final expenseLedgersProvider = FutureProvider.autoDispose<List<Ledger>>(
+  (ref) async => ledgersOfNature(
+    await ref.watch(ledgerRepositoryProvider).all(filters: {'active': 1}),
+    await ref.watch(groupTreeProvider.future),
+    GroupNature.expenses,
+  ),
+);
+
+/// Salesmen, for sales bills, challans and proformas (web T-239).
+final salesmanRepositoryProvider = Provider((ref) => _repo(ref, 'salesmen', Salesman.fromJson));
+final salesmenProvider = FutureProvider<List<Salesman>>((ref) => ref.watch(salesmanRepositoryProvider).all());
+
+/// GST tax masters of the company (web T-246).
+final gstRateRepositoryProvider = Provider((ref) => _repo(ref, 'gst-rates', GstTaxRate.fromJson));
+final gstTaxRatesProvider = FutureProvider<List<GstTaxRate>>((ref) => ref.watch(gstRateRepositoryProvider).all());
+
 /// Ledger statement / history and outstanding bills.
 class LedgerExtras {
   LedgerExtras(this._api, this._scope);

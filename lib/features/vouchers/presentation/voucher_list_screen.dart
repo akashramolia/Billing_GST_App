@@ -28,6 +28,8 @@ class _VoucherListScreenState extends ConsumerState<VoucherListScreen> {
   final _controller = PagedListController();
   DateTime? _from;
   DateTime? _to;
+
+  /// `posted`, `cancelled`, or `open`: challans and proformas not billed yet.
   String? _status;
 
   String get _title => switch (widget.note) {
@@ -85,7 +87,7 @@ class _VoucherListScreenState extends ConsumerState<VoucherListScreen> {
           _controller.refresh();
         },
         icon: const Icon(Icons.add),
-        label: Text('New ${widget.type.label.toLowerCase()}'),
+        label: Text('New ${widget.type.inText}'),
       ),
       body: PagedListView<Voucher>(
         controller: _controller,
@@ -94,10 +96,11 @@ class _VoucherListScreenState extends ConsumerState<VoucherListScreen> {
         filters: {
           'from': _from == null ? null : apiDate(_from!),
           'to': _to == null ? null : apiDate(_to!),
-          'status': _status,
+          'status': _status == 'open' ? null : _status,
           'note_type': widget.note,
+          'open': _status == 'open' ? 1 : null,
         },
-        emptyMessage: 'No ${widget.type.plural.toLowerCase()} in this period',
+        emptyMessage: 'No ${widget.type.pluralInText} in this period',
         header: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Row(
@@ -119,16 +122,17 @@ class _VoucherListScreenState extends ConsumerState<VoucherListScreen> {
                 icon: Icon(Icons.filter_list, color: _status == null ? null : Theme.of(context).colorScheme.primary),
                 tooltip: 'Status',
                 onSelected: (v) => setState(() => _status = v),
-                itemBuilder: (_) => const [
-                  PopupMenuItem(value: null, child: Text('All')),
-                  PopupMenuItem(value: 'posted', child: Text('Active')),
-                  PopupMenuItem(value: 'cancelled', child: Text('Cancelled')),
+                itemBuilder: (_) => [
+                  const PopupMenuItem(value: null, child: Text('All')),
+                  if (widget.type.billedAs != null) const PopupMenuItem(value: 'open', child: Text('Not billed yet')),
+                  const PopupMenuItem(value: 'posted', child: Text('Active')),
+                  const PopupMenuItem(value: 'cancelled', child: Text('Cancelled')),
                 ],
               ),
             ],
           ),
         ),
-        countLabel: widget.type.plural.toLowerCase(),
+        countLabel: widget.type.pluralInText,
         totalLabels: const {'amount': 'Total'},
         separated: false,
         itemBuilder: (c, v) {
@@ -147,7 +151,7 @@ class _VoucherListScreenState extends ConsumerState<VoucherListScreen> {
                   children: [
                     Expanded(
                       child: Text(
-                        v.partyName ?? v.cashBankLedgerName ?? v.narration ?? '-',
+                        v.partyName ?? v.cashBankLedgerName ?? v.reason ?? v.narration ?? '-',
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w600,
@@ -181,6 +185,7 @@ class _VoucherListScreenState extends ConsumerState<VoucherListScreen> {
                           semanticLabel: 'Month locked',
                         ),
                       ),
+                    if (v.billedIn != null) const StatusPill('BILLED', color: Accents.green),
                     if (v.isCancelled) const StatusPill('CANCELLED', color: Accents.red),
                   ],
                 ),

@@ -33,6 +33,13 @@ class FileService {
     return file;
   }
 
+  /// The same for a file the server makes from a request body.
+  Future<File> downloadPost(String path, String fileName, {required Object data}) async {
+    final file = File('${(await _dir()).path}/${safeName(fileName)}');
+    await _api.download(path, file.path, method: 'POST', data: data);
+    return file;
+  }
+
   Future<void> printPdf(File file, {String? name}) async {
     final bytes = await file.readAsBytes();
     await Printing.layoutPdf(onLayout: (_) async => bytes, name: name ?? file.uri.pathSegments.last);

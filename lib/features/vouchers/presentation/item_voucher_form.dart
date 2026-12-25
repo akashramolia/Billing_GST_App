@@ -19,9 +19,11 @@ import '../../settings/data/company_settings.dart';
 import '../data/voucher.dart';
 import '../data/voucher_repository.dart';
 import 'line_editor.dart';
+import 'source_picker.dart';
 import 'voucher_number_field.dart';
 
-/// Sales, purchase, credit note and debit note entry (APP-SAL-02/03, PUR-02/03, CDN-01/02).
+/// Sales, purchase, credit note and debit note entry (APP-SAL-02/03, PUR-02/03, CDN-01/02), and the challans,
+/// proforma, GST expense and fixed asset (APP-NDC-01/03).
 class ItemVoucherForm extends ConsumerStatefulWidget {
   const ItemVoucherForm({super.key, required this.type, this.id, this.prefill, this.partyId, this.note});
   final VoucherType type;
@@ -56,7 +58,11 @@ class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
   VoucherType get t => widget.type;
   bool get _isEdit => widget.id != null;
   bool get _isNote => t == VoucherType.creditNote || t == VoucherType.debitNote;
-  bool get _usesPos => t == VoucherType.sales || t == VoucherType.creditNote;
+  bool get _usesPos => t.isSalesSide;
+
+  /// Lines of a ledger and an amount: notes without stock, GST expense, fixed asset.
+  bool get _ledgerLines => _v.usesLedgerLines;
+  bool get _supplierBill => t == VoucherType.purchase || t == VoucherType.purchaseChallan || t.hasLedgerLines;
 
   @override
   void initState() {
@@ -65,6 +71,7 @@ class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
       _load();
     } else if (widget.prefill != null) {
       _apply(widget.prefill!);
+      if (_v.accountLedgerId == null) _defaultLedger();
     } else {
       _initNew();
     }
@@ -89,13 +96,25 @@ class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
 
   Future<void> _initNew() async {
     _v.financialNote = widget.note == 'financial';
-    final settings = await ref.read(companySettingsProvider.future);
     // Null = the company's default design (Settings → Invoice design), applied by the server.
     _v.template = null;
     final fy = ref.read(companyScopeProvider).fy;
     if (!fy.contains(_v.date)) _v.date = fy.endDate.isBefore(DateTime.now()) ? fy.endDate : fy.startDate;
-    // Default sales / purchase ledger.
+    await _defaultLedger();
+    if (widget.partyId != null) {
+      try {
+        final repo = ref.read(t.isCustomerSide ? clientRepositoryProvider : supplierRepositoryProvider);
+        await _setParty(await repo.get(widget.partyId!));
+      } catch (_) {}
+    }
+    if (mounted) setState(() {});
+  }
+
+  /// The company's default sales / purchase ledger.
+  Future<void> _defaultLedger() async {
+    if (t.isMemo || t.hasLedgerLines) return;
     try {
+      final settings = await ref.read(companySettingsProvider.future);
       final list = await ref.read((_usesPos ? salesLedgersProvider : purchaseLedgersProvider).future);
       final wanted = _usesPos ? settings.defaultSalesLedgerId : settings.defaultPurchaseLedgerId;
       final pick = list.where((l) => l.id == wanted).firstOrNull ?? list.firstOrNull;
@@ -104,13 +123,35 @@ class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
         _v.accountLedgerName = pick.name;
       }
     } catch (_) {}
-    if (widget.partyId != null) {
-      try {
-        final repo = ref.read(t.isCustomerSide ? clientRepositoryProvider : supplierRepositoryProvider);
-        await _setParty(await repo.get(widget.partyId!));
-      } catch (_) {}
-    }
     if (mounted) setState(() {});
+  }
+
+  /// Adds the lines of open challans / proformas of the party to this new bill (APP-NDC-02).
+  Future<void> _addSources() async {
+    if (_v.partyLedgerId == null) {
+      showSnack(context, 'Select the ${t.isCustomerSide ? 'client' : 'supplier'} first', error: true);
+      return;
+    }
+    final repo = ref.read(voucherRepositoryProvider);
+    final open = await runWithProgress(context, () => repo.openSources(t, _v.partyLedgerId!));
+    if (open == null || !mounted) return;
+    final taken = {for (final s in _v.sources) s.id};
+    final left = open.where((v) => !taken.contains(v.id)).toList();
+    if (left.isEmpty) {
+      showSnack(context, 'No open ${t == VoucherType.sales ? 'challan or proforma' : 'challan'} of ${_v.partyName}');
+      return;
+    }
+    final picked = await showSourcePicker(context, left);
+    if (picked == null || picked.isEmpty || !mounted) return;
+    final bill = await runWithProgress(context, () => repo.billFrom(picked, t));
+    if (bill == null || !mounted) return;
+    setState(() {
+      _v.sources = [..._v.sources, ...picked];
+      _v.items = [..._v.items, ...bill.items];
+      _v.salesmanId ??= bill.salesmanId;
+      _v.salesmanName ??= bill.salesmanName;
+      _dirty = true;
+    });
   }
 
   Future<void> _load() async {
@@ -129,12 +170,17 @@ class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
   }
 
   Future<void> _setParty(Ledger l) async {
+    if (l.id != _v.partyLedgerId && _v.sources.isNotEmpty) {
+      // Challans belong to the earlier party.
+      _v.sources = [];
+      _v.items = [];
+    }
     _v.partyLedgerId = l.id;
     _v.partyName = l.name;
     _v.partyGstin = l.gstin;
     _v.partyStateCode = l.stateCode;
     _v.partyMobile = l.mobile;
-    if (_usesPos) {
+    if (_usesPos || t.hasLedgerLines) {
       _v.placeOfSupplyStateId = l.stateId;
       _v.placeOfSupplyName = l.stateName;
     }
@@ -148,13 +194,13 @@ class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
 
   bool _interState(List<IndianState> states) {
     if (_v.originalVoucherId != null && _v.isInterState != null && _isNote) return _v.isInterState!;
-    final other = _usesPos ? stateById(states, _v.placeOfSupplyStateId)?.code : _v.partyStateCode;
+    final other = _usesPos || t.hasLedgerLines ? stateById(states, _v.placeOfSupplyStateId)?.code : _v.partyStateCode;
     return GstCalculator.isInterState(_companyStateCode, other);
   }
 
   String? _stockCheck(VoucherItem item, CompanySettings settings, {VoucherItem? replacing}) {
     if (!t.reducesStock || item.isService || item.availableStock == null || settings.allowNegativeStock) return null;
-    if (_isNote && _v.financialNote) return null;
+    if (_ledgerLines) return null;
     final others = _v.items
         .where((i) => !identical(i, replacing) && i.productId == item.productId)
         .fold(Decimal.zero, (a, i) => a + i.qty);
@@ -172,7 +218,7 @@ class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
       context,
       type: t,
       interState: _interState(states),
-      financial: _isNote && _v.financialNote,
+      financial: _ledgerLines,
       initial: current,
       extraValidation: (item) => _stockCheck(item, settings, replacing: current),
     );
@@ -276,8 +322,7 @@ class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
     final states = ref.watch(statesProvider);
     final settings = ref.watch(companySettingsProvider).value ?? const CompanySettings({});
     final fy = ref.watch(companyScopeProvider).fy;
-    final title =
-        '${_isEdit ? 'Edit' : 'New'} ${t.label.toLowerCase()}${_isEdit && _v.number != null ? ' ${_v.number}' : ''}';
+    final title = '${_isEdit ? 'Edit' : 'New'} ${t.inText}${_isEdit && _v.number != null ? ' ${_v.number}' : ''}';
     return PopScope(
       canPop: !_dirty,
       onPopInvokedWithResult: (didPop, _) async {
@@ -313,6 +358,9 @@ class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
   Widget _body(List<IndianState> stateList, CompanySettings settings, DateTime fyStart, DateTime fyEnd) {
     final inter = _interState(stateList);
     final customer = t.isCustomerSide;
+    final cashBanks = t.hasLedgerLines
+        ? ref.watch(cashBankLedgersProvider).value ?? const <Ledger>[]
+        : const <Ledger>[];
     return Form(
       key: _form,
       child: ListView(
@@ -327,7 +375,11 @@ class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
             onChanged: (_) => setState(() => _dirty = true),
           ),
           DateField(
-            label: _isNote ? 'Date' : (t == VoucherType.purchase ? 'Entry date' : 'Invoice date'),
+            label: switch (t) {
+              VoucherType.sales => 'Invoice date',
+              VoucherType.purchase => 'Entry date',
+              _ => 'Date',
+            },
             required: true,
             value: _v.date,
             firstDate: fyStart,
@@ -341,8 +393,14 @@ class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
           PickerField<String>(
             label: customer ? 'Client' : 'Supplier',
             // Every sales bill needs a client (Akash 22 Dec); there is no cash sale without one any more.
-            required: true,
-            requiredMessage: t == VoucherType.sales ? customerRequiredMessage : null,
+            // An expense or asset can also be paid on the spot, without a supplier.
+            required: !t.hasLedgerLines || _v.cashBankLedgerId == null,
+            requiredMessage: switch (t) {
+              VoucherType.sales => customerRequiredMessage,
+              VoucherType.gstExpense ||
+              VoucherType.assetPurchase => 'Choose a supplier, or the cash / bank it was paid from.',
+              _ => null,
+            },
             value: _v.partyName,
             display: (s) => s,
             pick: (c) async {
@@ -368,10 +426,30 @@ class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
               ?ledgerBalanceHelper(ref, _v.partyLedgerId),
             ].join(' · '),
           ),
-          if (_usesPos)
+          if (t.hasLedgerLines)
+            AppDropdown<int>(
+              label: 'Paid from (cash / bank)',
+              value: _v.cashBankLedgerId ?? 0,
+              items: [
+                0,
+                for (final l in cashBanks) l.id,
+                if (_v.cashBankLedgerId != null && !cashBanks.any((l) => l.id == _v.cashBankLedgerId))
+                  _v.cashBankLedgerId!,
+              ],
+              itemLabel: (id) => id == 0
+                  ? 'Not paid yet'
+                  : cashBanks.where((l) => l.id == id).firstOrNull?.name ?? _v.cashBankLedgerName ?? '',
+              onChanged: (id) => setState(() {
+                _v.cashBankLedgerId = id == 0 ? null : id;
+                _dirty = true;
+              }),
+              serverError: _errors['cash_bank_ledger_id'],
+              helper: _v.cashBankLedgerId == null ? 'Leave it to pay the supplier later' : null,
+            ),
+          if (_usesPos || t.hasLedgerLines)
             PickerField<IndianState>(
-              label: 'Place of supply',
-              required: true,
+              label: _usesPos ? 'Place of supply' : 'Supplier state',
+              required: _usesPos,
               value: stateById(stateList, _v.placeOfSupplyStateId),
               display: (s) => '${s.name} (${s.code})',
               pick: (c) => pickState(c, ref),
@@ -383,51 +461,66 @@ class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
               serverError: _errors['place_of_supply_state_id'],
               helper: inter ? 'Inter-state: IGST applies' : 'Intra-state: CGST + SGST apply',
             ),
-          if (t == VoucherType.purchase) ...[
+          if (_supplierBill) ...[
             AppTextField(
               controller: _billNo,
-              label: 'Supplier bill no.',
-              required: true,
+              label: t == VoucherType.purchaseChallan ? 'Supplier challan no.' : 'Supplier bill no.',
+              required: t == VoucherType.purchase,
               serverError: _errors['reference_no'],
             ),
             DateField(
-              label: 'Supplier bill date',
-              required: true,
+              label: t == VoucherType.purchaseChallan ? 'Supplier challan date' : 'Supplier bill date',
+              required: t == VoucherType.purchase,
               value: _v.billDate,
               onChanged: (d) => setState(() => _v.billDate = d),
               serverError: _errors['reference_date'],
             ),
           ],
+          if (t.hasLedgerLines)
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Claim input tax credit'),
+              subtitle: const Text('Off: the GST is added to the cost'),
+              value: _v.itcEligible,
+              onChanged: (v) => setState(() {
+                _v.itcEligible = v;
+                _dirty = true;
+              }),
+            ),
           if (_isNote) ..._noteFields(),
+          if (_usesPos && t != VoucherType.creditNote) _salesmanField(),
           ExpansionTile(
             tilePadding: EdgeInsets.zero,
             title: const Text('More details'),
             children: [
-              Builder(
-                builder: (c) {
-                  final ledgers =
-                      ref.watch(_usesPos ? salesLedgersProvider : purchaseLedgersProvider).value ?? const <Ledger>[];
-                  return AppDropdown<int>(
-                    label: _usesPos ? 'Sales ledger' : 'Purchase ledger',
-                    value: _v.accountLedgerId,
-                    items: [
-                      for (final l in ledgers) l.id,
-                      if (_v.accountLedgerId != null && !ledgers.any((l) => l.id == _v.accountLedgerId))
-                        _v.accountLedgerId!,
-                    ],
-                    itemLabel: (id) => ledgers.where((l) => l.id == id).firstOrNull?.name ?? _v.accountLedgerName ?? '',
-                    onChanged: (id) => setState(() => _v.accountLedgerId = id),
-                    serverError: _errors['main_ledger_id'],
-                    helper: ledgerBalanceHelper(ref, _v.accountLedgerId),
-                  );
-                },
-              ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Reverse charge'),
-                value: _v.reverseCharge,
-                onChanged: (v) => setState(() => _v.reverseCharge = v),
-              ),
+              if (!t.isMemo && !t.hasLedgerLines)
+                Builder(
+                  builder: (c) {
+                    final ledgers =
+                        ref.watch(_usesPos ? salesLedgersProvider : purchaseLedgersProvider).value ?? const <Ledger>[];
+                    return AppDropdown<int>(
+                      label: _usesPos ? 'Sales ledger' : 'Purchase ledger',
+                      value: _v.accountLedgerId,
+                      items: [
+                        for (final l in ledgers) l.id,
+                        if (_v.accountLedgerId != null && !ledgers.any((l) => l.id == _v.accountLedgerId))
+                          _v.accountLedgerId!,
+                      ],
+                      itemLabel: (id) =>
+                          ledgers.where((l) => l.id == id).firstOrNull?.name ?? _v.accountLedgerName ?? '',
+                      onChanged: (id) => setState(() => _v.accountLedgerId = id),
+                      serverError: _errors['main_ledger_id'],
+                      helper: ledgerBalanceHelper(ref, _v.accountLedgerId),
+                    );
+                  },
+                ),
+              if (!t.isMemo && !t.hasLedgerLines)
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Reverse charge'),
+                  value: _v.reverseCharge,
+                  onChanged: (v) => setState(() => _v.reverseCharge = v),
+                ),
               if (_v.reverseCharge)
                 const Text('Tax is shown but not added to the amount payable (RCM).', style: TextStyle(fontSize: 12)),
               if (t == VoucherType.sales) ...[
@@ -451,8 +544,9 @@ class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
               AppTextField(controller: _narration, label: 'Narration', maxLines: 2),
             ],
           ),
+          if (t.sources.isNotEmpty && (!_isEdit || _v.sources.isNotEmpty)) _sourcesRow(),
           SectionHeader(
-            _isNote && _v.financialNote ? 'Lines' : 'Items',
+            _ledgerLines ? 'Lines' : 'Items',
             trailing: TextButton.icon(
               icon: const Icon(Icons.add),
               label: const Text('Add'),
@@ -465,7 +559,7 @@ class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
             OutlinedButton.icon(
               onPressed: () => _editLine(stateList, settings),
               icon: const Icon(Icons.add_shopping_cart),
-              label: Text(_isNote && _v.financialNote ? 'Add line' : 'Add item'),
+              label: Text(_ledgerLines ? 'Add line' : 'Add item'),
             ),
           for (var i = 0; i < _v.items.length; i++) _lineCard(i, inter, stateList, settings),
           if (_v.items.isNotEmpty) _taxSummary(inter, settings),
@@ -473,6 +567,51 @@ class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
       ),
     );
   }
+
+  Widget _salesmanField() {
+    final all = ref.watch(salesmenProvider).value ?? const <Salesman>[];
+    final shown = all.where((s) => s.isActive || s.id == _v.salesmanId).toList();
+    // Businesses without salesmen don't see the field.
+    if (shown.isEmpty && _v.salesmanId == null) return const SizedBox.shrink();
+    return AppDropdown<int>(
+      label: 'Salesman',
+      value: _v.salesmanId ?? 0,
+      items: [
+        0,
+        for (final s in shown) s.id,
+        if (_v.salesmanId != null && !shown.any((s) => s.id == _v.salesmanId)) _v.salesmanId!,
+      ],
+      itemLabel: (id) => id == 0 ? 'None' : shown.where((s) => s.id == id).firstOrNull?.name ?? _v.salesmanName ?? '',
+      onChanged: (id) => setState(() {
+        _v.salesmanId = id == 0 ? null : id;
+        _dirty = true;
+      }),
+      serverError: _errors['salesman_id'],
+    );
+  }
+
+  /// Challans and proformas this bill is made from.
+  Widget _sourcesRow() => Padding(
+    padding: const EdgeInsets.only(top: 8),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (_v.sources.isNotEmpty)
+          Text(
+            'Made from ${_v.sources.map((s) => s.number).join(', ')}',
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+        if (!_isEdit)
+          TextButton.icon(
+            icon: const Icon(Icons.playlist_add),
+            label: Text(t == VoucherType.sales ? 'Add from challan or proforma' : 'Add from purchase challan'),
+            onPressed: _addSources,
+          ),
+        if (_errors['source_voucher_ids'] != null)
+          Text(_errors['source_voucher_ids']!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+      ],
+    ),
+  );
 
   List<Widget> _noteFields() {
     final reasons = t == VoucherType.creditNote ? kCreditNoteReasons : kDebitNoteReasons;
@@ -538,7 +677,7 @@ class _ItemVoucherFormState extends ConsumerState<ItemVoucherForm> {
       GstLineInput(qty: item.qty, rate: item.rate, discountPct: item.discountPct, gstRate: item.gstRate),
       interState: inter,
     );
-    final financial = _isNote && _v.financialNote;
+    final financial = _ledgerLines;
     return Dismissible(
       key: ObjectKey(item),
       direction: DismissDirection.endToStart,

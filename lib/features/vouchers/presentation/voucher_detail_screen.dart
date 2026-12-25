@@ -15,6 +15,7 @@ import '../data/voucher.dart';
 import '../data/voucher_repository.dart';
 import '../../history/presentation/history_screen.dart';
 import 'pdf_view_screen.dart';
+import 'stock_voucher_form.dart' show stockLinesSummary;
 
 /// Voucher view with Edit · PDF · Share · Print, and History · Duplicate · Cancel in the ⋮ menu (APP-SAL-04..07, APP-HIS-01).
 class VoucherDetailScreen extends ConsumerWidget {
@@ -77,7 +78,9 @@ String? _defaultFormat(WidgetRef ref, Voucher v) {
 String _shareText(WidgetRef ref, Voucher v) {
   final settings = ref.read(companySettingsProvider).value;
   final tpl = settings?.whatsappTemplate;
-  final base = '${v.type.label} ${v.number ?? ''} dated ${displayDate(v.date)} for ${formatInr(v.amount)}';
+  final base =
+      '${v.type.label} ${v.number ?? ''} dated ${displayDate(v.date)}'
+      '${v.type == VoucherType.stockJournal ? '' : ' for ${formatInr(v.amount)}'}';
   if (tpl == null || tpl.isEmpty) return base;
   return tpl
       .replaceAll('{number}', v.number ?? '')
@@ -203,6 +206,15 @@ class _ActionsMenu extends ConsumerWidget {
                 copy: copy,
               );
             }
+          case 'bill':
+            final bill = v.type.billedAs!;
+            final draft = await runWithProgress(
+              context,
+              () => repo.billFrom([VoucherLink(id: v.id!, type: v.type, number: v.number ?? '')], bill),
+            );
+            if (draft == null || !context.mounted) return;
+            await context.push('/vouchers/${bill.key}/new', extra: draft);
+            ref.invalidate(voucherProvider((v.type, v.id!)));
           case 'receipt':
             context.push(
               '/vouchers/${v.type == VoucherType.sales ? 'receipt' : 'payment'}/new?party_id=${v.partyLedgerId}',
@@ -210,7 +222,7 @@ class _ActionsMenu extends ConsumerWidget {
           case 'cancel':
             final reason = await promptText(
               context,
-              title: 'Cancel ${v.type.label.toLowerCase()} ${v.number ?? ''}?',
+              title: 'Cancel ${v.type.inText} ${v.number ?? ''}?',
               message:
                   'Its accounting entries and stock movements will stop counting. '
                   'The number stays used and the voucher is kept as "Cancelled". This cannot be undone.',
@@ -223,7 +235,7 @@ class _ActionsMenu extends ConsumerWidget {
           case 'delete':
             final ok = await confirmDialog(
               context,
-              title: 'Delete ${v.type.label.toLowerCase()} ${v.number ?? ''}?',
+              title: 'Delete ${v.type.inText} ${v.number ?? ''}?',
               message:
                   'This permanently removes the voucher, its accounting entries and stock movements. '
                   'This cannot be undone. To keep a record instead, use "Cancel voucher".',
@@ -240,6 +252,11 @@ class _ActionsMenu extends ConsumerWidget {
         }
       },
       itemBuilder: (_) => [
+        if (v.canBeBilled)
+          PopupMenuItem(
+            value: 'bill',
+            child: Text(v.type.billedAs == VoucherType.sales ? 'Make sales bill' : 'Make purchase bill'),
+          ),
         const PopupMenuItem(value: 'history', child: Text('History')),
         const PopupMenuItem(value: 'duplicate', child: Text('Duplicate')),
         if (v.type.hasShareLink && !v.isCancelled)
@@ -254,7 +271,7 @@ class _ActionsMenu extends ConsumerWidget {
             child: Text(v.type == VoucherType.sales ? 'Record receipt' : 'Record payment'),
           ),
         if (!v.isReadOnly) const PopupMenuItem(value: 'cancel', child: Text('Cancel voucher')),
-        if (!v.monthLocked)
+        if (!v.monthLocked && v.billedIn == null)
           PopupMenuItem(
             value: 'delete',
             child: Text('Delete voucher', style: TextStyle(color: Theme.of(context).colorScheme.error)),
@@ -273,15 +290,16 @@ class _Details extends StatelessWidget {
     if (v.partyName != null && v.partyName!.isNotEmpty) return v.partyName!;
     final names = v.lines.map((l) => l.ledgerName).whereType<String>().where((n) => n.isNotEmpty).toSet();
     if (names.isNotEmpty && v.type != VoucherType.journal) return names.join(', ');
+    if (v.type == VoucherType.stockJournal) return v.reason ?? v.type.label;
     return v.cashBankLedgerName ?? v.type.label;
   }
 
   String? get _partyLabel => switch (v.type) {
     VoucherType.receipt => 'Received from',
     VoucherType.payment => 'Paid to',
-    VoucherType.sales || VoucherType.creditNote => 'Customer',
-    VoucherType.purchase || VoucherType.debitNote => 'Supplier',
-    _ => null,
+    VoucherType.journal || VoucherType.stockJournal => null,
+    VoucherType.gstExpense || VoucherType.assetPurchase => v.partyName == null ? 'Paid from' : 'Supplier',
+    _ => v.type.isSalesSide ? 'Customer' : 'Supplier',
   };
 
   @override
@@ -338,6 +356,18 @@ class _Details extends StatelessWidget {
               ],
             ),
           ),
+        if (v.billedIn != null)
+          OutlineCard(
+            onTap: () => context.push('/vouchers/${v.billedIn!.type.key}/${v.billedIn!.id}'),
+            child: Row(
+              children: [
+                const Icon(Icons.receipt_long, color: Accents.green, size: 20),
+                const SizedBox(width: 10),
+                Expanded(child: Text('Billed in ${v.billedIn!.number}. It can\'t be changed any more.')),
+                const Icon(Icons.chevron_right, color: AristoColors.muted),
+              ],
+            ),
+          ),
         // Header: type + number + date, who, amount (outlined; colour only on text and the pill).
         OutlineCard(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
@@ -361,7 +391,7 @@ class _Details extends StatelessWidget {
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  formatInr(v.amount),
+                  v.type == VoucherType.stockJournal ? stockLinesSummary(v.items) : formatInr(v.amount),
                   style: theme.textTheme.headlineSmall?.copyWith(
                     fontWeight: FontWeight.w800,
                     color: theme.brightness == Brightness.dark ? primary : AristoColors.navy,
@@ -371,7 +401,10 @@ class _Details extends StatelessWidget {
                 ),
               ),
               if (payLine.isNotEmpty) Text(payLine, style: theme.textTheme.bodyMedium),
-              if (v.amountInWords != null) ...[const SizedBox(height: 4), Text(v.amountInWords!, style: muted)],
+              if (v.amountInWords != null && v.type != VoucherType.stockJournal) ...[
+                const SizedBox(height: 4),
+                Text(v.amountInWords!, style: muted),
+              ],
             ],
           ),
         ),
@@ -410,7 +443,47 @@ class _Details extends StatelessWidget {
             ),
           ),
         ],
-        if (v.items.isNotEmpty) ...[
+        if (v.type == VoucherType.stockJournal) ...[
+          SectionTitle('Items', count: v.items.length),
+          OutlineCard(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            child: Column(
+              children: [
+                for (final (n, i) in v.items.indexed) ...[
+                  if (n > 0) Divider(height: 1, color: outlineColor(context)),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Row(
+                      children: [
+                        Icon(
+                          i.stockIn ? Icons.south_west : Icons.north_east,
+                          size: 18,
+                          color: i.stockIn ? Accents.green : Accents.red,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(i.productName, style: const TextStyle(fontWeight: FontWeight.w600)),
+                              Text(
+                                i.stockIn && i.rate > Decimal.zero
+                                    ? 'Stock in at ${formatInr(i.rate)}'
+                                    : (i.stockIn ? 'Stock in' : 'Stock out'),
+                                style: muted,
+                              ),
+                            ],
+                          ),
+                        ),
+                        Text('${formatQty(i.qty)} ${i.unitCode ?? ''}'.trim(), style: money),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ] else if (v.items.isNotEmpty) ...[
           SectionTitle('Items', count: v.items.length),
           OutlineCard(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
@@ -431,7 +504,7 @@ class _Details extends StatelessWidget {
                               Text(
                                 [
                                   if (i.hsn != null) 'HSN ${i.hsn}',
-                                  if (!v.financialNote)
+                                  if (!v.usesLedgerLines)
                                     '${formatQty(i.qty)} ${i.unitCode ?? ''} × ${formatInr(i.rate)}',
                                   if (i.discountPct > Decimal.zero) 'Disc ${formatPct(i.discountPct)}',
                                   'GST ${formatPct(i.gstRate)}',
@@ -506,12 +579,23 @@ class _Details extends StatelessWidget {
               if (v.type.hasItems) InfoRow('Tax type', inter ? 'Inter-state (IGST)' : 'Intra-state (CGST + SGST)'),
               if (v.reverseCharge) const InfoRow('Reverse charge', 'Yes'),
               InfoRow('Due date', v.dueDate == null ? null : displayDate(v.dueDate)),
-              InfoRow('Supplier bill', v.billNo == null ? null : '${v.billNo} · ${displayDate(v.billDate)}'),
+              InfoRow(
+                'Supplier bill',
+                v.billNo == null ? null : [v.billNo!, if (v.billDate != null) displayDate(v.billDate)].join(' · '),
+              ),
               InfoRow(
                 'Original',
                 v.originalNumber == null ? null : '${v.originalNumber} · ${displayDate(v.originalDate)}',
               ),
               InfoRow('Reason', v.reason),
+              InfoRow('Salesman', v.salesmanName),
+              InfoRow('Made from', v.sources.isEmpty ? null : v.sources.map((s) => s.number).join(', ')),
+              if (v.type.hasLedgerLines) ...[
+                InfoRow('Paid from', v.cashBankLedgerName ?? 'Not paid yet'),
+                InfoRow('Input tax credit', v.itcEligible ? 'Claimed' : 'Not claimed, added to the cost'),
+              ],
+              InfoRow('E-way bill', _portalNumber(v.ewayBillNumber, v.ewayBillStatus)),
+              InfoRow('IRN', _portalNumber(v.irn, v.eInvoiceStatus)),
               InfoRow('Account', v.accountLedgerName),
               InfoRow('Mode', v.type.isCashBank ? paymentModeLabel(v.paymentMode) : null),
               InfoRow('Reference', v.referenceNo),
@@ -580,6 +664,9 @@ class _Details extends StatelessWidget {
       ],
     );
   }
+
+  static String? _portalNumber(String? number, String? status) =>
+      number == null ? null : (status == 'cancelled' ? '$number (cancelled)' : number);
 
   TextStyle? _head(BuildContext context) =>
       Theme.of(context).textTheme.labelSmall

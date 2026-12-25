@@ -273,7 +273,7 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen> {
     final body = {
       'name': _name.text.trim(),
       'parent_id': _parent?.id,
-      'nature': _nature.name,
+      'nature': _nature.key,
       'affects_gross_profit': _affectsGp,
       'notes': _notes.text.trim(),
     };

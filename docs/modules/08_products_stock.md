@@ -4,7 +4,7 @@
 
 ## Product fields
 Product Name * · Category · Unit * (PCS, KG, GM, LTR, MTR, BOX, NOS… from `/units`) ·
-Purchase Rate · Sales Rate · GST Rate * (0/5/12/18/28 from `/gst-rates`) · HSN/SAC Code ·
+Purchase Rate · Sales Rate · GST Rate * (the company's active rates from `/gst-rates`, 40 % included) · HSN/SAC Code ·
 Type (Goods / Service — services have no stock) · Opening Stock (qty + value/rate) ·
 Minimum Stock Alert · Rates inclusive of GST? (only if web repo supports; default exclusive).
 

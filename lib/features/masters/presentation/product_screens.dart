@@ -281,7 +281,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
   Widget build(BuildContext context) {
     final categories = ref.watch(categoriesProvider);
     final units = ref.watch(unitsProvider);
-    final rates = ref.watch(gstRatesProvider).value ?? kDefaultGstRates;
+    final rates = ratesWith(ref.watch(gstRatesProvider).value ?? kDefaultGstRates, _gstRate);
     if (_pendingCategoryId != null && categories.hasValue) {
       _category = categories.requireValue.where((c) => c.id == _pendingCategoryId).firstOrNull;
       _pendingCategoryId = null;

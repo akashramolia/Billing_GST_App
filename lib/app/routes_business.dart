@@ -3,13 +3,18 @@ import 'package:material_ui/material_ui.dart';
 
 import '../features/bank/presentation/import_statement_screen.dart';
 import '../features/dashboard/dashboard_screen.dart';
+import '../features/gst_portal/data/gst_portal.dart';
+import '../features/gst_portal/presentation/portal_bills_screen.dart';
+import '../features/gst_portal/presentation/portal_logins_screen.dart';
 import '../features/masters/presentation/groups_screens.dart';
 import '../features/masters/presentation/ledger_form_screen.dart';
 import '../features/masters/presentation/ledger_screens.dart';
 import '../features/masters/presentation/product_screens.dart';
+import '../features/masters/presentation/tax_and_salesmen_screens.dart';
 import '../features/reports/data/report_catalog.dart';
 import '../features/reports/presentation/report_screen.dart';
 import '../features/settings/presentation/account_screens.dart';
+import '../features/settings/presentation/backup_screen.dart';
 import '../features/settings/presentation/import_screen.dart';
 import '../features/settings/presentation/month_lock_screen.dart';
 import '../features/settings/presentation/settings_screens.dart';
@@ -17,6 +22,7 @@ import '../features/vouchers/data/voucher.dart';
 import '../features/vouchers/presentation/item_voucher_form.dart';
 import '../features/vouchers/presentation/sales_xml_import_screen.dart';
 import '../features/vouchers/presentation/ledger_voucher_form.dart';
+import '../features/vouchers/presentation/stock_voucher_form.dart';
 import '../features/vouchers/presentation/voucher_detail_screen.dart';
 import '../features/vouchers/presentation/voucher_list_screen.dart';
 
@@ -76,6 +82,18 @@ final List<RouteBase> businessRoutes = [
     builder: (_, s) => ProductFormScreen(id: _id(s)),
   ),
   GoRoute(path: '/categories', builder: (_, _) => const CategoryListScreen()),
+  GoRoute(path: '/salesmen', builder: (_, _) => const SalesmenScreen()),
+  GoRoute(path: '/gst-rates', builder: (_, _) => const GstTaxMastersScreen()),
+  // E-way bill and e-invoice
+  for (final p in GstPortal.values)
+    GoRoute(
+      path: '/${p.resource}/:mode',
+      builder: (_, s) => PortalBillsScreen(
+        key: ValueKey(s.uri.toString()),
+        portal: p,
+        mode: PortalMode.values.asNameMap()[s.pathParameters['mode']] ?? PortalMode.generate,
+      ),
+    ),
   // Vouchers
   GoRoute(
     path: '/vouchers/:type',
@@ -120,12 +138,16 @@ final List<RouteBase> businessRoutes = [
   GoRoute(path: '/settings/gst', builder: (_, _) => const GstSettingsScreen()),
   GoRoute(path: '/settings/import', builder: (_, _) => const ImportScreen()),
   GoRoute(path: '/settings/import-sales-xml', builder: (_, _) => const SalesXmlImportScreen()),
+  GoRoute(path: '/settings/portal-logins', builder: (_, _) => const PortalLoginsScreen()),
   GoRoute(path: '/settings/backup', builder: (_, _) => const BackupScreen()),
 ];
 
 VoucherType _type(GoRouterState s) => VoucherType.fromKey(s.pathParameters['type']!) ?? VoucherType.sales;
 
-Widget _voucherForm(VoucherType t, {int? id, Voucher? prefill, int? partyId, String? note}) => t.hasItems
+Widget _voucherForm(VoucherType t, {int? id, Voucher? prefill, int? partyId, String? note}) =>
+    t == VoucherType.stockJournal
+    ? StockVoucherForm(id: id, prefill: prefill)
+    : t.hasItems
     ? ItemVoucherForm(type: t, id: id, prefill: prefill, partyId: partyId, note: note)
     : LedgerVoucherForm(type: t, id: id, prefill: prefill, partyId: partyId);
 

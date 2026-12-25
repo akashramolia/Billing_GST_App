@@ -3,16 +3,19 @@ import 'package:decimal/decimal.dart';
 import '../../../core/network/json.dart';
 
 enum GroupNature {
-  assets('Assets'),
-  liabilities('Liabilities'),
-  income('Income'),
-  expenses('Expenses');
+  assets('asset', 'Assets'),
+  liabilities('liability', 'Liabilities'),
+  income('income', 'Income'),
+  expenses('expense', 'Expenses');
 
-  const GroupNature(this.label);
+  const GroupNature(this.key, this.label);
+
+  /// Value in the API.
+  final String key;
   final String label;
 
   static GroupNature parse(String? v) =>
-      GroupNature.values.firstWhere((n) => n.name == v?.toLowerCase(), orElse: () => GroupNature.assets);
+      GroupNature.values.firstWhere((n) => n.key == v?.toLowerCase(), orElse: () => GroupNature.assets);
 }
 
 class AccountGroup {
@@ -228,6 +231,35 @@ class Category {
   final int productCount;
   factory Category.fromJson(Map<String, dynamic> j) =>
       Category(id: j.intOf('id'), name: j.str('name'), productCount: j.intOf('products_count'));
+}
+
+class Salesman {
+  const Salesman({required this.id, required this.name, this.mobile, this.isActive = true});
+  final int id;
+  final String name;
+  final String? mobile;
+  final bool isActive;
+  factory Salesman.fromJson(Map<String, dynamic> j) => Salesman(
+    id: j.intOf('id'),
+    name: j.str('name'),
+    mobile: j.strOrNull('mobile'),
+    isActive: j.boolOf('is_active', true),
+  );
+}
+
+/// One GST rate of the company (Masters → GST tax masters).
+class GstTaxRate {
+  const GstTaxRate({required this.id, required this.rate, this.name, this.isActive = true});
+  final int id;
+  final Decimal rate;
+  final String? name;
+  final bool isActive;
+  factory GstTaxRate.fromJson(Map<String, dynamic> j) => GstTaxRate(
+    id: j.intOf('id'),
+    rate: j.dec('rate'),
+    name: j.strOrNull('name'),
+    isActive: j.boolOf('is_active', true),
+  );
 }
 
 class Product {

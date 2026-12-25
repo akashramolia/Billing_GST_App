@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/lookups/lookups.dart';
 import '../../../core/money/money.dart';
 import '../../../core/widgets/search_picker.dart';
+import '../../../core/widgets/states.dart';
+import '../../vouchers/data/voucher.dart';
 import '../data/master_repositories.dart';
 import '../data/models.dart';
 
@@ -60,6 +62,31 @@ Future<Ledger?> pickLedger(
     context,
     title: title,
     search: searchFromPaged(ref.read(ledgerRepositoryProvider).list, filters: filters),
+    label: (l) => l.name,
+    subtitle: ledgerSubtitle,
+  );
+}
+
+/// Ledger of a GST line: any ledger for a note without stock, expense ledgers for a GST expense and
+/// fixed asset ledgers for a fixed asset (the server checks the same).
+Future<Ledger?> pickCostLedger(BuildContext context, WidgetRef ref, VoucherType type) async {
+  if (type == VoucherType.assetPurchase) {
+    return pickLedger(context, ref, title: 'Select fixed asset ledger', filters: const {'group_key': 'fixed_assets'});
+  }
+  if (type != VoucherType.gstExpense) return pickLedger(context, ref);
+  final List<Ledger> list;
+  try {
+    list = await ref.read(expenseLedgersProvider.future);
+  } catch (e) {
+    ref.invalidate(expenseLedgersProvider);
+    if (context.mounted) showError(context, e);
+    return null;
+  }
+  if (!context.mounted) return null;
+  return showSearchPicker<Ledger>(
+    context,
+    title: 'Select expense ledger',
+    search: (s) async => list.where((l) => l.name.toLowerCase().contains(s.toLowerCase())).toList(),
     label: (l) => l.name,
     subtitle: ledgerSubtitle,
   );

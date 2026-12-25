@@ -10,11 +10,13 @@ import '../../../app/theme.dart';
 import '../../../core/widgets/paged_list.dart';
 import '../../../core/widgets/states.dart';
 import '../../../core/widgets/ui.dart';
+import '../../vouchers/data/voucher.dart';
 import '../data/master_repositories.dart';
 
 /// Maps API voucher type strings to app route keys.
 String voucherRouteKey(String? type) {
   final t = (type ?? '').toLowerCase().replaceAll('-', '_');
+  if (VoucherType.fromKey(t) != null) return t;
   if (t.startsWith('sale')) return 'sales';
   if (t.startsWith('purchase')) return 'purchase';
   if (t.startsWith('receipt')) return 'receipt';
@@ -33,7 +35,7 @@ String voucherTypeLabel(String? type) => switch (voucherRouteKey(type)) {
   'journal' => 'Journal',
   'credit_note' => 'Credit Note',
   'debit_note' => 'Debit Note',
-  final other => other,
+  final other => VoucherType.fromKey(other)?.label ?? other,
 };
 
 /// One line of a ledger statement as the API sends it (`GET /ledgers/{id}/statement`).
