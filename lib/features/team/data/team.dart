@@ -15,6 +15,7 @@ class TeamUser {
     this.isActive = true,
     this.roleId,
     this.roleName,
+    this.companies = const [],
   });
 
   factory TeamUser.fromJson(Map<String, dynamic> j) {
@@ -28,6 +29,7 @@ class TeamUser {
       isActive: j.boolOf('is_active'),
       roleId: role?.intOrNull('id'),
       roleName: role?.strOrNull('name'),
+      companies: [for (final c in j.listOfMaps('companies')) (id: c.intOf('id'), name: c.str('name'))],
     );
   }
 
@@ -39,6 +41,9 @@ class TeamUser {
   final bool isActive;
   final int? roleId;
   final String? roleName;
+
+  /// Companies the owner assigned to them. Empty for the owner, who opens all.
+  final List<({int id, String name})> companies;
 }
 
 /// What a role can allow, one row of the role form (`meta.areas` of `GET /roles`).
