@@ -1,6 +1,6 @@
 name: CI
 
-# main is analyzed and tested by build-apk.yml.
+# main is analyzed and tested once a night by build-apk.yml.
 on:
   pull_request:
 

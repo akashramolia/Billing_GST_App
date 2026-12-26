@@ -74,7 +74,7 @@ flutter test integration_test --dart-define=FLAVOR=staging   # needs a test acco
 ## 8. CI (GitHub Actions — task APP-INF-04)
 
 On every PR: format check, analyze, unit + widget + contract tests, coverage report.
-APKs are built on `main`, on `v*` tags and on demand (`build-apk.yml` > Run workflow, any branch), not on PRs:
+APKs are built from `main` once a night when something was merged, on `v*` tags and on demand (`build-apk.yml` > Run workflow, any branch), not on PRs:
 the repository is private, so Actions minutes and file storage are limited. APKs are kept 5 days.
 Integration tests run manually before release (they need staging credentials stored as
 GitHub secrets, never in the repo).
