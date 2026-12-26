@@ -20,6 +20,7 @@ import '../../company/presentation/company_screens.dart';
 import '../../masters/data/master_repositories.dart';
 import '../../masters/data/models.dart';
 import '../../vouchers/data/voucher.dart';
+import '../../reports/presentation/ledger_pdf_layout.dart';
 import '../data/company_settings.dart';
 
 /// Account tab: company settings, the user's own account and the app (APP-SET-01). The tools are in the Menu tab.
@@ -449,6 +450,7 @@ class _InvoiceSettingsScreenState extends ConsumerState<InvoiceSettingsScreen> {
   final _bank = TextEditingController();
   final _signatory = TextEditingController();
   String? _template;
+  String _ledgerStyle = 'standard';
   bool _showDiscount = true;
   bool _showHsn = true;
   bool _init = false;
@@ -468,6 +470,7 @@ class _InvoiceSettingsScreenState extends ConsumerState<InvoiceSettingsScreen> {
       context,
       () => ref.read(companySettingsProvider.notifier).save({
         'invoice_template': _template,
+        'ledger_print_style': _ledgerStyle,
         'invoice_terms': _terms.text,
         'whatsapp_message': _whatsapp.text,
         'upi_id': _upi.text.trim(),
@@ -493,6 +496,7 @@ class _InvoiceSettingsScreenState extends ConsumerState<InvoiceSettingsScreen> {
           if (!_init) {
             _init = true;
             _template = s.invoiceTemplate;
+            _ledgerStyle = s.ledgerPrintStyle;
             _terms.text = s.terms ?? '';
             _whatsapp.text = s.whatsappTemplate ?? '';
             _upi.text = s.raw.str('upi_id');
@@ -522,6 +526,32 @@ class _InvoiceSettingsScreenState extends ConsumerState<InvoiceSettingsScreen> {
                             secondary: t.previewUrl == null
                                 ? null
                                 : Image.network(t.previewUrl!, width: 48, errorBuilder: (_, _, _) => const SizedBox()),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              CardSection(
+                'Ledger statement PDF',
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                children: [
+                  RadioGroup<String>(
+                    groupValue: _ledgerStyle,
+                    onChanged: (v) => setState(() => _ledgerStyle = v ?? 'standard'),
+                    child: Column(
+                      children: [
+                        for (final l in kLedgerPdfLayouts)
+                          RadioListTile<String>(
+                            contentPadding: EdgeInsets.zero,
+                            value: l.$1,
+                            title: Text(l.$2),
+                            subtitle: Text(switch (l.$1) {
+                              'tally' =>
+                                'Date, Particulars, Vch Type, Debit, Credit, with totals carried to the next page',
+                              'miracle' => 'Credit and debit sides with the bill number under each bill',
+                              _ => 'The report as it shows on screen, with a running balance',
+                            }),
                           ),
                       ],
                     ),

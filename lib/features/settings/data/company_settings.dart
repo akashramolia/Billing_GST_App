@@ -15,6 +15,9 @@ class CompanySettings {
   String get registrationType => raw.str('gst_registration_type', 'regular');
   bool get isUnregistered => registrationType == 'unregistered';
   String get invoiceTemplate => raw.str('invoice_template', raw.str('default_template', 'classic'));
+
+  /// Ledger statement PDF layout: standard, tally (Traditional) or miracle (Memo style).
+  String get ledgerPrintStyle => raw.str('ledger_print_style', 'standard');
   int? get defaultSalesLedgerId => raw.intOrNull('default_sales_ledger_id');
   int? get defaultPurchaseLedgerId => raw.intOrNull('default_purchase_ledger_id');
   String? get terms => raw.strOrNull('invoice_terms') ?? raw.strOrNull('terms');

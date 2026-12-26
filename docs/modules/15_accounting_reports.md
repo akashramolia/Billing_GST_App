@@ -40,3 +40,8 @@ P&L, P&L summary and Balance Sheet show a two-sided statement from `meta.stateme
 
 ## Bank Book (APP-BNK-01, web T-231)
 Also in Vouchers → Accounting. All bank accounts together, or one through the "Bank account" filter (cash is not offered). Cards show the other ledger, the bank account, reference and the bank's text.
+
+## Ledger statement PDF layouts (APP-RPT-12, web T-281)
+- Ledger report → Export: "PDF layout" chips **Company default (…)**, **Standard**, **Traditional**, **Memo style**. The pick is sent with the PDF export as `style=standard|tally|miracle`; Company default sends no `style`. Excel is unchanged.
+- Settings → Invoice design → "Ledger statement PDF" sets the company default (`ledger_print_style` in `PUT /settings`).
+- The server draws both layouts (Traditional: To/By lines, Carried Over / Brought Forward page totals; Memo style: credit and debit sides with Bill No under bills).
