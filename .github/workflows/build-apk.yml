@@ -1,12 +1,13 @@
 name: Build Android app
 
-# Same setup as the Aristo app repo. Builds on main, v* tags and on demand (Actions tab > Run workflow, any branch).
+# Same setup as the Aristo app repo. Builds main once a night (02:17 in India) when something was merged,
+# v* tags, and on demand (Actions tab > Run workflow, any branch).
 # Not on pull requests: private repositories have a monthly limit of Actions minutes and file storage, and CI tests those.
 on:
   push:
-    branches: [main]
     tags: ['v*']
-    paths-ignore: ['**.md', 'docs/**']
+  schedule:
+    - cron: '47 20 * * *'
   workflow_dispatch:
 
 concurrency:
@@ -17,7 +18,25 @@ permissions:
   contents: write
 
 jobs:
+  # A night without a merge needs no run.
+  changes:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-slim
+    outputs:
+      any: ${{ steps.look.outputs.any }}
+    steps:
+      - id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SINCE=$(date -u -d '26 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+          COUNT=$(gh api "repos/$GITHUB_REPOSITORY/commits?since=$SINCE" --jq length)
+          echo "$COUNT commits since $SINCE"
+          [ "$COUNT" = 0 ] && echo "any=false" >> "$GITHUB_OUTPUT" || echo "any=true" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.any != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
