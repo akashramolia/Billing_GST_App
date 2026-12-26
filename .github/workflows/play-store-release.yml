@@ -47,7 +47,7 @@ env:
   PACKAGE_NAME: billing.aristo.org
   FLUTTER_VERSION: 3.50.3
   JAVA_VERSION: '17'
-  BUILD_ARGS: --dart-define=FLAVOR=prod
+  BUILD_ARGS: --obfuscate --split-debug-info=build/symbols --dart-define=FLAVOR=prod
   # ----------------------------------------------------------------
 
 jobs:
