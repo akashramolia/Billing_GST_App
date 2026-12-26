@@ -41,6 +41,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: TEMP measure with 2 CPUs
+        run: |
+          for p in 1 $(pgrep Runner); do sudo taskset -acp 0,1 $p >/dev/null; done; nproc
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
